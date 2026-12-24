@@ -620,11 +620,9 @@ function pushOp(kind, target, text, extra) {
   const now = new Date();
   let at = localIso(now);
 
-  // 1초 안에 여럿이 생긴다(끝냈다가 바로 되돌리기, 체크했다 바로 풀기, 새 메모를 만들고 바로 연결).
-  // PC 는 At 순으로 넣고 같은 초면 번호 순이라 거꾸로 들어갈 수 있다. 같은 항목의 앞선 일, 메모면 앞의 모든 메모 일보다 언제나 뒤의 시각을 쓴다.
-  const memo = isMemoOp({ Kind: kind });
-  const last = state.pending.filter(op => (memo && isMemoOp(op)) || (target && (op.Target === target || op.Id === target)))
-    .map(op => op.At).sort().pop();
+  // 1초 안에 여럿이 생긴다(끝냈다가 바로 되돌리기, 둘을 이어 적기, 새 메모를 만들고 바로 연결).
+  // PC 는 At 순으로 넣고 같은 초면 번호 순이라 거꾸로 들어갈 수 있다. 언제나 앞의 일보다 뒤의 시각을 쓴다.
+  const last = state.pending.map(op => op.At).sort().pop();
   if (last && last >= at) at = localIso(new Date(new Date(last).getTime() + 1000));
 
   const op = {
@@ -1163,6 +1161,9 @@ let pressTimer = 0;
 
 /** 줄이 막 옮겨진 뒤 이만큼 안에 댄 손가락은 옮겨지기 전의 줄을 노린 것이다. */
 const MOVED_GUARD_MS = 300;
+/** 3초 뒤 저절로 접힐 때는 사람이 부른 움직임이 아니라 알아채는 데 더 걸린다. */
+const FOLD_GUARD_MS = 600;
+let foldedAt = -1e9;
 
 function endPress() {
   clearTimeout(pressTimer);
@@ -1500,7 +1501,9 @@ function foldFinished() {
   }
   if (!lingering.size) return;
   lingering.clear();
-  if (state.tab === 'today') render();
+  if (state.tab !== 'today') return;
+  render();
+  foldedAt = performance.now();
 }
 
 let scrolledAt = -1e9;
@@ -1716,7 +1719,7 @@ function renderToday() {
 
   const body = document.getElementById('today-body');
   const anchor = anchorOf(body);
-  if (setHtml(body, html)) restoreAnchor(body, anchor);
+  if (setHtml(body, html)) { body.style.minHeight = ''; restoreAnchor(body, anchor); }
   setHtml(app.querySelector('.pin-slot'), pinnedMemoStrip());
   for (const el of app.querySelectorAll('.icon-btn[data-act="refresh"]')) el.classList.toggle('spinning', state.busy);
   updateStatus();
@@ -1743,6 +1746,9 @@ function restoreAnchor(body, anchor) {
     const el = now.get(a.id + a.folded);
     if (!el) continue;
     const moved = el.getBoundingClientRect().top - a.top;
+    // 맨 아래를 보던 중에 줄이 접히면 더 내릴 데가 없어 위쪽 줄이 손가락 밑으로 내려온다. 모자란 만큼 아래를 비워 둔다.
+    const room = document.documentElement.scrollHeight - innerHeight - window.scrollY;
+    if (moved > room) body.style.minHeight = `${body.offsetHeight + moved - room}px`;
     if (Math.abs(moved) > 0.5) window.scrollBy(0, moved);
     return;
   }
@@ -1879,7 +1885,8 @@ function renderMemoView() {
     if (memo.waitOther > 0) meta.push(waitBadge(memo.Id));
     if (memo.Pinned) meta.push(`<span class="mark-word">${ICON.pin}고정</span>`);
     if (memo.Daily) meta.push(`<span class="mark-word">${ICON.daily}매일 처음부터 다시${memo.preview ? ' · 새 하루라 풀어 보여요' : ''}</span>`);
-    for (const t of memo.Tags ?? []) meta.push(`<span>#${esc(bareTag(t))}</span>`);
+    const inTitle = memoTagsOf(memo.Title).map(lower);   // 제목에 이미 보이는 태그는 되풀이하지 않는다
+    for (const t of (memo.Tags ?? []).filter(t => !inTitle.includes(lower(bareTag(t))))) meta.push(`<span>#${esc(bareTag(t))}</span>`);
 
     const held = memo.waiting && isHeldMemo(memo.Id)
       ? '<div class="memo-note held">PC에서 쓰는 중 · 쓰기를 마치면 들어가요</div>' : '';
@@ -2177,7 +2184,7 @@ function openEditor(id) {
         <button type="button" class="ghost" data-sheet="close">취소</button>
         <button type="submit" class="save">저장</button>
       </div>
-      <div class="sheet-note" id="sheet-note">${isTask ? '' : '루틴을 지우면 연속 기록도 함께 사라져요.'}</div>
+      <div class="sheet-note" id="sheet-note">${isTask ? '' : '루틴을 지우면 연속 기록도 함께 사라져요. '}${linkRow || !memosOfView() ? '' : 'PC에 들어간 뒤에 메모를 연결할 수 있어요.'}</div>
     </form>`;
   showSheet();
 }
@@ -2203,6 +2210,31 @@ function openMemoMenu(id) {
   showSheet();
 }
 
+/** 고치기 창에서 '메모 연결'로 넘어갈 때 적던 이름과 고른 중요도. 돌아오면 다시 채우고, 연결하면 함께 넣는다. */
+let sheetEdits = null;
+
+function readSheetEdits() {
+  return { title: document.getElementById('edit-title').value.trim(), priority: sheet.querySelector('.prio-btn.on')?.dataset.value };
+}
+
+/** 바뀐 것만 쌓는다. 하나라도 쌓았으면 true. */
+function pushSheetEdits(item, edits) {
+  if (!item || !edits) return false;
+  let changed = false;
+  if (edits.title && edits.title !== item.Title) { pushOp('rename', item.Id, edits.title); changed = true; }
+  if (edits.priority && edits.priority !== (item.Priority || 'None')) { pushOp('priority', item.Id, edits.priority); changed = true; }
+  return changed;
+}
+
+function backToEditor(id) {
+  const edits = sheetEdits;
+  state.editing = null;
+  openEditor(id);
+  if (!edits || state.editing !== id) return;
+  document.getElementById('edit-title').value = edits.title;
+  sheet.querySelectorAll('.prio-btn').forEach(b => b.classList.toggle('on', b.dataset.value === edits.priority));
+}
+
 /** 길게 누르기 창의 '메모 연결' → 메모 고르기(고정 먼저 · 최근 순) / 새 메모로 / 연결 끊기. */
 function openLinkPicker(id) {
   const item = findItem(id);
@@ -2213,19 +2245,20 @@ function openLinkPicker(id) {
           <span class="mi">${m.Pinned ? ICON.pin : ''}</span><span class="pick-title">${esc(m.Title)}</span>${m.Id === item.MemoId ? '<span class="pick-on">연결됨</span>' : ''}
         </button>`).join('');
   sheet.innerHTML = `
-    <div class="sheet-backdrop" data-sheet="close"></div>
+    <div class="sheet-backdrop" data-sheet="link-back"></div>
     <div class="sheet">
       <div class="sheet-head menu-head">메모 연결 · ${esc(item.Title)}</div>
       <button type="button" class="menu-item accent" data-sheet="link-new"><span class="mi">${ICON.plus}</span>새 메모로</button>
       ${item.MemoId ? '<button type="button" class="menu-item" data-sheet="link-clear"><span class="mi"></span>연결 끊기</button>' : ''}
       <div class="pick-list">${rows || '<div class="sheet-note">아직 메모가 없어요</div>'}</div>
-      <div class="sheet-actions"><span class="grow"></span><button type="button" class="ghost" data-sheet="close">취소</button></div>
+      <div class="sheet-actions"><span class="grow"></span><button type="button" class="ghost" data-sheet="link-back">취소</button></div>
     </div>`;
   showSheet();
 }
 
 /** 창을 보인다. 뒤로 단추가 앱을 나가지 않고 창만 닫게 기록을 하나 쌓는다(창 안에서 다른 창으로 넘어가면 그대로). */
 function showSheet() {
+  document.getElementById('toast')?.classList.remove('show');   // 앞의 알림이 창의 단추를 가리지 않게
   sheet.classList.add('open');
   if (!history.state?.sheet) history.pushState({ ...(history.state ?? {}), sheet: true }, '');
 }
@@ -2293,13 +2326,19 @@ sheet.addEventListener('click', async event => {
 
     // ── 메모 연결
     case 'link':
+      sheetEdits = readSheetEdits();
       openLinkPicker(id);
+      return;
+
+    case 'link-back':
+      backToEditor(id);
       return;
 
     case 'link-pick': {
       const item = findItem(id);
       closeEditor();
-      if (!item || item.MemoId === target.dataset.memo) return;
+      const edited = pushSheetEdits(item, sheetEdits);
+      if (!item || item.MemoId === target.dataset.memo) { if (edited) await sendEdits(); return; }
       pushOp('memo-link', id, target.dataset.memo);
       toast('메모를 연결했어요 · PC에 곧 들어가요');
       await sendEdits();
@@ -2308,6 +2347,7 @@ sheet.addEventListener('click', async event => {
 
     case 'link-clear':
       closeEditor();
+      pushSheetEdits(findItem(id), sheetEdits);
       pushOp('memo-link', id, '');
       toast('연결을 끊었어요 · PC에 곧 들어가요');
       await sendEdits();
@@ -2319,7 +2359,9 @@ sheet.addEventListener('click', async event => {
       const item = findItem(id);
       if (!item) { closeEditor(); return; }
       const newId = uuid();
-      pushOp('memo-save', newId, item.Title, { Base: null });
+      const title = sheetEdits?.title || item.Title;
+      pushSheetEdits(item, sheetEdits);
+      pushOp('memo-save', newId, title, { Base: null });
       pushOp('memo-link', id, newId);
       openMemo(newId, false);
       toast('새 메모를 만들어 연결했어요 · PC에 곧 들어가요');
@@ -2376,13 +2418,10 @@ sheet.addEventListener('submit', async event => {
   const item = findItem(id);
   if (!item) { closeEditor(); return; }
 
-  const title = document.getElementById('edit-title').value.trim();
-  const priority = sheet.querySelector('.prio-btn.on')?.dataset.value;
+  const edits = readSheetEdits();
   closeEditor();
 
-  let changed = false;
-  if (title && title !== item.Title) { pushOp('rename', id, title); changed = true; }
-  if (priority && priority !== (item.Priority || 'None')) { pushOp('priority', id, priority); changed = true; }
+  const changed = pushSheetEdits(item, edits);
   if (!changed) return;
 
   toast('고쳤어요 · PC에 곧 들어가요');
@@ -2437,7 +2476,7 @@ app.addEventListener('click', async event => {
   const target = event.target.closest('[data-act]');
   if (!target || target.tagName === 'FORM') return;
   // 줄이 막 옮겨졌는데 그 전의 자리를 보고 누른 것이면 넘긴다(키보드로 누른 것은 detail 이 0 이다).
-  if (event.detail && target.closest('.row') && pressedAt - movedAt < MOVED_GUARD_MS) return;
+  if (event.detail && target.closest('.row') && (pressedAt - movedAt < MOVED_GUARD_MS || pressedAt - foldedAt < FOLD_GUARD_MS)) return;
 
   switch (target.dataset.act) {
     case 'connect':
@@ -3367,7 +3406,12 @@ window.addEventListener('pagehide', () => saveMemoDraft());
 
 window.addEventListener('popstate', () => {
   if (sheetPops) { sheetPops--; return; }
-  if (sheet.classList.contains('open')) { clearSheet(); return; }
+  if (sheet.classList.contains('open')) {
+    const id = state.editing;
+    if (id && sheet.querySelector('.pick-list')) backToEditor(id);   // 메모 고르기에서 뒤로는 고치기 창으로
+    else clearSheet();
+    return;
+  }
   if (afterEditorPop) {
     const then = afterEditorPop;
     afterEditorPop = null;

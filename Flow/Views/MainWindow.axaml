@@ -242,7 +242,7 @@
                 <ItemsControl ItemsSource="{Binding UpcomingTasks}" ItemTemplate="{StaticResource LineTemplate}" />
               </StackPanel>
 
-              <StackPanel Name="CompletedPart" IsVisible="{Binding ShowCompleted}">
+              <StackPanel Name="CompletedPart" Classes="finished" IsVisible="{Binding ShowCompleted}">
                 <TextBlock Classes="group" Text="끝낸 일" IsVisible="{Binding HasCompleted}" />
                 <ItemsControl ItemsSource="{Binding CompletedRows}" ItemTemplate="{StaticResource LineTemplate}" />
               </StackPanel>

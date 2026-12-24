@@ -1231,6 +1231,10 @@
     <Setter Property="Padding" Value="8,0,0,0" />
     <Setter Property="Background" Value="{DynamicResource PanelBrush}" />
   </Style>
+  <!-- 접혀서 "끝낸 일"로 간 줄은 "되돌리기" 자리를 비워 제목이 다 보이게 한다. 머무는 동안에는 안 비운다(글이 다시 꺾인다). -->
+  <Style Selector="StackPanel.finished Button.line.done Panel.right">
+    <Setter Property="MinWidth" Value="60" />
+  </Style>
   <Style Selector="Button.line:pointerover Border.undo">
     <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
   </Style>

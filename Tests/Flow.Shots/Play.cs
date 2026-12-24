@@ -13,7 +13,7 @@ namespace Flow;
 /// <summary>
 /// 위젯을 켜 두고 한 줄씩 시키는 대로 누른다. 처음 보는 사람이 실제로 써 보게 할 때 쓴다.
 /// click x y · right x y · move x y · wheel x y 칸 · type 글 · key 이름 · shot 이름 · quit
-/// window 메모 · window 위젯 으로 누를 창을 바꾼다.
+/// 메모 창이 열리면 그 창을, 닫히면 다시 위젯을 누른다. window 메모 · window 위젯 으로 바꿀 수도 있다.
 /// 자리는 두 배로 찍힌 그림의 점이다.
 /// </summary>
 internal static class Play
@@ -31,6 +31,7 @@ internal static class Play
         window.SetRenderScaling(Zoom);
 
         var onMemo = false;
+        Window? seen = null;
         while (true)
         {
             var read = Task.Run(Console.In.ReadLineAsync);
@@ -50,7 +51,8 @@ internal static class Play
                     continue;
                 }
                 memo?.SetRenderScaling(Zoom);
-                if (memo is null) onMemo = false;
+                if (memo != seen) onMemo = memo is not null;
+                seen = memo;
                 Do(onMemo ? memo! : window, line.Trim());
             }
             catch (Exception error) { Console.WriteLine($"못 알아들음: {line} ({error.Message})"); }
