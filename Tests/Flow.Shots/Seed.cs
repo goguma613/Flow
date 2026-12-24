@@ -1,0 +1,79 @@
+using System;
+using System.IO;
+using System.Text.Json;
+using Flow.Models;
+using Flow.Services;
+
+namespace Flow;
+
+/// <summary>시안에 나온 것과 같은 하루를 임시 폴더에 심는다. 실제 데이터는 건드리지 않는다.</summary>
+internal static class Seed
+{
+    public static void Write(string folder)
+    {
+        var today = DayEngine.LogicalDate(DateTime.Now, 4);
+        var data = new AppData { LastLogicalDate = today };
+
+        // 시험 중에 네트워크로 나가지 않게 한다.
+        data.Settings.AutoUpdate = false;
+        data.Settings.AutoBackup = false;
+
+        var memos = new MemoStore(folder, () => true, () => DateTime.Now);
+        var deploy = memos.Create(
+            "AK넷 정책서 배포\n\n순서대로 하면 20분이면 끝난다. #업무\n\n" +
+            "## 준비\n- [x] 원본 엑셀 받기\n- [x] 지난달 파일과 견주기\n\n" +
+            "## 배포\n- [ ] 최고값에서 2만원 빼기\n- [ ] 단체방에 올리기\n\n" +
+            "> 25일이 주말이면 앞 금요일에 한다.\n\n1. 파일 이름은 날짜로\n2. 지난 파일은 보관함으로\n")!;
+        var phones = memos.Create("거래처 연락처\n\n서린 02-123-4567\n백메가 02-987-6543\n#업무")!;
+        memos.Create("여행 준비물\n\n- [ ] 여권\n- [ ] 충전기\n- [ ] 상비약\n#집");
+        memos.Create("회의에서 나온 말\n\n다음 달부터 월요일 회의는 10시에 시작한다.\n#업무");
+        memos.SetPinned(deploy.Doc.Id, true);
+        memos.SetPinned(phones.Doc.Id, true);
+
+        Routine R(string title, int streak, int order, bool done = false) => new()
+        {
+            Title = title, Streak = streak, BestStreak = Math.Max(streak, 17), Order = order,
+            DoneToday = done, LastDoneDate = done ? today : today.AddDays(-1),
+        };
+
+        var mail = R("메일 확인", 17, 0);
+        mail.Time = new TimeOnly(9, 0);
+        data.Routines.Add(mail);
+        data.Routines.Add(R("스트레칭 10분", 8, 1));
+        data.Routines.Add(R("물 2L 마시기", 4, 2, done: true));
+        var run = R("저녁 운동", 1, 3);
+        run.Days = [today.DayOfWeek];
+        data.Routines.Add(run);
+        var weekly = R("주간 보고", 3, 4);
+        weekly.Days = [today.AddDays(2).DayOfWeek];
+        data.Routines.Add(weekly);
+
+        TaskItem T(string title, int order, Priority p = Priority.None, DateOnly? due = null, TimeOnly? at = null) => new()
+        {
+            Title = title, Order = order, Priority = p, Due = due, DueTime = at, CreatedDate = today.AddDays(-5),
+        };
+
+        var work = T("AK넷 정책서 배포", 0, Priority.High, today);
+        work.MemoId = deploy.Doc.Id;
+        data.Tasks.Add(work);
+        var late = T("카드값 정산", 1, Priority.Medium, today);
+        late.CarryOverCount = 3;
+        data.Tasks.Add(late);
+        data.Tasks.Add(T("김대표님께 전화", 2, Priority.None, today, new TimeOnly(15, 0)));
+        data.Tasks.Add(T("사무실 프린터 토너를 주문하고 영수증을 경리 담당자에게 보내기", 3, Priority.Low, today));
+        data.Tasks.Add(T("책상 정리", 4));
+
+        data.Tasks.Add(T("치과", 5, Priority.None, today.AddDays(1), new TimeOnly(18, 30)));
+        data.Tasks.Add(T("여행 숙소 예약", 6, Priority.Medium, today.AddDays(4)));
+        data.Tasks.Add(T("세금 신고", 7, Priority.High, today.AddDays(16)));
+
+        for (var i = 1; i < 28; i++)
+            data.History.Add(new DayRecord
+            {
+                Date = today.AddDays(-i), RoutinesScheduled = 4, RoutinesDone = i % 9 == 0 ? 0 : i % 4 == 0 ? 2 : 4, TasksDone = i % 5,
+            });
+
+        File.WriteAllText(Path.Combine(folder, "data.json"),
+            JsonSerializer.Serialize(data, AppJsonContext.Default.AppData));
+    }
+}

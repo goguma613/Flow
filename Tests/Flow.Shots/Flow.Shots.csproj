@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- 화면을 그림으로 찍는 도구. 창을 띄우지 않고 그리므로 Windows 가 아니어도 돈다.
+       이름이 Flow 인 까닭: axaml 이 avares://Flow/… 로 서로를 부른다. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>Flow</AssemblyName>
+    <RootNamespace>Flow</RootNamespace>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <EnableDefaultAvaloniaItems>false</EnableDefaultAvaloniaItems>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="*.cs" />
+    <Compile Include="../../Flow/**/*.cs" Link="app/%(RecursiveDir)%(Filename)%(Extension)"
+             Exclude="../../Flow/bin/**;../../Flow/obj/**;../../Flow/Program.cs;../../Flow/Services/Notifier.cs;../../Flow/Services/StartupService.cs;../../Flow/Services/GlobalHotKey.cs" />
+    <AvaloniaXaml Include="../../Flow/**/*.axaml" Link="%(RecursiveDir)%(Filename)%(Extension)"
+                  Exclude="../../Flow/bin/**;../../Flow/obj/**" />
+    <AvaloniaResource Include="../../Flow/Assets/**" Link="Assets/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.1.2" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.1.2" />
+    <PackageReference Include="Avalonia.Headless" Version="12.1.2" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.2" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.1.2" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+  </ItemGroup>
+
+</Project>
