@@ -22,6 +22,10 @@ public partial class MainWindow : Window
     private static readonly TimeSpan PlacementSaveDelay = TimeSpan.FromMilliseconds(500);
 
     private const double DefaultWidth = 340;
+    private const double DefaultHeight = 710;
+
+    /// <summary>이보다 낮으면 큰 날짜를 한 줄로 줄여 목록에 자리를 준다.</summary>
+    private const double ShortHeight = 560;
 
     /// <summary>이보다 낮게 줄이면 컴팩트로 넘어간다. 머리말을 다 그릴 자리가 없어지기 때문이다.</summary>
     private const double CompactHeight = 400;
@@ -46,7 +50,7 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _revealTimer;
     private readonly DispatcherTimer _bottomHideTimer;
     private Control? _headerArea;
-    private Control? _tabStrip;
+    private Control? _addArea;
     private TextBox? _quickAddBox;
     private bool _placementRestored;
     private bool _pointerInside;
@@ -60,10 +64,12 @@ public partial class MainWindow : Window
         InitializeComponent();
 
         _headerArea = this.FindControl<Control>("HeaderArea");
-        _tabStrip = this.FindControl<Control>("TabStrip");
+        _addArea = this.FindControl<Control>("AddArea");
         _quickAddBox = this.FindControl<TextBox>("QuickAddBox");
 
         if (_headerArea is not null) _headerArea.PointerPressed += OnHeaderPressed;
+        if (this.FindControl<Control>("Strap") is { } strap) strap.PointerPressed += OnHeaderPressed;
+        Classes.Set("motion", Motion.Enabled);
         if (_quickAddBox is not null)
         {
             _quickAddBox.KeyDown += OnQuickAddKeyDown;
@@ -86,14 +92,14 @@ public partial class MainWindow : Window
         if (changeFolder is not null) changeFolder.Click += async (_, _) => await ChangeDataFolder();
 
         var resetSize = this.FindControl<Button>("ResetSizeButton");
-        if (resetSize is not null) resetSize.Click += (_, _) => ResetToAutoSize();
+        if (resetSize is not null) resetSize.Click += (_, _) => ResetToDefaultSize();
 
         HookResizeGrip("ResizeRight", WindowEdge.East);
         HookResizeGrip("ResizeBottom", WindowEdge.South);
         HookResizeGrip("ResizeCorner", WindowEdge.SouthEast);
 
         var corner = this.FindControl<Border>("ResizeCorner");
-        if (corner is not null) corner.DoubleTapped += (_, _) => ResetToAutoSize();
+        if (corner is not null) corner.DoubleTapped += (_, _) => ResetToDefaultSize();
 
         _placementSaveTimer = new DispatcherTimer { Interval = PlacementSaveDelay };
         _placementSaveTimer.Tick += (_, _) =>
@@ -208,74 +214,7 @@ public partial class MainWindow : Window
         _memoWindow.Activate();
     }
 
-    /// <summary>
-    /// 줄 우클릭 메뉴가 열렸다. '메모 연결' 아래를 지금 메모 목록으로 새로 채운다 —
-    /// 메뉴를 열 때만 만들어 메모가 많아도 줄마다 미리 들고 있지 않는다.
-    ///
-    /// Opening 이 아니라 Opened 에서 한다. Opening 은 메뉴가 줄에 매달리기 전에 울려서,
-    /// 줄을 새로 만든 뒤 처음 여는 메뉴는 DataContext 가 아직 비어 있다.
-    /// Opened 는 Open() 이 팝업을 줄에 매달고 PlacementTarget 을 정한 뒤에 울린다.
-    /// 그래도 DataContext 에만 기대지 않고 메뉴를 띄운 줄(PlacementTarget·부모)에서도 찾는다.
-    /// 하위 메뉴는 '메모 연결'에 마우스를 올려야 펼쳐지므로 그 전에 다 채워진다.
-    /// </summary>
-    private void OnRowMenuOpened(object? sender, RoutedEventArgs e)
-    {
-        if (sender is not ContextMenu menu || RowOf(menu) is not { } row) return;
-        if (ViewModel is not { } vm) return;
-
-        MenuItem? host = null;
-        foreach (var item in menu.Items)
-        {
-            if (item is MenuItem candidate && Equals(candidate.Tag, "memo")) host = candidate;
-        }
-        if (host is null) return;
-
-        host.Items.Clear();
-        host.Items.Add(new MenuItem { Header = "새 메모 만들기", Command = row.LinkNewMemoCommand });
-
-        var choices = vm.MemoChoices;
-        if (choices.Count > 0)
-        {
-            host.Items.Add(new Separator());
-            foreach (var choice in choices)
-            {
-                host.Items.Add(new MenuItem
-                {
-                    Header = MenuText(choice.Title),
-                    ToggleType = MenuItemToggleType.CheckBox,
-                    IsChecked = choice.Id == row.MemoId,
-                    Command = row.LinkMemoCommand,
-                    CommandParameter = choice.Id,
-                });
-            }
-        }
-
-        if (row.MemoId is not null)
-        {
-            host.Items.Add(new Separator());
-            host.Items.Add(new MenuItem { Header = "연결 끊기", Command = row.UnlinkMemoCommand });
-        }
-    }
-
-    /// <summary>메뉴가 딸린 줄. 메뉴의 DataContext, 띄운 자리, 팝업이 띄운 자리, 부모 순으로 본다.</summary>
-    private static RowBase? RowOf(ContextMenu menu)
-        => menu.DataContext as RowBase
-           ?? menu.PlacementTarget?.DataContext as RowBase
-           ?? (menu.Parent as Avalonia.Controls.Primitives.Popup)?.PlacementTarget?.DataContext as RowBase
-           ?? (menu.Parent as Control)?.DataContext as RowBase;
-
-    /// <summary>메뉴 글. '_' 는 단축 글자 표시로 먹히므로 겹쳐 쓰고, 너무 긴 제목은 줄인다(이모지 반쪽은 남기지 않는다).</summary>
-    private static string MenuText(string title)
-    {
-        const int Max = 40;
-        var text = title;
-        if (title.Length > Max)
-        {
-            var cut = char.IsHighSurrogate(title[Max - 1]) ? Max - 1 : Max;
-            text = title[..cut].TrimEnd() + "…";
-        }
-        return text.Replace("_", "__");
-    }
+    private void OnRowMenuOpened(object? sender, RoutedEventArgs e) => RowMenus.Fill(sender, ViewModel);
 
     /// <summary>위젯이 끝날 때 메모 창도 닫는다. 닫히면서 쓰던 글을 저장한다.</summary>
     private void CloseMemoWindow() => _memoWindow?.CloseForExit();
@@ -289,6 +228,8 @@ public partial class MainWindow : Window
     /// </summary>
     private void OnReminderFired(string title)
     {
+        ShowRingingLine();
+
         if (IsWindowShowing())
         {
             Opacity = 1.0;
@@ -301,6 +242,22 @@ public partial class MainWindow : Window
 
         Notifier.Show(title, "Flow · 지금 할 일", ViewModel?.WantsReminderSound ?? true);
     }
+
+    /// <summary>
+    /// 물든 줄이 목록 밖에 있으면 보이는 데까지 굴린다. 오늘 탭의 머리말은 남은 개수를 보여 주므로
+    /// 줄이 안 보이면 알림이 온 것을 알 길이 없다.
+    /// </summary>
+    private void ShowRingingLine() => Dispatcher.UIThread.Post(() =>
+    {
+        if (ViewModel is not { IsTodayTab: true }) return;
+
+        foreach (var visual in this.GetVisualDescendants())
+        {
+            if (visual is not RowView { DataContext: RowBase { IsRinging: true, IsDone: false }, IsEffectivelyVisible: true } line) continue;
+            line.BringIntoView();
+            return;
+        }
+    }, DispatcherPriority.Background);
 
     /// <summary>지금 화면에서 볼 수 있는 상태인지. 트레이로 숨겼거나 최소화면 아니다.</summary>
     private bool IsWindowShowing() => IsVisible && WindowState != WindowState.Minimized;
@@ -453,13 +410,14 @@ public partial class MainWindow : Window
 
     /// <summary>
     /// 설정으로 켰거나, 사용자가 일부러 작게 줄여 머리말을 다 그릴 자리가 없을 때 접는다.
-    /// 내용에 맞춰 높이가 정해질 때는 접지 않는다. 그때는 이미 딱 맞는 크기다.
+    /// 화면이 낮아 저절로 낮아진 창은 접지 않는다.
     /// </summary>
     private void UpdateCompactMode()
     {
         if (ViewModel is not { } vm) return;
 
         vm.IsCompact = vm.CompactMode || (vm.Settings.WindowSizedByUser && Height < CompactHeight);
+        vm.IsShort = Height < ShortHeight;
         UpdateReveal();
     }
 
@@ -469,9 +427,6 @@ public partial class MainWindow : Window
 
         if (vm.CompactMode)
         {
-            // 컴팩트는 고정된 작은 창을 전제한다. 내용에 맞춰 높이가 따라다니면
-            // 겹쳐 뜬 입력칸이 창을 밀어내며 들썩인다.
-            SizeToContent = SizeToContent.Manual;
             vm.Settings.WindowSizedByUser = true;
         }
         else if (Height < CompactHeight)
@@ -529,9 +484,9 @@ public partial class MainWindow : Window
     /// </summary>
     private double CurrentBottomZone(MainViewModel vm)
     {
-        if (!vm.CompactBottomRevealed || _tabStrip is null) return BottomTriggerZone;
+        if (!vm.CompactBottomRevealed || _addArea is null) return BottomTriggerZone;
 
-        var top = _tabStrip.TranslatePoint(new Point(0, 0), this);
+        var top = _addArea.TranslatePoint(new Point(0, 0), this);
         if (top is not { } point) return BottomTriggerZone;
 
         return Math.Max(BottomTriggerZone, Bounds.Height - point.Y + 10);
@@ -557,8 +512,6 @@ public partial class MainWindow : Window
         {
             if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
 
-            // 내용에 맞춰 높이를 정하는 동안에는 끌어도 곧바로 되돌아간다. 먼저 수동으로 바꾼다.
-            SizeToContent = SizeToContent.Manual;
             if (ViewModel is { } vm) vm.Settings.WindowSizedByUser = true;
 
             UpdateCompactMode();
@@ -566,19 +519,37 @@ public partial class MainWindow : Window
         };
     }
 
-    /// <summary>다시 내용에 맞는 높이로. 모서리를 두 번 클릭하거나 설정에서 실행한다.</summary>
-    private void ResetToAutoSize()
+    /// <summary>
+    /// 처음 크기로. 모서리를 두 번 클릭하거나 설정에서 실행한다.
+    /// 내용에 맞춰 높이가 따라다니게 하지 않는다 — 탭이 바닥에 있어서, 할 일을 끝낼 때마다 탭이 달아난다.
+    /// </summary>
+    private void ResetToDefaultSize()
     {
-        Width = DefaultWidth;
-        SizeToContent = SizeToContent.Height;
-
         if (ViewModel is { } vm)
         {
-            vm.IsCompact = false;
             vm.Settings.WindowSizedByUser = false;
             vm.Settings.WindowWidth = DefaultWidth;
-            vm.PersistDevice();
+            vm.Settings.WindowHeight = DefaultHeight;
         }
+
+        Width = DefaultWidth;
+        Height = FittingHeight(Screens.ScreenFromWindow(this)?.WorkingArea);
+        MoveOntoScreen();
+        UpdateCompactMode();
+        ViewModel?.PersistDevice();
+    }
+
+    /// <summary>처음 높이. 화면이 낮으면(노트북 · 확대 배율) 화면에 맞춘다.</summary>
+    private double FittingHeight(PixelRect? area)
+        => area is { } work ? Math.Clamp(work.Height / DesktopScaling - 32, MinHeight, DefaultHeight) : DefaultHeight;
+
+    /// <summary>창 아래가 화면 밖으로 나갔으면 올린다. 입력칸과 탭이 바닥에 있어 안 보이면 쓸 수가 없다.</summary>
+    private void MoveOntoScreen()
+    {
+        if (Screens.ScreenFromPoint(Position)?.WorkingArea is not { } work) return;
+
+        var over = Position.Y + (int)(Height * DesktopScaling) - work.Bottom;
+        if (over > 0) Position = new PixelPoint(Position.X, Math.Max(work.Y, Position.Y - over));
     }
 
     // ───────────────────────── 위치·크기 저장
@@ -599,14 +570,13 @@ public partial class MainWindow : Window
 
         if (settings.WindowSizedByUser)
         {
-            SizeToContent = SizeToContent.Manual;
             Width = Math.Clamp(settings.WindowWidth, MinWidth, MaxWidth);
             if (settings.WindowHeight >= MinHeight) Height = Math.Min(settings.WindowHeight, MaxHeight);
         }
         else
         {
-            SizeToContent = SizeToContent.Height;
             Width = DefaultWidth;
+            Height = FittingHeight(Screens.Primary?.WorkingArea);
         }
 
         var primary = Screens.Primary?.WorkingArea;
@@ -634,6 +604,11 @@ public partial class MainWindow : Window
         }
 
         Position = target;
+        if (!settings.WindowSizedByUser)
+        {
+            Height = FittingHeight(Screens.ScreenFromPoint(target)?.WorkingArea);
+            MoveOntoScreen();
+        }
         _placementRestored = true;
     }
 
@@ -656,54 +631,11 @@ public partial class MainWindow : Window
 
     // ───────────────────────── 이름 바꾸기
 
-    /// <summary>이보다 짧으면 '갈아치우려는 것'으로 보고 전체를 선택해 준다.</summary>
-    private const int ShortTitleLength = 24;
+    private void OnRenameAttached(object? sender, VisualTreeAttachmentEventArgs e) => RowMenus.FocusWhenShown(sender);
 
-    private void OnRenameAttached(object? sender, VisualTreeAttachmentEventArgs e)
-    {
-        if (sender is not TextBox box) return;
+    private void OnRenameKeyDown(object? sender, KeyEventArgs e) => RowMenus.RenameKey(sender, e);
 
-        // 이 이벤트는 행이 만들어질 때 한 번만 발생한다. 그 시점의 편집 상자는 아직 숨어 있고,
-        // 숨은 컨트롤에는 포커스가 가지 않는다. 그래서 '보이게 되는 순간'을 따로 지켜본다.
-        box.GetObservable(IsVisibleProperty).Subscribe(new AnonymousObserver<bool>(visible =>
-        {
-            if (!visible) return;
-
-            Dispatcher.UIThread.Post(() =>
-            {
-                box.Focus();
-
-                // 짧은 이름은 통째로 갈아치우려는 것이니 전체 선택이 편하다.
-                // 길게 적어 둔 것은 한 글자만 잘못 눌러도 전부 날아가므로 고르지 않고 끝에 커서만 둔다.
-                // (줄바꿈이 되니 가운데를 고치려면 그 자리를 바로 누르면 된다)
-                var length = box.Text?.Length ?? 0;
-                if (length <= ShortTitleLength) box.SelectAll();
-                else box.CaretIndex = length;
-            }, DispatcherPriority.Background);
-        }));
-    }
-
-    private void OnRenameKeyDown(object? sender, KeyEventArgs e)
-    {
-        if (sender is not TextBox { DataContext: RowBase row }) return;
-
-        switch (e.Key)
-        {
-            case Key.Enter:
-                row.CommitRename();
-                e.Handled = true;
-                break;
-            case Key.Escape:
-                row.CancelRename();
-                e.Handled = true;
-                break;
-        }
-    }
-
-    private void OnRenameLostFocus(object? sender, RoutedEventArgs e)
-    {
-        if (sender is TextBox { DataContext: RowBase row }) row.CommitRename();
-    }
+    private void OnRenameLostFocus(object? sender, RoutedEventArgs e) => RowMenus.RenameDone(sender);
 
     // ───────────────────────── 그 외
 
@@ -712,7 +644,7 @@ public partial class MainWindow : Window
         if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
 
         // 헤더 안의 버튼(고정·설정·숨기기·종료)을 누른 것이라면 창을 끌지 않는다.
-        for (var node = e.Source as Visual; node is not null && node != _headerArea; node = node.GetVisualParent())
+        for (var node = e.Source as Visual; node is not null && !ReferenceEquals(node, sender); node = node.GetVisualParent())
         {
             if (node is Button) return;
         }

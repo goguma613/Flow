@@ -11,6 +11,12 @@
     <StreamGeometry x:Key="TrashIcon">M 3,4.5 L 13,4.5 M 6.5,4.5 L 6.5,3 L 9.5,3 L 9.5,4.5 M 4.6,4.5 L 5.2,13 L 10.8,13 L 11.4,4.5</StreamGeometry>
     <StreamGeometry x:Key="CheckIcon">M 4.5,8.5 L 7,11 L 11.5,5.5</StreamGeometry>
     <StreamGeometry x:Key="PinIcon">M 9.6,2.2 L 13.8,6.4 L 11.6,8.2 L 11.2,12.2 L 3.8,4.8 L 7.8,4.4 Z M 3.4,12.6 L 6.6,9.4</StreamGeometry>
+    <StreamGeometry x:Key="HelpIcon">M 6,6.2 A 2,2 0 1 1 8.9,8 C 8.3,8.3 8,8.7 8,9.4 M 8,11.9 L 8,12</StreamGeometry>
+    <StreamGeometry x:Key="GearIcon">M 12.22,2 h -0.44 a 2,2 0 0 0 -2,2 v 0.18 a 2,2 0 0 1 -1,1.73 l -0.43,0.25 a 2,2 0 0 1 -2,0 l -0.15,-0.08 a 2,2 0 0 0 -2.73,0.73 l -0.22,0.38 a 2,2 0 0 0 0.73,2.73 l 0.15,0.1 a 2,2 0 0 1 1,1.72 v 0.51 a 2,2 0 0 1 -1,1.74 l -0.15,0.09 a 2,2 0 0 0 -0.73,2.73 l 0.22,0.38 a 2,2 0 0 0 2.73,0.73 l 0.15,-0.08 a 2,2 0 0 1 2,0 l 0.43,0.25 a 2,2 0 0 1 1,1.73 V 20 a 2,2 0 0 0 2,2 h 0.44 a 2,2 0 0 0 2,-2 v -0.18 a 2,2 0 0 1 1,-1.73 l 0.43,-0.25 a 2,2 0 0 1 2,0 l 0.15,0.08 a 2,2 0 0 0 2.73,-0.73 l 0.22,-0.39 a 2,2 0 0 0 -0.73,-2.73 l -0.15,-0.08 a 2,2 0 0 1 -1,-1.74 v -0.5 a 2,2 0 0 1 1,-1.74 l 0.15,-0.09 a 2,2 0 0 0 0.73,-2.73 l -0.22,-0.38 a 2,2 0 0 0 -2.73,-0.73 l -0.15,0.08 a 2,2 0 0 1 -2,0 l -0.43,-0.25 a 2,2 0 0 1 -1,-1.73 V 4 a 2,2 0 0 0 -2,-2 z M 15,12 A 3,3 0 1 1 9,12 A 3,3 0 1 1 15,12</StreamGeometry>
+    <StreamGeometry x:Key="DownIcon">M 4,6 L 8,10 L 12,6</StreamGeometry>
+    <StreamGeometry x:Key="MoreIcon">M 2,8 A 1.2,1.2 0 1 1 4.4,8 A 1.2,1.2 0 1 1 2,8 Z M 6.8,8 A 1.2,1.2 0 1 1 9.2,8 A 1.2,1.2 0 1 1 6.8,8 Z M 11.6,8 A 1.2,1.2 0 1 1 14,8 A 1.2,1.2 0 1 1 11.6,8 Z</StreamGeometry>
+    <StreamGeometry x:Key="MemoIcon">M 3.5,2 L 12.5,2 L 12.5,14 L 3.5,14 Z M 6,5.5 L 10,5.5 M 6,8 L 10,8 M 6,10.5 L 8.5,10.5</StreamGeometry>
+    <StreamGeometry x:Key="StampCheckIcon">M 3.5,8.6 L 6.8,11.8 L 12.6,4.6</StreamGeometry>
     <StreamGeometry x:Key="GripIcon">M 2,10 L 10,2 M 5.5,10 L 10,5.5</StreamGeometry>
     <StreamGeometry x:Key="FlameIcon">M 8,1.4 C 9.2,4.6 12,6.2 12,9.4 A 4,4 0 0 1 4,9.4 C 4,7.4 5.2,6.2 5.8,4.6 C 6.4,6 7.2,5.6 7.4,4.6 C 7.6,3.6 7.4,2.6 8,1.4 Z</StreamGeometry>
   </Styles.Resources>
@@ -19,7 +25,7 @@
        Fluent 기본 테마도 :pointerover 에서 ContentPresenter 배경을 흰색으로 칠한다.
        같은 속성을 두 스타일이 다투면 흰색이 번쩍했다가 우리 색으로 넘어가며 깜빡인다.
        템플릿을 통째로 우리 것으로 바꿔 경쟁 자체를 없앤다. -->
-  <Style Selector="Button.icon, Button.tab, Button.row, Button.rowaction, Button.memolink, Button.link, Button.chip, Button.step, Button.updatebar">
+  <Style Selector="Button.icon, Button.strapicon, Button.tab, Button.row, Button.line, Button.fold, Button.rowaction, Button.memolink, Button.link, Button.chip, Button.step, Button.updatebar">
     <Setter Property="Template">
       <ControlTemplate>
         <Border Name="bg"
@@ -85,31 +91,165 @@
     <Setter Property="Fill" Value="{DynamicResource AccentBrush}" />
   </Style>
 
-  <!-- ===== 세그먼트 탭 ===== -->
-  <Style Selector="Button.tab">
-    <Setter Property="Background" Value="{DynamicResource FadeFromBrush}" />
-    <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="CornerRadius" Value="6" />
-    <Setter Property="Padding" Value="0,6" />
+  <!-- ===== 철심 띠 ===== -->
+  <Style Selector="Border.strap">
+    <Setter Property="Height" Value="28" />
+    <Setter Property="Padding" Value="6,0" />
+    <Setter Property="Background" Value="{DynamicResource StrapBrush}" />
+  </Style>
+  <Style Selector="StackPanel.chrome">
+    <Setter Property="Opacity" Value="0" />
+    <Setter Property="IsHitTestVisible" Value="False" />
+  </Style>
+  <Style Selector="StackPanel.chrome.shown">
+    <Setter Property="Opacity" Value="1" />
+    <Setter Property="IsHitTestVisible" Value="True" />
+  </Style>
+  <Style Selector="TextBlock.straptext">
     <Setter Property="FontSize" Value="13" />
-    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
-    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="Foreground" Value="{DynamicResource OnStrapBrush}" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+  </Style>
+  <Style Selector="Button.strapicon">
+    <Setter Property="Width" Value="26" />
+    <Setter Property="Height" Value="28" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Background" Value="{DynamicResource StrapBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
     <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Button.strapicon:pointerover /template/ Border#bg">
+    <Setter Property="Background" Value="{DynamicResource StrapHoverBrush}" />
+  </Style>
+  <Style Selector="Button.strapicon Path">
+    <Setter Property="Stroke" Value="{DynamicResource OnStrapBrush}" />
+    <Setter Property="StrokeThickness" Value="1.4" />
+    <Setter Property="StrokeLineCap" Value="Round" />
+    <Setter Property="StrokeJoin" Value="Round" />
+  </Style>
+  <Style Selector="Button.strapicon.pinned Path">
+    <Setter Property="Fill" Value="{DynamicResource OnStrapBrush}" />
+  </Style>
+
+  <!-- ===== 날짜 ===== -->
+  <Style Selector="Grid.bigdate">
+    <Setter Property="Margin" Value="20,8,20,0" />
+  </Style>
+  <Style Selector="TextBlock.datelabel">
+    <Setter Property="FontFamily" Value="{StaticResource TitleFont}" />
+    <Setter Property="FontSize" Value="19" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+  </Style>
+  <Style Selector="TextBlock.datenumber">
+    <Setter Property="FontFamily" Value="{StaticResource TitleFont}" />
+    <Setter Property="FontSize" Value="92" />
+    <Setter Property="LineHeight" Value="85" />
+    <Setter Property="LetterSpacing" Value="-2.7" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+  </Style>
+  <Style Selector="Grid.linedate">
+    <Setter Property="Margin" Value="20,8,20,2" />
+  </Style>
+  <Style Selector="Grid.linedate TextBlock.datenumber">
+    <Setter Property="FontSize" Value="30" />
+    <Setter Property="LineHeight" Value="30" />
+    <Setter Property="LetterSpacing" Value="-0.8" />
+  </Style>
+  <Style Selector="Grid.linedate TextBlock.datelabel">
+    <Setter Property="FontSize" Value="16" />
+  </Style>
+  <Style Selector="Grid.saturday TextBlock.datenumber, Grid.saturday TextBlock.datelabel">
+    <Setter Property="Foreground" Value="{DynamicResource SaturdayBrush}" />
+  </Style>
+  <Style Selector="Grid.sunday TextBlock.datenumber, Grid.sunday TextBlock.datelabel">
+    <Setter Property="Foreground" Value="{DynamicResource SundayBrush}" />
+  </Style>
+  <Style Selector="Panel.countline">
+    <Setter Property="Margin" Value="20,4,20,6" />
+    <!-- 상태 글이 떴다 사라져도, 할 일이 하나도 없어도 아래 목록이 움직이지 않는다. -->
+    <Setter Property="Height" Value="22" />
+  </Style>
+  <Style Selector="TextBlock.count">
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+  </Style>
+  <Style Selector="DockPanel.pagetitle">
+    <Setter Property="Margin" Value="20,14,20,6" />
+  </Style>
+  <Style Selector="TextBlock.pagename">
+    <Setter Property="FontFamily" Value="{StaticResource TitleFont}" />
+    <Setter Property="FontSize" Value="28" />
+    <Setter Property="LineHeight" Value="32" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+  </Style>
+
+  <!-- 다 했을 때의 큰 도장. 찍힐 때 한 번 눌렸다 돌아온다. -->
+  <Style Selector="Grid.praise">
+    <Setter Property="Margin" Value="20,14,30,16" />
+  </Style>
+  <Style Selector="TextBlock.praisetext">
+    <Setter Property="FontSize" Value="17" />
+    <Setter Property="LineHeight" Value="25" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+  </Style>
+  <Style Selector="Panel.bigstamp">
+    <Setter Property="RenderTransform" Value="scale(1.6) rotate(-12deg)" />
+    <Setter Property="Opacity" Value="0" />
+  </Style>
+  <Style Selector="Panel.bigstamp.pressed">
+    <Setter Property="RenderTransform" Value="scale(1) rotate(-12deg)" />
+    <Setter Property="Opacity" Value="1" />
+  </Style>
+  <Style Selector="Panel.bigstamp TextBlock">
+    <Setter Property="FontFamily" Value="{StaticResource TitleFont}" />
+    <Setter Property="FontSize" Value="25" />
+    <Setter Property="LineHeight" Value="27" />
+    <Setter Property="TextAlignment" Value="Center" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Foreground" Value="{DynamicResource StampBrush}" />
+  </Style>
+  <Style Selector="Window.motion Panel.bigstamp">
     <Setter Property="Transitions">
       <Transitions>
-        <BrushTransition Property="Foreground" Duration="0:0:0.16" />
+        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.28" Easing="BackEaseOut" />
+        <DoubleTransition Property="Opacity" Duration="0:0:0.12" />
       </Transitions>
     </Setter>
   </Style>
-  <Style Selector="Button.tab:pointerover /template/ Border#bg">
-    <Setter Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+
+  <!-- ===== 탭 (종이 아래의 색인표) ===== -->
+  <Style Selector="Border.tabstrip">
+    <Setter Property="Background" Value="{DynamicResource BackSheetBrush}" />
+    <Setter Property="Padding" Value="14,0,14,7" />
+  </Style>
+  <Style Selector="Button.tab">
+    <Setter Property="Background" Value="{DynamicResource BackSheetBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="0,0,6,6" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="Height" Value="36" />
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Button.tab:pointerover">
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
   </Style>
   <Style Selector="Button.tab.active">
     <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
-  </Style>
-  <Style Selector="Button.tab.active /template/ Border#bg">
-    <Setter Property="Background" Value="{DynamicResource SurfaceActiveBrush}" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="Background" Value="{DynamicResource PanelBrush}" />
   </Style>
 
   <!-- ===== 항목 행 (행 전체가 클릭 대상) ===== -->
@@ -220,7 +360,7 @@
   <Style Selector="Button.rowaction:pointerover /template/ Border#bg">
     <Setter Property="Background" Value="{DynamicResource SurfaceActiveBrush}" />
   </Style>
-  <Style Selector="Button.row:pointerover Button.rowaction">
+  <Style Selector="Button.row:pointerover Button.rowaction, Button.line:pointerover Button.rowaction, Button.rowaction:focus">
     <Setter Property="Opacity" Value="1" />
   </Style>
   <Style Selector="Button.rowaction Path">
@@ -232,8 +372,27 @@
   <Style Selector="Button.rowaction:pointerover Path">
     <Setter Property="Stroke" Value="{DynamicResource StampBrush}" />
   </Style>
+  <Style Selector="Button.line Button.rowaction">
+    <Setter Property="Width" Value="24" />
+    <Setter Property="CornerRadius" Value="3" />
+    <Setter Property="VerticalAlignment" Value="Top" />
+  </Style>
+  <Style Selector="Button.line.done Button.rowaction">
+    <Setter Property="Margin" Value="0,-1,4,-1" />
+  </Style>
+  <Style Selector="Button.line Button.rowaction Path">
+    <Setter Property="Stroke" Value="{DynamicResource TextPrimaryBrush}" />
+  </Style>
+  <Style Selector="Button.line Button.rowaction:pointerover Path">
+    <Setter Property="Stroke" Value="{DynamicResource StampBrush}" />
+  </Style>
+  <!-- ⋯ 는 점이라 선이 아니라 속을 칠한다. 지우는 단추가 아니니 빨개지지 않는다. -->
+  <Style Selector="Button.line Button.rowaction Path.solid, Button.line Button.rowaction:pointerover Path.solid">
+    <Setter Property="StrokeThickness" Value="0" />
+    <Setter Property="Fill" Value="{DynamicResource TextPrimaryBrush}" />
+  </Style>
 
-  <!-- ===== 행 안의 📝 (연결한 메모 열기) =====
+  <!-- ===== 행 안의 메모 아이콘 (연결한 메모 열기) =====
        삭제 단추와 달리 늘 보인다. 메모가 붙어 있다는 것 자체가 알려 줄 거리다.
        줄 안의 단추라 눌러도 줄 체크로 번지지 않는다. -->
   <Style Selector="Button.memolink">
@@ -255,9 +414,16 @@
   <Style Selector="Button.memolink:pointerover /template/ Border#bg">
     <Setter Property="Background" Value="{DynamicResource SurfaceActiveBrush}" />
   </Style>
-  <Style Selector="Button.memolink TextBlock">
-    <Setter Property="FontFamily" Value="Segoe UI Emoji" />
-    <Setter Property="FontSize" Value="12" />
+  <Style Selector="Button.memolink Path">
+    <Setter Property="Stroke" Value="{DynamicResource TextPrimaryBrush}" />
+    <Setter Property="StrokeThickness" Value="1.2" />
+    <Setter Property="StrokeLineCap" Value="Round" />
+    <Setter Property="StrokeJoin" Value="Round" />
+  </Style>
+  <Style Selector="Button.line Button.memolink">
+    <Setter Property="VerticalAlignment" Value="Top" />
+    <Setter Property="Margin" Value="4,-1,-4,-1" />
+    <Setter Property="CornerRadius" Value="3" />
   </Style>
 
   <!-- ===== 이름 바꾸기 입력칸 ===== -->
@@ -279,6 +445,10 @@
     <!-- 아주 긴 것은 여기서 멈추고 상자 안에서 굴린다. 창을 통째로 덮어 버리면 그것대로 곤란하다.
          620 높이 창에서 목록의 절반쯤이다. 200자 안팎이면 한눈에 다 들어온다. -->
     <Setter Property="MaxHeight" Value="220" />
+  </Style>
+  <Style Selector="Button.line TextBox.rename">
+    <Setter Property="FontSize" Value="15" />
+    <Setter Property="CornerRadius" Value="3" />
   </Style>
   <Style Selector="TextBox.rename /template/ Border#PART_BorderElement">
     <Setter Property="Background" Value="{DynamicResource SurfaceActiveBrush}" />
@@ -339,7 +509,7 @@
   </Style>
 
   <!-- ===== 빠른 추가 ===== -->
-  <!-- 안내 글("빠른 추가 — …")도 읽혀야 한다. Fluent 의 처음 값은 흰 종이에서 너무 흐리다. -->
+  <!-- 안내 글("내일 오후 3시 회의")도 읽혀야 한다. Fluent 의 처음 값은 흰 종이에서 너무 흐리다. -->
   <Style Selector="TextBox">
     <Setter Property="PlaceholderForeground" Value="{DynamicResource TextDisabledBrush}" />
   </Style>
@@ -496,14 +666,14 @@
   <!-- 위젯 아래 고정 메모 칩: 테두리로 목록 글과 구별 -->
   <Style Selector="Button.chip.pinmemo">
     <Setter Property="HorizontalAlignment" Value="Left" />
-    <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="BorderBrush" Value="{DynamicResource BorderSoftBrush}" />
+    <Setter Property="CornerRadius" Value="3" />
+    <Setter Property="FontSize" Value="13" />
   </Style>
   <Style Selector="Button.chip.pinmemo /template/ Border#bg">
-    <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
+    <Setter Property="Background" Value="{DynamicResource BackSheetBrush}" />
   </Style>
   <Style Selector="Button.chip.pinmemo:pointerover /template/ Border#bg">
-    <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+    <Setter Property="Background" Value="{DynamicResource PressedBrush}" />
   </Style>
   <!-- 반복 창의 고르는 칸(요일 · 날짜 · 몇째): 고른 것은 강조색 -->
   <Style Selector="Button.chip.pick /template/ Border#bg">
@@ -621,61 +791,35 @@
 
   <!-- ===== 빈 상태 ===== -->
   <Style Selector="TextBlock.empty">
-    <Setter Property="FontSize" Value="13" />
-    <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
+    <Setter Property="FontSize" Value="15" />
+    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
     <Setter Property="HorizontalAlignment" Value="Center" />
     <Setter Property="TextAlignment" Value="Center" />
-    <Setter Property="Margin" Value="0,28,0,0" />
+    <Setter Property="Margin" Value="0,36,0,0" />
+    <Setter Property="LineHeight" Value="23" />
     <Setter Property="TextWrapping" Value="Wrap" />
   </Style>
 
   <!-- ===== 컴팩트 모드 =====
        컴팩트에서는 목록이 아래쪽 줄들까지 통째로 덮고, 탭과 입력칸이 그 위에 겹쳐 뜬다.
        그래서 둘이 나타나고 사라져도 목록은 한 픽셀도 움직이지 않는다. -->
-  <Style Selector="StackPanel.headerarea">
-    <Setter Property="Margin" Value="16,14,16,0" />
-    <Setter Property="Spacing" Value="12" />
-  </Style>
-  <Style Selector="StackPanel.headerarea.compact">
-    <Setter Property="Margin" Value="16,10,16,0" />
-    <Setter Property="Spacing" Value="8" />
-  </Style>
-
-  <Style Selector="Border.tabstrip">
-    <Setter Property="Background" Value="{DynamicResource SurfaceBrush}" />
-    <Setter Property="CornerRadius" Value="8" />
-    <Setter Property="Padding" Value="3" />
-    <Setter Property="Margin" Value="16,12,16,0" />
-  </Style>
-  <!-- 목록과의 구분은 뒤에 깔린 받침이 맡는다. 여기서는 자리만 잡는다. -->
-  <Style Selector="Border.tabstrip.compact">
-    <Setter Property="Margin" Value="12,9,12,0" />
-  </Style>
-
   <Style Selector="StackPanel.updatearea">
     <Setter Property="Margin" Value="16,10,16,0" />
   </Style>
 
   <Style Selector="Border.addshell">
-    <Setter Property="Margin" Value="16,10,16,12" />
-  </Style>
-  <Style Selector="Border.addshell.compact">
-    <Setter Property="Margin" Value="12,7,12,11" />
+    <Setter Property="Margin" Value="20,8,20,0" />
   </Style>
 
-  <Style Selector="ScrollViewer.list">
-    <Setter Property="Margin" Value="16,14,16,0" />
-  </Style>
   <!-- 아래쪽 26px 은 탭·입력칸을 부르는 자리다. 여기에 항목이 놓이면
        그 항목을 누르러 가는 순간 묶음이 올라와 덮어 버린다. 비워 둔다. -->
   <Style Selector="ScrollViewer.list.compact">
-    <Setter Property="Margin" Value="16,9,16,0" />
     <Setter Property="Padding" Value="0,0,0,26" />
   </Style>
   <!-- 올라와 있는 동안에는 그 높이만큼 더 비워, 덮인 줄도 굴려서 볼 수 있게 한다.
        위쪽은 건드리지 않으므로 이미 보이던 줄은 제자리에 있다. -->
   <Style Selector="ScrollViewer.list.compact.revealed">
-    <Setter Property="Padding" Value="0,0,0,112" />
+    <Setter Property="Padding" Value="0,0,0,134" />
   </Style>
   <!-- 업데이트 띠도 아래를 가린다. 그만큼 더 비워야 마지막 줄에 닿는다.
        Avalonia 는 나중에 적힌 규칙이 이기므로 둘 다 걸릴 때는 아래 것이 쓰인다. -->
@@ -683,16 +827,7 @@
     <Setter Property="Padding" Value="0,0,0,86" />
   </Style>
   <Style Selector="ScrollViewer.list.compact.revealed.hasupdate">
-    <Setter Property="Padding" Value="0,0,0,172" />
-  </Style>
-
-  <Style Selector="Border.divider">
-    <Setter Property="Height" Value="1" />
-    <Setter Property="Background" Value="{DynamicResource BorderSoftBrush}" />
-    <Setter Property="Margin" Value="0,12" />
-  </Style>
-  <Style Selector="Border.divider.compact">
-    <Setter Property="Margin" Value="0,7" />
+    <Setter Property="Padding" Value="0,0,0,194" />
   </Style>
 
   <!-- ===== 업데이트 알림 ===== -->
@@ -813,6 +948,265 @@
     <Setter Property="Cursor" Value="Arrow" />
   </Style>
 
+  <!-- 여기부터는 위의 바탕 규칙(TextBlock.title · TextBox.quickadd …)을 덮어쓴다.
+       뒤에 적힌 쪽이 이기므로 앞으로 옮기면 안 된다. -->
+
+  <!-- ===== 오늘 화면의 줄 (줄 전체가 클릭 대상) ===== -->
+  <Style Selector="StackPanel.lines">
+    <Setter Property="Margin" Value="12,0,12,10" />
+  </Style>
+  <Style Selector="StackPanel.page">
+    <Setter Property="Margin" Value="20,8,20,10" />
+  </Style>
+  <Style Selector="TextBlock.group">
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="Margin" Value="8,8,8,4" />
+    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+  </Style>
+  <Style Selector="Button.line">
+    <Setter Property="Background" Value="{DynamicResource FadeFromBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="3" />
+    <Setter Property="Padding" Value="8,0" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Button.line:pointerover /template/ Border#bg">
+    <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+  </Style>
+  <Style Selector="Button.line:pressed /template/ Border#bg">
+    <Setter Property="Background" Value="{DynamicResource PressedBrush}" />
+  </Style>
+  <Style Selector="Border.linetop">
+    <Setter Property="BorderThickness" Value="0,1,0,0" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderSoftBrush}" />
+    <Setter Property="Padding" Value="0,7" />
+  </Style>
+
+  <!-- 중요도는 색이 아니라 굵기로 말한다. 빨강은 끝냈다는 도장 하나로 남겨 둔다. -->
+  <Style Selector="Panel.mark">
+    <Setter Property="Width" Value="20" />
+    <Setter Property="Height" Value="20" />
+    <Setter Property="Margin" Value="0,0,12,0" />
+    <Setter Property="VerticalAlignment" Value="Top" />
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="Ellipse.ring">
+    <Setter Property="Stroke" Value="{DynamicResource RingBrush}" />
+    <Setter Property="StrokeThickness" Value="1.5" />
+  </Style>
+  <Style Selector="Button.line.high Ellipse.ring">
+    <Setter Property="StrokeThickness" Value="4" />
+  </Style>
+  <Style Selector="Button.line.medium Ellipse.ring">
+    <Setter Property="StrokeThickness" Value="2.8" />
+  </Style>
+  <Style Selector="Button.line.low Ellipse.ring">
+    <Setter Property="StrokeDashArray" Value="2.6,1.9" />
+  </Style>
+  <Style Selector="Button.line:pointerover Ellipse.ring">
+    <Setter Property="Stroke" Value="{DynamicResource StampBrush}" />
+  </Style>
+  <Style Selector="Button.line.done Ellipse.ring">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+  <Style Selector="Border.stamp">
+    <Setter Property="BorderThickness" Value="2.4" />
+    <Setter Property="BorderBrush" Value="{DynamicResource StampBrush}" />
+    <Setter Property="CornerRadius" Value="10" />
+    <Setter Property="RenderTransform" Value="scale(1.8) rotate(-14deg)" />
+    <Setter Property="Opacity" Value="0" />
+    <Setter Property="IsHitTestVisible" Value="False" />
+  </Style>
+  <Style Selector="Border.stamp Path">
+    <Setter Property="Stroke" Value="{DynamicResource StampBrush}" />
+    <Setter Property="StrokeThickness" Value="2.2" />
+    <Setter Property="StrokeLineCap" Value="Round" />
+    <Setter Property="StrokeJoin" Value="Round" />
+  </Style>
+  <Style Selector="Button.line.done Border.stamp">
+    <Setter Property="RenderTransform" Value="scale(1) rotate(-14deg)" />
+    <Setter Property="Opacity" Value="1" />
+  </Style>
+  <!-- 찍을 때만 움직인다. 되돌릴 때는 바로 사라진다. -->
+  <Style Selector="Window.motion Button.line.done Border.stamp">
+    <Setter Property="Transitions">
+      <Transitions>
+        <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.22" Easing="BackEaseOut" />
+        <DoubleTransition Property="Opacity" Duration="0:0:0.1" />
+      </Transitions>
+    </Setter>
+  </Style>
+
+  <Style Selector="Button.line TextBlock.title">
+    <Setter Property="FontSize" Value="15" />
+    <Setter Property="Margin" Value="0,-1,8,1" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+  </Style>
+  <Style Selector="Button.line.high TextBlock.title">
+    <Setter Property="FontWeight" Value="Bold" />
+  </Style>
+  <Style Selector="Button.line.done TextBlock.title">
+    <Setter Property="Foreground" Value="{DynamicResource TextDisabledBrush}" />
+    <Setter Property="FontWeight" Value="Normal" />
+  </Style>
+
+  <Style Selector="Panel.right">
+    <Setter Property="VerticalAlignment" Value="Top" />
+    <!-- 높이를 못 박는다. 글이 바뀔 때 줄 높이가 1px 이라도 달라지면 아래 줄이 다 움직인다. -->
+    <Setter Property="Height" Value="20" />
+  </Style>
+  <Style Selector="TextBlock.right">
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="HorizontalAlignment" Value="Right" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+  </Style>
+  <Style Selector="TextBlock.right.now">
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+  </Style>
+  <Style Selector="TextBlock.right.undo">
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="TextDecorations" Value="Underline" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+  </Style>
+  <Style Selector="Border.late">
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TextPrimaryBrush}" />
+    <Setter Property="CornerRadius" Value="3" />
+    <Setter Property="Padding" Value="6,0,6,1" />
+    <Setter Property="Margin" Value="0,-2" />
+    <Setter Property="HorizontalAlignment" Value="Right" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Border.late TextBlock">
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+  </Style>
+
+  <!-- 마우스를 올렸을 때 오른쪽 글을 덮는 ⋯ 와 휴지통. 바탕은 줄의 바탕과 같다. -->
+  <Style Selector="Border.actions">
+    <Setter Property="HorizontalAlignment" Value="Right" />
+    <Setter Property="VerticalAlignment" Value="Top" />
+    <Setter Property="Height" Value="22" />
+    <Setter Property="Margin" Value="0,-1" />
+    <Setter Property="Padding" Value="8,0,0,0" />
+    <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+    <Setter Property="Opacity" Value="0" />
+    <Setter Property="IsHitTestVisible" Value="False" />
+  </Style>
+  <Style Selector="Button.line:pointerover Border.actions, Border.actions:focus-within">
+    <Setter Property="Opacity" Value="1" />
+    <Setter Property="IsHitTestVisible" Value="True" />
+  </Style>
+  <!-- 덮개보다 넓은 글(딱지)이 반쯤 남아 보이지 않게 통째로 숨긴다. 끝낸 줄의 "되돌리기"는 남는다. -->
+  <Style Selector="Button.line:pointerover Panel.right">
+    <Setter Property="Opacity" Value="0" />
+  </Style>
+  <Style Selector="Button.line.done:pointerover Panel.right">
+    <Setter Property="Opacity" Value="1" />
+  </Style>
+  <Style Selector="Button.line.ringing Border.actions">
+    <Setter Property="Background" Value="{DynamicResource HighlightHoverBrush}" />
+  </Style>
+
+  <Style Selector="Button.line.ringing">
+    <Setter Property="Background" Value="{DynamicResource HighlightBrush}" />
+  </Style>
+  <Style Selector="Button.line.ringing:pointerover /template/ Border#bg">
+    <Setter Property="Background" Value="{DynamicResource HighlightHoverBrush}" />
+  </Style>
+
+  <!-- 목록 맨 아래의 "예정 n개 · 끝낸 일 n개" -->
+  <Style Selector="Border.tail">
+    <Setter Property="Margin" Value="8,0" />
+    <Setter Property="BorderThickness" Value="0,1,0,0" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BorderSoftBrush}" />
+  </Style>
+  <Style Selector="Button.fold">
+    <Setter Property="Background" Value="{DynamicResource FadeFromBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="3" />
+    <Setter Property="Height" Value="33" />
+    <Setter Property="Margin" Value="-8,2" />
+    <Setter Property="Padding" Value="8,0" />
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Button.fold:pointerover /template/ Border#bg">
+    <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+  </Style>
+  <Style Selector="Button.fold Path.chev">
+    <Setter Property="Stroke" Value="{DynamicResource TextPrimaryBrush}" />
+    <Setter Property="StrokeThickness" Value="1.5" />
+    <Setter Property="StrokeLineCap" Value="Round" />
+    <Setter Property="StrokeJoin" Value="Round" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.fold.open Path.chev">
+    <Setter Property="RenderTransform" Value="rotate(180deg)" />
+  </Style>
+
+  <Style Selector="Panel.countline ProgressBar">
+    <Setter Property="Height" Value="6" />
+    <Setter Property="MinHeight" Value="6" />
+    <Setter Property="MinWidth" Value="0" />
+    <Setter Property="CornerRadius" Value="3" />
+  </Style>
+
+  <!-- ===== 입력칸과 미리보기 ===== -->
+  <Style Selector="Border.addline">
+    <Setter Property="BorderThickness" Value="0,1.6,0,0" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TextPrimaryBrush}" />
+    <Setter Property="Height" Value="46" />
+    <Setter Property="Padding" Value="2,0" />
+  </Style>
+  <Style Selector="Border.addline TextBox.quickadd">
+    <Setter Property="FontSize" Value="15" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Path.plus">
+    <Setter Property="Stroke" Value="{DynamicResource TextPrimaryBrush}" />
+    <Setter Property="StrokeThickness" Value="1.7" />
+    <Setter Property="StrokeLineCap" Value="Round" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="TextBlock.enterhint">
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+  </Style>
+  <Style Selector="Border.preview">
+    <Setter Property="Background" Value="{DynamicResource BackSheetBrush}" />
+    <Setter Property="CornerRadius" Value="3" />
+    <Setter Property="Padding" Value="12,7" />
+  </Style>
+  <Style Selector="TextBlock.previewday">
+    <Setter Property="FontFamily" Value="{StaticResource TitleFont}" />
+    <Setter Property="FontSize" Value="32" />
+    <Setter Property="LineHeight" Value="34" />
+    <Setter Property="LetterSpacing" Value="-0.8" />
+    <Setter Property="MinWidth" Value="36" />
+    <Setter Property="Margin" Value="0,0,12,0" />
+    <Setter Property="TextAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+  </Style>
+  <Style Selector="TextBlock.previewday.saturday">
+    <Setter Property="Foreground" Value="{DynamicResource SaturdayBrush}" />
+  </Style>
+  <Style Selector="TextBlock.previewday.sunday">
+    <Setter Property="Foreground" Value="{DynamicResource SundayBrush}" />
+  </Style>
+
   <!-- ===== 컴팩트에서의 줄 =====
        기본 규칙들보다 반드시 뒤에 있어야 한다. Avalonia 는 나중에 적힌 쪽이 이긴다. -->
   <Style Selector="Button.row.compact">
@@ -830,14 +1224,25 @@
   <Style Selector="Button.row.compact Button.rowaction">
     <Setter Property="IsVisible" Value="False" />
   </Style>
-  <!-- 📝 는 남기되 줄 높이를 늘리지 않게 줄인다. -->
+  <!-- 메모 아이콘은 남기되 줄 높이를 늘리지 않게 줄인다. -->
   <Style Selector="Button.row.compact Button.memolink">
     <Setter Property="Width" Value="18" />
     <Setter Property="Height" Value="18" />
     <Setter Property="CornerRadius" Value="5" />
   </Style>
-  <Style Selector="Button.row.compact Button.memolink TextBlock">
-    <Setter Property="FontSize" Value="11" />
+  <Style Selector="Button.line.compact Border.linetop">
+    <Setter Property="Padding" Value="0,5,0,6" />
+  </Style>
+  <Style Selector="Button.line.compact TextBlock.title">
+    <Setter Property="FontSize" Value="14" />
+  </Style>
+  <Style Selector="Button.line.compact Border.late TextBlock">
+    <Setter Property="FontSize" Value="12" />
+  </Style>
+
+  <!-- 지우기는 다른 것과 섞이지 않게 빨갛게. -->
+  <Style Selector="MenuItem.delete">
+    <Setter Property="Foreground" Value="{DynamicResource StampBrush}" />
   </Style>
 
 </Styles>

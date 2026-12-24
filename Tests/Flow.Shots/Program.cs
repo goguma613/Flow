@@ -15,7 +15,7 @@ namespace Flow;
 
 /// <summary>
 /// 화면을 그림으로 찍는다.
-/// 쓰는 법: dotnet run --project Tests/Flow.Shots -- 나올폴더 [light|dark|both]
+/// 쓰는 법: dotnet run --project Tests/Flow.Shots -- 나올폴더 [light|dark|both|act|sizes|play]
 /// </summary>
 internal static class Program
 {
@@ -26,7 +26,7 @@ internal static class Program
     {
         if (args.Length == 0)
         {
-            Console.WriteLine("쓰는 법: Flow.Shots 나올폴더 [light|dark|both]");
+            Console.WriteLine("쓰는 법: Flow.Shots 나올폴더 [light|dark|both|act|sizes|play]");
             return 1;
         }
 
@@ -40,6 +40,13 @@ internal static class Program
         Environment.SetEnvironmentVariable("XDG_CONFIG_HOME", Directory.CreateTempSubdirectory("flow-shots-cfg-").FullName);
 
         BuildAvaloniaApp().SetupWithoutStarting();
+
+        if (which is "act" or "sizes" or "play")
+        {
+            var code = which switch { "act" => Act.Run(data, _out), "sizes" => Sizes.Run(data), _ => Play.Run(data) };
+            Directory.Delete(data, recursive: true);
+            return code;
+        }
 
         foreach (var paper in new[] { "light", "dark" }.Where(p => which is "both" || which == p))
         {
@@ -79,6 +86,7 @@ internal static class Program
             .Invoke(vm, [DateTime.Now]);
         var window = new MainWindow { DataContext = vm };
         window.Show();
+        Zoom(window);
 
         void Snap(string name) => Save(window, $"{name}-{paper}");
 
@@ -163,6 +171,12 @@ internal static class Program
         window.Close();
     }
 
+    /// <summary>보여 줄 그림은 두 배로 찍는다. FLOW_SHOTS_ZOOM=2</summary>
+    public static void Zoom(TopLevel window)
+    {
+        if (double.TryParse(Environment.GetEnvironmentVariable("FLOW_SHOTS_ZOOM"), out var zoom)) window.SetRenderScaling(zoom);
+    }
+
     /// <summary>두 그림이 같은지. 둥근 가장자리는 그릴 때마다 몇 점쯤 달라 그만큼은 넘긴다.</summary>
     private static bool Same(string a, string b)
     {
@@ -182,7 +196,7 @@ internal static class Program
         return off < 20;
     }
 
-    private static void Save(TopLevel window, string name)
+    public static void Save(TopLevel window, string name)
     {
         // 배치와 움직임이 가라앉을 때까지 몇 번 돌린다. 색 전환이 0.13초라 그보다 넉넉히.
         for (var i = 0; i < 6; i++)

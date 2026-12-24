@@ -9,7 +9,8 @@ namespace Flow;
 /// <summary>시안에 나온 것과 같은 하루를 임시 폴더에 심는다. 실제 데이터는 건드리지 않는다.</summary>
 internal static class Seed
 {
-    public static void Write(string folder)
+    /// <summary><paramref name="change"/> 로 개수나 제목을 바꿔 심을 수 있다.</summary>
+    public static void Write(string folder, Action<AppData, DateOnly>? change = null)
     {
         var today = DayEngine.LogicalDate(DateTime.Now, 4);
         var data = new AppData { LastLogicalDate = today };
@@ -80,6 +81,7 @@ internal static class Seed
                 Date = today.AddDays(-i), RoutinesScheduled = 4, RoutinesDone = i % 9 == 0 ? 0 : i % 4 == 0 ? 2 : 4, TasksDone = i % 5,
             });
 
+        change?.Invoke(data, today);
         File.WriteAllText(Path.Combine(folder, "data.json"),
             JsonSerializer.Serialize(data, AppJsonContext.Default.AppData));
     }

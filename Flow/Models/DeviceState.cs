@@ -33,7 +33,7 @@ public sealed class DeviceState
     public bool WindowSizedByUser { get; set; }
 
     public double WindowWidth { get; set; } = 340;
-    public double WindowHeight { get; set; } = 620;
+    public double WindowHeight { get; set; } = 710;
 
     /// <summary>메모 창 위치·크기. 위젯 창과 같은 까닭으로 기기별이다. 위치가 null이면 가운데에 연다.</summary>
     public double? MemoWindowLeft { get; set; }

@@ -104,6 +104,9 @@ internal static partial class Program
         Section("화면 · 두 벌의 종이");
         PaletteTests();
 
+        Section("화면 · 줄에 쓰는 말");
+        RowWordsTests();
+
         Section("반복 · 계산");
         RepeatEngineTests();
 

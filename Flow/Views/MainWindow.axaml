@@ -1,11 +1,12 @@
 ﻿<Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Flow.ViewModels"
+        xmlns:v="using:Flow.Views"
         x:Class="Flow.Views.MainWindow"
         x:DataType="vm:MainViewModel"
         Title="Flow"
         Icon="/Assets/flow.ico"
-        Width="340"
+        Width="340" Height="710"
         MinWidth="280" MaxWidth="680"
         MinHeight="220" MaxHeight="1100"
         CanResize="True"
@@ -17,58 +18,9 @@
         FontFamily="{StaticResource BodyFont}">
 
   <Window.Resources>
-    <!-- 예정 줄은 예정 탭과 오늘 화면 아래, 두 곳에서 같은 모습으로 쓰인다. -->
-    <DataTemplate x:Key="UpcomingTaskTemplate" DataType="vm:TaskRow">
-                    <Button Classes="row" Classes.compact="{Binding IsCompact}"
-                            Classes.ringing="{Binding IsRinging}" Classes.done="{Binding IsDone}" Command="{Binding ToggleCommand}">
-                      <Button.ContextMenu>
-                        <ContextMenu Opened="OnRowMenuOpened">
-                          <MenuItem Header="이름 바꾸기" Command="{Binding BeginRenameCommand}" />
-                          <MenuItem Header="우선순위 바꾸기" Command="{Binding CyclePriorityCommand}" />
-                          <MenuItem Header="10분 뒤에 다시 알림" Command="{Binding SnoozeCommand}"
-                                    IsVisible="{Binding IsRinging}" />
-                          <MenuItem Header="알림 끄기" Command="{Binding MuteCommand}"
-                                    IsVisible="{Binding HasReminder}" />
-                          <MenuItem Header="루틴으로 옮기기" Command="{Binding MoveToRoutineCommand}" />
-                          <MenuItem Header="메모 연결" Tag="memo" />
-                          <MenuItem Header="삭제" Command="{Binding DeleteCommand}" />
-                        </ContextMenu>
-                      </Button.ContextMenu>
-                      <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto">
-                        <Border Classes="ring"
-                                Classes.high="{Binding IsHigh}"
-                                Classes.medium="{Binding IsMedium}"
-                                Classes.low="{Binding IsLow}">
-                          <Path Data="{StaticResource CheckIcon}" Width="11" Height="11" Stretch="Uniform"
-                                HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
-                        <Panel Grid.Column="1" Grid.ColumnSpan="{Binding EditSpan}" ZIndex="1" Margin="10,0,8,0">
-                          <TextBlock Classes="title" Text="{Binding Title}" IsVisible="{Binding !IsEditing}" />
-                          <TextBox Classes="rename" Text="{Binding Title}" IsVisible="{Binding IsEditing}"
-                                   AttachedToVisualTree="OnRenameAttached"
-                                   KeyDown="OnRenameKeyDown"
-                                   LostFocus="OnRenameLostFocus" />
-                        </Panel>
-                        <Button Grid.Column="2" Classes="memolink" Margin="0,0,6,0"
-                                IsVisible="{Binding HasMemo}"
-                                Command="{Binding OpenMemoCommand}" ToolTip.Tip="메모 열기">
-                          <TextBlock Text="📝" />
-                        </Button>
-                        <TextBlock Grid.Column="3" Text="{Binding RingText}"
-                                   IsVisible="{Binding IsRinging}"
-                                   FontSize="11" FontWeight="Medium"
-                                   Foreground="{DynamicResource AccentBrush}"
-                                   VerticalAlignment="Center" />
-                        <Border Grid.Column="3" Classes="badge" IsVisible="{Binding ShowDue}">
-                          <TextBlock Text="{Binding DueText}" FontSize="11"
-                                     Foreground="{DynamicResource TextSecondaryBrush}" />
-                        </Border>
-                        <Button Grid.Column="4" Classes="rowaction" Margin="6,0,0,0"
-                                Command="{Binding DeleteCommand}" ToolTip.Tip="삭제">
-                          <Path Data="{StaticResource TrashIcon}" Width="13" Height="13" Stretch="Uniform" />
-                        </Button>
-                      </Grid>
-                    </Button>
+    <!-- 오늘 화면의 루틴 · 할 일 · 예정 · 끝낸 일과 예정 탭이 모두 같은 줄이다. -->
+    <DataTemplate x:Key="LineTemplate" DataType="vm:RowBase">
+      <v:RowView />
     </DataTemplate>
   </Window.Resources>
 
@@ -80,81 +32,114 @@
 
   <Panel>
 
-    <Border CornerRadius="16"
+    <Border CornerRadius="6"
             Background="{DynamicResource PanelBrush}"
             BorderThickness="1"
             BorderBrush="{DynamicResource BorderBrush}"
             ClipToBounds="True">
 
-      <!-- 줄 0 머리말 · 1 탭(보통) · 2 목록 · 3 업데이트 · 4 탭(컴팩트) · 5 입력.
-           컴팩트에서는 목록이 2~5줄을 통째로 덮는다. 그래야 탭과 입력칸이
+      <!-- 줄 0 철심 띠 · 1 날짜 · 2 목록 · 3 업데이트(보통) · 4 입력 · 5 탭 · 6 업데이트(컴팩트).
+           컴팩트에서는 목록이 2~6줄을 통째로 덮는다. 그래야 탭과 입력칸이
            떴다 사라져도 목록이 밀리지 않는다. -->
       <Grid RowDefinitions="Auto,Auto,*,Auto,Auto,Auto,Auto">
 
-        <!-- ════════ 헤더 ════════ -->
-        <StackPanel Name="HeaderArea" Grid.Row="0"
-                    Classes="headerarea" Classes.compact="{Binding IsCompact}">
-
-          <!-- MinHeight 는 아이콘 버튼 높이. 버튼이 나타나도 머리말이 안 늘어난다. -->
-          <Grid ColumnDefinitions="*,Auto" MinHeight="26">
-            <StackPanel Spacing="2">
-              <StackPanel Orientation="Horizontal" Spacing="9">
-                <TextBlock Text="{Binding DateText}"
-                           FontSize="17"
-                           FontWeight="Medium"
-                           Foreground="{DynamicResource TextPrimaryBrush}" />
-                <TextBlock Text="{Binding ProgressText}"
-                           Classes="meta"
-                           VerticalAlignment="Bottom"
-                           Margin="0,0,0,2"
-                           IsVisible="{Binding IsCompact}" />
-              </StackPanel>
-              <StackPanel Orientation="Horizontal" Spacing="5" IsVisible="{Binding !IsCompact}">
-                <TextBlock Text="{Binding WeekdayText}"
-                           FontSize="12"
-                           Foreground="{DynamicResource TextSecondaryBrush}" />
-                <TextBlock Text="·"
-                           FontSize="12"
-                           Foreground="{DynamicResource TextDisabledBrush}"
-                           IsVisible="{Binding HasStatus}" />
-                <TextBlock Text="{Binding StatusText}"
-                           FontSize="12"
-                           Foreground="{DynamicResource AccentBrush}"
-                           IsVisible="{Binding HasStatus}" />
-              </StackPanel>
+        <!-- ════════ 철심 띠 ════════
+             잡고 끌면 창이 움직인다. 컴팩트에서는 단추가 마우스를 올렸을 때만 보이고,
+             자리는 늘 비워 두어 가운데 글이 흔들리지 않는다. -->
+        <Border Name="Strap" Classes="strap">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <StackPanel Orientation="Horizontal" Classes="chrome" Classes.shown="{Binding ChromeVisible}">
+              <Button Name="PinButton" Classes="strapicon" Classes.pinned="{Binding AlwaysOnTop}" ToolTip.Tip="항상 위에 고정">
+                <Path Data="{StaticResource PinIcon}" Width="12" Height="12" Stretch="Uniform" />
+              </Button>
+              <Button Classes="strapicon" Command="{Binding ToggleHelpCommand}" ToolTip.Tip="사용법">
+                <Path Data="{StaticResource HelpIcon}" Width="16" Height="16" Stretch="None" />
+              </Button>
             </StackPanel>
 
-            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="1" VerticalAlignment="Top"
-                        IsVisible="{Binding ChromeVisible}">
-              <Button Name="PinButton" Classes="icon" Classes.pinned="{Binding AlwaysOnTop}" ToolTip.Tip="항상 위에 고정">
-                <Path Data="{StaticResource PinIcon}" Width="13" Height="13" Stretch="Uniform" />
+            <TextBlock Grid.Column="1" Classes="straptext" Text="{Binding CompactHeadline}"
+                       IsVisible="{Binding IsCompact}" />
+
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Classes="chrome" Classes.shown="{Binding ChromeVisible}">
+              <Button Classes="strapicon" Command="{Binding ToggleSettingsCommand}" ToolTip.Tip="설정">
+                <Path Data="{StaticResource GearIcon}" Width="14" Height="14" Stretch="Uniform" />
               </Button>
-              <Button Classes="icon" Content="?" Command="{Binding ToggleHelpCommand}" ToolTip.Tip="사용법" />
-              <Button Classes="icon" Command="{Binding ToggleSettingsCommand}" ToolTip.Tip="설정">
-                <StackPanel Orientation="Horizontal" Spacing="2.5" VerticalAlignment="Center">
-                  <Ellipse Width="3" Height="3" Fill="{DynamicResource TextMutedBrush}" />
-                  <Ellipse Width="3" Height="3" Fill="{DynamicResource TextMutedBrush}" />
-                  <Ellipse Width="3" Height="3" Fill="{DynamicResource TextMutedBrush}" />
-                </StackPanel>
-              </Button>
-              <Button Name="MinimizeButton" Classes="icon" ToolTip.Tip="{Binding MinimizeHint}">
+              <Button Name="MinimizeButton" Classes="strapicon" ToolTip.Tip="{Binding MinimizeHint}">
                 <Path Data="{StaticResource MinimizeIcon}" Width="16" Height="16" Stretch="None" />
               </Button>
-              <Button Name="CloseButton" Classes="icon danger" ToolTip.Tip="종료">
-                <Path Data="{StaticResource CloseIcon}" Width="11" Height="11" Stretch="Uniform" />
+              <Button Name="CloseButton" Classes="strapicon" ToolTip.Tip="종료">
+                <Path Data="{StaticResource CloseIcon}" Width="9" Height="9" Stretch="Uniform" />
               </Button>
             </StackPanel>
           </Grid>
+        </Border>
 
-          <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding !IsCompact}">
-            <ProgressBar Classes="thin" Value="{Binding Progress}" VerticalAlignment="Center" />
-            <TextBlock Grid.Column="1"
-                       Text="{Binding ProgressText}"
-                       Classes="meta"
-                       Margin="10,0,0,0" />
+        <!-- ════════ 날짜 ════════ 넷 가운데 하나만 보인다. -->
+        <Panel Name="HeaderArea" Grid.Row="1" Background="Transparent">
+
+          <!-- 오늘 -->
+          <StackPanel IsVisible="{Binding ShowBigDate}">
+            <Grid Classes="bigdate" ColumnDefinitions="*,Auto,*"
+                  Classes.saturday="{Binding IsSaturday}" Classes.sunday="{Binding IsSunday}">
+              <TextBlock Classes="datelabel" Text="{Binding MonthText}" />
+              <TextBlock Grid.Column="1" Classes="datenumber" Text="{Binding DayText}" />
+              <TextBlock Grid.Column="2" Classes="datelabel" Text="{Binding WeekdayText}" HorizontalAlignment="Right" />
+            </Grid>
+
+            <Panel Classes="countline" IsVisible="{Binding !ShowPraise}">
+              <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center"
+                          IsVisible="{Binding ShowCount}">
+                <ProgressBar Classes="thin" Width="84" Value="{Binding Progress}" VerticalAlignment="Center" />
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                  <TextBlock Classes="count" FontWeight="Bold" Text="{Binding LeftCountText}"
+                             IsVisible="{Binding LeftCountText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                  <TextBlock Classes="count" Text="{Binding LeftWord}" />
+                </StackPanel>
+              </StackPanel>
+              <TextBlock Classes="count" Text="{Binding StatusText}" IsVisible="{Binding HasStatus}"
+                         HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            </Panel>
+
+            <!-- 다 했을 때 -->
+            <Grid Classes="praise" ColumnDefinitions="*,Auto" IsVisible="{Binding ShowPraise}">
+              <StackPanel VerticalAlignment="Center" Spacing="6">
+                <TextBlock Classes="praisetext" Text="오늘 할 일을&#x0a;다 했어요" />
+                <TextBlock Classes="count" Text="{Binding StatusText}" IsVisible="{Binding HasStatus}"
+                           TextTrimming="CharacterEllipsis" />
+              </StackPanel>
+              <Panel Grid.Column="1" Classes="bigstamp" Classes.pressed="{Binding ShowPraise}">
+                <Ellipse Width="108" Height="108" Stroke="{DynamicResource StampBrush}" StrokeThickness="1.8" />
+                <Ellipse Width="101" Height="101" Stroke="{DynamicResource StampBrush}" StrokeThickness="1.8" />
+                <TextBlock Text="참 잘&#x0a;했어요" />
+              </Panel>
+            </Grid>
+          </StackPanel>
+
+          <!-- 창이 낮을 때의 오늘 -->
+          <Grid Classes="linedate" ColumnDefinitions="Auto,*" IsVisible="{Binding ShowLineDate}"
+                Classes.saturday="{Binding IsSaturday}" Classes.sunday="{Binding IsSunday}">
+            <StackPanel Orientation="Horizontal" Spacing="7">
+              <TextBlock Classes="datenumber" Text="{Binding DayText}" />
+              <TextBlock Classes="datelabel" Text="{Binding WeekdayText}" />
+            </StackPanel>
+            <Panel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+              <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right" IsVisible="{Binding ShowCount}">
+                <TextBlock Classes="count" FontWeight="Bold" Text="{Binding LeftCountText}"
+                           IsVisible="{Binding LeftCountText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <TextBlock Classes="count" Text="{Binding LeftWord}" />
+              </StackPanel>
+              <TextBlock Classes="count" Text="{Binding StatusText}" IsVisible="{Binding HasStatus}"
+                         HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" />
+            </Panel>
           </Grid>
 
-        </StackPanel>
+          <!-- 다른 탭 -->
+          <DockPanel Classes="pagetitle" IsVisible="{Binding ShowPageTitle}">
+            <TextBlock DockPanel.Dock="Left" Classes="pagename" Text="{Binding PageTitle}" />
+            <TextBlock Classes="count" Text="{Binding HeaderNote}" HorizontalAlignment="Right"
+                       Margin="12,0,0,0" TextTrimming="CharacterEllipsis" />
+          </DockPanel>
+        </Panel>
 
         <!-- ════════ 목록 ════════ -->
         <ScrollViewer Grid.Row="2" Grid.RowSpan="{Binding ListRowSpan}"
@@ -167,205 +152,55 @@
           <Panel>
 
             <!-- ─── 오늘 ─── -->
-            <StackPanel IsVisible="{Binding IsTodayTab}">
+            <StackPanel Classes="lines" IsVisible="{Binding IsTodayTab}">
 
-              <TextBlock Classes="sectionlabel" Text="반복 루틴" IsVisible="{Binding ShowRoutineLabel}" />
-              <ItemsControl ItemsSource="{Binding TodayRoutines}">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate DataType="vm:RoutineRow">
-                    <Button Classes="row" Classes.compact="{Binding IsCompact}"
-                            Classes.ringing="{Binding IsRinging}" Classes.done="{Binding IsDone}" Command="{Binding ToggleCommand}">
-                      <Button.ContextMenu>
-                        <ContextMenu Opened="OnRowMenuOpened">
-                          <MenuItem Header="이름 바꾸기" Command="{Binding BeginRenameCommand}" />
-                          <MenuItem Header="10분 뒤에 다시 알림" Command="{Binding SnoozeCommand}"
-                                    IsVisible="{Binding IsRinging}" />
-                          <MenuItem Header="알림 끄기" Command="{Binding MuteCommand}"
-                                    IsVisible="{Binding HasReminder}" />
-                          <MenuItem Header="반복 바꾸기" Command="{Binding ChangeRepeatCommand}" />
-                          <MenuItem Header="할 일로 옮기기" Command="{Binding MoveToTaskCommand}" />
-                          <MenuItem Header="메모 연결" Tag="memo" />
-                          <MenuItem Header="삭제" Command="{Binding DeleteCommand}" />
-                        </ContextMenu>
-                      </Button.ContextMenu>
-                      <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto,Auto">
-                        <Border Classes="ring">
-                          <Path Data="{StaticResource CheckIcon}" Width="11" Height="11" Stretch="Uniform"
-                                HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
-                        <Panel Grid.Column="1" Grid.ColumnSpan="{Binding EditSpan}" ZIndex="1" Margin="10,0,8,0">
-                          <TextBlock Classes="title" Text="{Binding Title}" IsVisible="{Binding !IsEditing}" />
-                          <TextBox Classes="rename" Text="{Binding Title}" IsVisible="{Binding IsEditing}"
-                                   AttachedToVisualTree="OnRenameAttached"
-                                   KeyDown="OnRenameKeyDown"
-                                   LostFocus="OnRenameLostFocus" />
-                        </Panel>
-                        <Button Grid.Column="2" Classes="memolink" Margin="0,0,6,0"
-                                IsVisible="{Binding HasMemo}"
-                                Command="{Binding OpenMemoCommand}" ToolTip.Tip="메모 열기">
-                          <TextBlock Text="📝" />
-                        </Button>
-                        <!-- 못 해서 남아 있는 반복. 할 일의 "밀림 n일"과 같은 모양이다. -->
-                        <TextBlock Grid.Column="3" Classes="meta" Text="{Binding OverdueText}"
-                                   Margin="0,0,6,0" IsVisible="{Binding HasOverdue}" />
-                        <Border Grid.Column="4" Classes="badge" IsVisible="{Binding ShowTime}"
-                                Margin="0,0,6,0" Padding="5,2">
-                          <TextBlock Text="{Binding TimeText}" FontSize="10"
-                                     Foreground="{DynamicResource TextSecondaryBrush}" />
-                        </Border>
-                        <TextBlock Grid.Column="5" Text="{Binding RingText}"
-                                   IsVisible="{Binding IsRinging}"
-                                   FontSize="11" FontWeight="Medium"
-                                   Foreground="{DynamicResource AccentBrush}"
-                                   VerticalAlignment="Center" />
-                        <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="3"
-                                    VerticalAlignment="Center" IsVisible="{Binding ShowStreak}">
-                          <Path Data="{StaticResource FlameIcon}"
-                                Fill="{DynamicResource TextMutedBrush}"
-                                Width="10" Height="10" Stretch="Uniform" />
-                          <TextBlock Classes="meta" Text="{Binding Streak}" FontSize="11" VerticalAlignment="Center" />
-                        </StackPanel>
-                        <Button Grid.Column="6" Classes="rowaction" Margin="6,0,0,0"
-                                Command="{Binding DeleteCommand}" ToolTip.Tip="삭제">
-                          <Path Data="{StaticResource TrashIcon}" Width="13" Height="13" Stretch="Uniform" />
-                        </Button>
-                      </Grid>
-                    </Button>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
+              <TextBlock Classes="group" Text="루틴" IsVisible="{Binding ShowRoutineLabel}" />
+              <ItemsControl ItemsSource="{Binding TodayRoutines}" ItemTemplate="{StaticResource LineTemplate}" />
 
-              <Border Classes="divider" Classes.compact="{Binding IsCompact}"
-                      IsVisible="{Binding HasTodayTasks}" />
+              <TextBlock Classes="group" Text="할 일" IsVisible="{Binding ShowTaskLabel}" />
+              <ItemsControl ItemsSource="{Binding TodayTasks}" ItemTemplate="{StaticResource LineTemplate}" />
 
-              <TextBlock Classes="sectionlabel" Text="할 일" IsVisible="{Binding ShowTaskLabel}" />
-              <ItemsControl ItemsSource="{Binding TodayTasks}">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate DataType="vm:TaskRow">
-                    <Button Classes="row" Classes.compact="{Binding IsCompact}"
-                            Classes.ringing="{Binding IsRinging}" Classes.done="{Binding IsDone}" Command="{Binding ToggleCommand}">
-                      <Button.ContextMenu>
-                        <ContextMenu Opened="OnRowMenuOpened">
-                          <MenuItem Header="이름 바꾸기" Command="{Binding BeginRenameCommand}" />
-                          <MenuItem Header="우선순위 바꾸기" Command="{Binding CyclePriorityCommand}" />
-                          <MenuItem Header="10분 뒤에 다시 알림" Command="{Binding SnoozeCommand}"
-                                    IsVisible="{Binding IsRinging}" />
-                          <MenuItem Header="알림 끄기" Command="{Binding MuteCommand}"
-                                    IsVisible="{Binding HasReminder}" />
-                          <MenuItem Header="루틴으로 옮기기" Command="{Binding MoveToRoutineCommand}" />
-                          <MenuItem Header="메모 연결" Tag="memo" />
-                          <MenuItem Header="삭제" Command="{Binding DeleteCommand}" />
-                        </ContextMenu>
-                      </Button.ContextMenu>
-                      <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto">
-                        <Border Classes="ring"
-                                Classes.high="{Binding IsHigh}"
-                                Classes.medium="{Binding IsMedium}"
-                                Classes.low="{Binding IsLow}">
-                          <Path Data="{StaticResource CheckIcon}" Width="11" Height="11" Stretch="Uniform"
-                                HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
-                        <Panel Grid.Column="1" Grid.ColumnSpan="{Binding EditSpan}" ZIndex="1" Margin="10,0,8,0">
-                          <TextBlock Classes="title" Text="{Binding Title}" IsVisible="{Binding !IsEditing}" />
-                          <TextBox Classes="rename" Text="{Binding Title}" IsVisible="{Binding IsEditing}"
-                                   AttachedToVisualTree="OnRenameAttached"
-                                   KeyDown="OnRenameKeyDown"
-                                   LostFocus="OnRenameLostFocus" />
-                        </Panel>
-                        <Button Grid.Column="2" Classes="memolink" Margin="0,0,6,0"
-                                IsVisible="{Binding HasMemo}"
-                                Command="{Binding OpenMemoCommand}" ToolTip.Tip="메모 열기">
-                          <TextBlock Text="📝" />
-                        </Button>
-                        <TextBlock Grid.Column="3" Classes="meta" Text="{Binding CarryOverText}"
-                                   Margin="0,0,6,0" IsVisible="{Binding HasCarryOver}" />
-                        <TextBlock Grid.Column="4" Text="{Binding RingText}"
-                                   IsVisible="{Binding IsRinging}"
-                                   FontSize="11" FontWeight="Medium"
-                                   Foreground="{DynamicResource AccentBrush}"
-                                   VerticalAlignment="Center" />
-                        <Border Grid.Column="4" Classes="badge" Classes.overdue="{Binding IsOverdue}"
-                                IsVisible="{Binding ShowDue}">
-                          <TextBlock Text="{Binding DueText}" FontSize="11"
-                                     Foreground="{DynamicResource TextSecondaryBrush}" />
-                        </Border>
-                        <Button Grid.Column="5" Classes="rowaction" Margin="6,0,0,0"
-                                Command="{Binding DeleteCommand}" ToolTip.Tip="삭제">
-                          <Path Data="{StaticResource TrashIcon}" Width="13" Height="13" Stretch="Uniform" />
-                        </Button>
-                      </Grid>
-                    </Button>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
+              <!-- 예정은 눌러야만 보이면 놓치기 쉽다. 오늘 화면에서도 개수가 늘 보이고,
+                   눌러서 그 자리에서 펼칠 수 있다. -->
+              <Border Classes="tail" IsVisible="{Binding HasTail}">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                  <Button Classes="fold" Classes.open="{Binding ShowUpcomingOnToday}"
+                          Command="{Binding ToggleUpcomingOnTodayCommand}"
+                          ToolTip.Tip="{Binding UpcomingTip}"
+                          IsVisible="{Binding HasUpcoming}">
+                    <StackPanel Orientation="Horizontal" Spacing="7">
+                      <TextBlock Text="{Binding UpcomingHeader}" VerticalAlignment="Center" />
+                      <Path Classes="chev" Data="{StaticResource DownIcon}" Width="9" Height="5" Stretch="Uniform" />
+                    </StackPanel>
+                  </Button>
+                  <Button Grid.Column="2" Classes="fold" Classes.open="{Binding ShowCompleted}"
+                          Command="{Binding ToggleCompletedCommand}"
+                          IsVisible="{Binding HasCompleted}">
+                    <StackPanel Orientation="Horizontal" Spacing="7">
+                      <TextBlock Text="{Binding CompletedHeader}" VerticalAlignment="Center" />
+                      <Path Classes="chev" Data="{StaticResource DownIcon}" Width="9" Height="5" Stretch="Uniform" />
+                    </StackPanel>
+                  </Button>
+                </Grid>
+              </Border>
 
-              <!-- 예정은 눌러야만 보이면 놓치기 쉽다. 오늘 화면에서도 개수와
-                   가장 빠른 날짜가 늘 보이고, 눌러서 그 자리에서 펼칠 수 있다. -->
-              <Button Classes="link" Classes.open="{Binding ShowUpcomingOnToday}"
-                      Command="{Binding ToggleUpcomingOnTodayCommand}"
-                      Margin="-6,10,-6,0"
-                      IsVisible="{Binding HasUpcoming}">
-                <StackPanel Orientation="Horizontal" Spacing="7">
-                  <Path Classes="chev" Data="{StaticResource ChevronIcon}"
-                        Width="11" Height="11" Stretch="Uniform" VerticalAlignment="Center" />
-                  <TextBlock Text="{Binding UpcomingHeader}" VerticalAlignment="Center" />
-                </StackPanel>
-              </Button>
+              <StackPanel IsVisible="{Binding ShowUpcomingOnToday}">
+                <TextBlock Classes="group" Text="예정" IsVisible="{Binding HasUpcoming}" />
+                <ItemsControl ItemsSource="{Binding UpcomingTasks}" ItemTemplate="{StaticResource LineTemplate}" />
+              </StackPanel>
 
-              <ItemsControl ItemsSource="{Binding UpcomingTasks}"
-                            ItemTemplate="{StaticResource UpcomingTaskTemplate}"
-                            IsVisible="{Binding ShowUpcomingOnToday}" />
-
-              <Button Classes="link" Classes.open="{Binding ShowCompleted}"
-                      Command="{Binding ToggleCompletedCommand}"
-                      Margin="-6,10,-6,0"
-                      IsVisible="{Binding HasCompleted}">
-                <StackPanel Orientation="Horizontal" Spacing="7">
-                  <Path Classes="chev" Data="{StaticResource ChevronIcon}"
-                        Width="11" Height="11" Stretch="Uniform" VerticalAlignment="Center" />
-                  <TextBlock Text="{Binding CompletedHeader}" VerticalAlignment="Center" />
-                </StackPanel>
-              </Button>
-
-              <ItemsControl ItemsSource="{Binding CompletedTasks}" IsVisible="{Binding ShowCompleted}">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate DataType="vm:TaskRow">
-                    <Button Classes="row" Classes.compact="{Binding IsCompact}"
-                            Classes.ringing="{Binding IsRinging}" Classes.done="{Binding IsDone}" Command="{Binding ToggleCommand}">
-                      <Button.ContextMenu>
-                        <ContextMenu>
-                          <MenuItem Header="루틴으로 옮기기" Command="{Binding MoveToRoutineCommand}" />
-                          <MenuItem Header="삭제" Command="{Binding DeleteCommand}" />
-                        </ContextMenu>
-                      </Button.ContextMenu>
-                      <Grid ColumnDefinitions="Auto,*,Auto,Auto">
-                        <Border Classes="ring">
-                          <Path Data="{StaticResource CheckIcon}" Width="11" Height="11" Stretch="Uniform"
-                                HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
-                        <TextBlock Grid.Column="1" Classes="title" Text="{Binding Title}" Margin="10,0,8,0" />
-                        <Button Grid.Column="2" Classes="memolink" Margin="0,0,6,0"
-                                IsVisible="{Binding HasMemo}"
-                                Command="{Binding OpenMemoCommand}" ToolTip.Tip="메모 열기">
-                          <TextBlock Text="📝" />
-                        </Button>
-                        <Button Grid.Column="3" Classes="rowaction"
-                                Command="{Binding DeleteCommand}" ToolTip.Tip="삭제">
-                          <Path Data="{StaticResource TrashIcon}" Width="13" Height="13" Stretch="Uniform" />
-                        </Button>
-                      </Grid>
-                    </Button>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
+              <StackPanel IsVisible="{Binding ShowCompleted}">
+                <TextBlock Classes="group" Text="끝낸 일" IsVisible="{Binding HasCompleted}" />
+                <ItemsControl ItemsSource="{Binding CompletedRows}" ItemTemplate="{StaticResource LineTemplate}" />
+              </StackPanel>
 
               <TextBlock Classes="empty" IsVisible="{Binding TodayIsEmpty}"
-                         Text="오늘 할 일이 없습니다&#x0a;아래에 입력해 시작하세요" />
+                         Text="오늘은 비어 있어요.&#x0a;아래에 적으면 시작돼요." />
 
             </StackPanel>
 
             <!-- ─── 루틴 ─── -->
-            <StackPanel IsVisible="{Binding IsRoutineTab}">
+            <StackPanel Classes="page" IsVisible="{Binding IsRoutineTab}">
 
               <!-- 달성률 그래프는 컴팩트에서 접는다. 진행바와 같은 성격이고 50px 넘게 먹는다. -->
               <StackPanel IsVisible="{Binding !IsCompact}">
@@ -446,7 +281,7 @@
                         <Button Grid.Column="2" Classes="memolink" Margin="0,0,6,0"
                                 IsVisible="{Binding HasMemo}"
                                 Command="{Binding OpenMemoCommand}" ToolTip.Tip="메모 열기">
-                          <TextBlock Text="📝" />
+                          <Path Data="{StaticResource MemoIcon}" Width="11" Height="13" Stretch="Uniform" />
                         </Button>
                         <Border Grid.Column="3" Classes="badge" IsVisible="{Binding ShowTime}"
                                 Margin="0,0,6,0" Padding="5,2">
@@ -481,11 +316,10 @@
             </StackPanel>
 
             <!-- ─── 예정 ─── -->
-            <StackPanel IsVisible="{Binding IsUpcomingTab}">
+            <StackPanel Classes="lines" IsVisible="{Binding IsUpcomingTab}">
 
-              <TextBlock Classes="sectionlabel" Text="다가오는 할 일" IsVisible="{Binding ShowUpcomingLabel}" />
-              <ItemsControl ItemsSource="{Binding UpcomingTasks}"
-                            ItemTemplate="{StaticResource UpcomingTaskTemplate}" />
+              <TextBlock Classes="group" Text="다가오는 할 일" IsVisible="{Binding ShowUpcomingLabel}" />
+              <ItemsControl ItemsSource="{Binding UpcomingTasks}" ItemTemplate="{StaticResource LineTemplate}" />
 
               <TextBlock Classes="empty" IsVisible="{Binding UpcomingIsEmpty}"
                          Text="예정된 할 일이 없습니다&#x0a;&quot;9/15 세금 신고&quot; 처럼 입력해보세요" />
@@ -493,7 +327,7 @@
             </StackPanel>
 
             <!-- ─── 메모 ─── -->
-            <StackPanel IsVisible="{Binding IsMemoTab}">
+            <StackPanel Classes="page" IsVisible="{Binding IsMemoTab}">
 
               <Border Classes="quickaddshell" Margin="0,0,0,8">
                 <TextBox Classes="quickadd"
@@ -565,15 +399,12 @@
         <Border Grid.Row="4" Grid.RowSpan="3"
                 IsVisible="{Binding BottomSheetVisible}"
                 Background="{DynamicResource PanelBrush}"
-                CornerRadius="14,14,0,0"
                 BorderThickness="0,1,0,0"
                 BorderBrush="{DynamicResource BorderSoftBrush}" />
 
-        <!-- ════════ 탭 ════════ -->
-        <Border Name="TabStrip"
-                Grid.Row="{Binding TabRow}"
-                Classes="tabstrip" Classes.compact="{Binding IsCompact}"
-                IsVisible="{Binding BottomVisible}">
+        <!-- ════════ 탭 ════════
+             고른 탭은 종이와 이어진 색인표처럼 보인다. -->
+        <Border Name="TabStrip" Grid.Row="5" Classes="tabstrip" IsVisible="{Binding BottomVisible}">
           <UniformGrid Columns="4">
             <Button Classes="tab" Classes.active="{Binding IsTodayTab}" Content="오늘"
                     Command="{Binding SelectTabCommand}" CommandParameter="0" />
@@ -634,10 +465,8 @@
         </StackPanel>
 
         <!-- ════════ 빠른 추가 ════════ -->
-        <Border Grid.Row="5"
-                Classes="addshell" Classes.compact="{Binding IsCompact}"
-                IsVisible="{Binding BottomVisible}">
-          <StackPanel Spacing="6">
+        <Border Name="AddArea" Grid.Row="4" Classes="addshell" IsVisible="{Binding BottomVisible}">
+          <StackPanel Spacing="8">
             <!-- 고정 메모: 어느 탭에서든 바로 연다(메모 탭에서는 목록 맨 위에 있어 숨긴다). 넘치면 옆으로 민다. -->
             <ScrollViewer IsVisible="{Binding ShowPinnedMemos}"
                           HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
@@ -652,8 +481,8 @@
                     <Button Classes="chip pinmemo" Command="{Binding OpenCommand}"
                             ToolTip.Tip="{Binding Title}" Padding="9,5">
                       <StackPanel Orientation="Horizontal" Spacing="5">
-                        <Path Data="{StaticResource PinIcon}" Width="10" Height="10" Stretch="Uniform"
-                              Stroke="{DynamicResource AccentBrush}" Fill="{DynamicResource AccentBrush}"
+                        <Path Data="{StaticResource MemoIcon}" Width="9" Height="11" Stretch="Uniform"
+                              Stroke="{DynamicResource TextBodyBrush}"
                               StrokeThickness="1.2" StrokeLineCap="Round" StrokeJoin="Round"
                               VerticalAlignment="Center" />
                         <TextBlock Text="{Binding Title}" MaxWidth="118" MaxLines="1"
@@ -665,45 +494,39 @@
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
             </ScrollViewer>
-            <!-- 루틴 탭: 다음에 추가할 루틴의 반복을 고르는 칩. 그 옆에 읽은 문장의 미리보기. -->
-            <DockPanel LastChildFill="True">
-              <Button DockPanel.Dock="Left" Classes="chip repeatchip"
-                      Classes.active="{Binding HasPendingRepeat}"
-                      IsVisible="{Binding IsRoutineTab}"
-                      Content="{Binding RepeatChipText}"
-                      Command="{Binding PickRepeatCommand}"
-                      ToolTip.Tip="다음에 추가할 루틴의 반복을 고릅니다"
-                      Padding="9,5" Margin="0,0,8,0" />
-              <TextBlock Text="{Binding QuickAddHint}"
-                         FontSize="11"
-                         Foreground="{DynamicResource AccentBrush}"
-                         Margin="4,0,0,0"
-                         VerticalAlignment="Center"
-                         TextTrimming="CharacterEllipsis"
-                         IsVisible="{Binding QuickAddHint, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-            </DockPanel>
-            <Border Classes="quickaddshell">
+            <!-- 루틴 탭: 다음에 추가할 루틴의 반복을 고르는 칩. -->
+            <Button Classes="chip repeatchip"
+                    Classes.active="{Binding HasPendingRepeat}"
+                    IsVisible="{Binding IsRoutineTab}"
+                    Content="{Binding RepeatChipText}"
+                    Command="{Binding PickRepeatCommand}"
+                    ToolTip.Tip="다음에 추가할 루틴의 반복을 고릅니다"
+                    HorizontalAlignment="Left" Padding="9,5" />
+
+            <!-- 적는 중: 어디에 들어갈지 작은 날짜 장으로 미리 보여 준다. -->
+            <Border Classes="preview" IsVisible="{Binding HasPreview}">
+              <Grid ColumnDefinitions="Auto,*">
+                <TextBlock Classes="previewday" Text="{Binding PreviewDay}"
+                           Classes.saturday="{Binding PreviewSaturday}" Classes.sunday="{Binding PreviewSunday}" />
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                  <TextBlock Classes="count" FontWeight="Bold" Text="{Binding PreviewMain}" TextWrapping="Wrap" />
+                  <TextBlock Classes="count" Text="{Binding PreviewSub}" TextWrapping="Wrap"
+                             IsVisible="{Binding HasPreviewSub}" />
+                </StackPanel>
+              </Grid>
+            </Border>
+
+            <Border Classes="addline">
               <Grid ColumnDefinitions="Auto,*,Auto">
-                <Path Data="{StaticResource PlusIcon}"
-                      Width="13" Height="13"
-                      Stretch="Uniform"
-                      Stroke="{DynamicResource TextMutedBrush}"
-                      StrokeThickness="1.4"
-                      StrokeLineCap="Round"
-                      VerticalAlignment="Center" />
+                <Path Classes="plus" Data="{StaticResource PlusIcon}" Width="13" Height="13" Stretch="Uniform" />
                 <TextBox Name="QuickAddBox"
                          Grid.Column="1"
                          Classes="quickadd"
-                         Margin="9,0,8,0"
+                         Margin="13,0,8,0"
                          PlaceholderText="{Binding QuickAddPlaceholder}"
                          Text="{Binding QuickAddText}" />
-                <Border Grid.Column="2"
-                        Background="{DynamicResource SurfaceActiveBrush}"
-                        CornerRadius="4"
-                        Padding="5,2"
-                        VerticalAlignment="Center">
-                  <TextBlock Text="Enter" FontSize="10" Foreground="{DynamicResource TextSecondaryBrush}" />
-                </Border>
+                <TextBlock Grid.Column="2" Classes="enterhint" Text="Enter"
+                           IsVisible="{Binding QuickAddText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
               </Grid>
             </Border>
           </StackPanel>
@@ -730,7 +553,7 @@
             Margin="20,0,20,0" Cursor="SizeNorthSouth" />
     <Border Name="ResizeCorner" Classes="grip" Width="18" Height="18"
             HorizontalAlignment="Right" VerticalAlignment="Bottom"
-            Cursor="BottomRightCorner" ToolTip.Tip="끌어서 크기 조절 · 두 번 클릭하면 자동 높이">
+            Cursor="BottomRightCorner" ToolTip.Tip="끌어서 크기 조절 · 두 번 클릭하면 처음 크기">
       <Path Data="{StaticResource GripIcon}" Width="11" Height="11"
             Stretch="Uniform" Margin="0,0,3,3"
             HorizontalAlignment="Right" VerticalAlignment="Bottom" />
@@ -738,7 +561,7 @@
 
     <!-- ════════ 사용법 ════════ -->
     <Border IsVisible="{Binding IsHelpOpen}"
-            CornerRadius="16"
+            CornerRadius="6"
             Background="{DynamicResource DialogBrush}"
             BorderThickness="1"
             BorderBrush="{DynamicResource BorderBrush}">
@@ -943,7 +766,7 @@
 
     <!-- ════════ 백업에서 되돌리기 ════════ -->
     <Border IsVisible="{Binding IsRestoreOpen}"
-            CornerRadius="16"
+            CornerRadius="6"
             Background="{DynamicResource DialogBrush}"
             BorderThickness="1"
             BorderBrush="{DynamicResource BorderBrush}">
@@ -1016,7 +839,7 @@
 
     <!-- ════════ 반복 ════════ -->
     <Border IsVisible="{Binding IsRepeatOpen}"
-            CornerRadius="16"
+            CornerRadius="6"
             Background="{DynamicResource DialogBrush}"
             BorderThickness="1"
             BorderBrush="{DynamicResource BorderBrush}">
@@ -1200,7 +1023,7 @@
 
     <!-- ════════ 설정 ════════ -->
     <Border IsVisible="{Binding IsSettingsOpen}"
-            CornerRadius="16"
+            CornerRadius="6"
             Background="{DynamicResource DialogBrush}"
             BorderThickness="1"
             BorderBrush="{DynamicResource BorderBrush}">
@@ -1365,8 +1188,8 @@
 
                   <TextBlock Classes="settinglabel" Text="크기" />
                   <TextBlock Classes="settinghint"
-                             Text="오른쪽 아래 모서리를 끌면 조절됩니다. 두 번 클릭하면 내용에 맞는 높이로 돌아갑니다. 400px보다 낮게 줄이면 컴팩트 모드가 저절로 켜집니다." />
-                  <Button Name="ResetSizeButton" Classes="chip" Content="기본 크기로 되돌리기"
+                             Text="오른쪽 아래 모서리를 끌면 조절됩니다. 두 번 클릭하면 처음 크기로 돌아갑니다. 400px보다 낮게 줄이면 컴팩트 모드가 저절로 켜집니다." />
+                  <Button Name="ResetSizeButton" Classes="chip" Content="처음 크기로 되돌리기"
                           HorizontalAlignment="Left" Padding="11,6" />
 
                 </StackPanel>

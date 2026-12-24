@@ -1,0 +1,92 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Flow.ViewModels"
+             x:Class="Flow.Views.RowView"
+             x:DataType="vm:RowBase">
+
+  <!-- 오늘 화면의 한 줄. 루틴 · 할 일 · 예정 · 끝낸 일이 모두 이것이다. -->
+  <Button Name="Line" Classes="line"
+          Classes.compact="{Binding IsCompact}"
+          Classes.ringing="{Binding IsRinging}"
+          Classes.done="{Binding IsDone}"
+          Classes.high="{Binding IsHigh}"
+          Classes.medium="{Binding IsMedium}"
+          Classes.low="{Binding IsLow}"
+          Command="{Binding ToggleCommand}">
+    <Button.ContextMenu>
+      <ContextMenu Opened="OnMenuOpened">
+        <MenuItem Header="이름 바꾸기" Command="{Binding BeginRenameCommand}" IsVisible="{Binding CanEdit}" />
+        <MenuItem Header="중요도 바꾸기" Command="{Binding CyclePriorityCommand}" IsVisible="{Binding CanChangePriority}" />
+        <MenuItem Header="10분 뒤에 다시 알림" Command="{Binding SnoozeCommand}" IsVisible="{Binding IsRinging}" />
+        <MenuItem Header="알림 끄기" Command="{Binding MuteCommand}" IsVisible="{Binding CanMute}" />
+        <MenuItem Header="루틴으로 옮기기" Command="{Binding MoveToRoutineCommand}" IsVisible="{Binding IsTask}" />
+        <MenuItem Header="반복 바꾸기" Command="{Binding ChangeRepeatCommand}" IsVisible="{Binding IsRoutine}" />
+        <MenuItem Header="할 일로 옮기기" Command="{Binding MoveToTaskCommand}" IsVisible="{Binding IsRoutine}" />
+        <MenuItem Header="메모 연결" Tag="memo" IsVisible="{Binding CanEdit}" />
+        <Separator />
+        <MenuItem Classes="delete" Header="삭제" Command="{Binding DeleteCommand}" />
+      </ContextMenu>
+    </Button.ContextMenu>
+
+    <Border Classes="linetop">
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto">
+
+        <!-- 동그라미. 끝내면 그 위에 빨간 도장이 찍힌다. -->
+        <Panel Classes="mark" ToolTip.Tip="{Binding PriorityTip}">
+          <Ellipse Classes="ring" />
+          <Border Classes="stamp">
+            <Path Data="{StaticResource StampCheckIcon}" Width="10" Height="8" Stretch="Uniform"
+                  HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+        </Panel>
+
+        <Panel Grid.Column="1" Grid.ColumnSpan="{Binding EditSpan}" ZIndex="2">
+          <TextBlock Classes="title" Text="{Binding Title}" IsVisible="{Binding !IsEditing}"
+                     ToolTip.Tip="{Binding TitleTip}" ToolTip.ShowDelay="700" />
+          <TextBox Classes="rename" Text="{Binding Title}" IsVisible="{Binding IsEditing}"
+                   AttachedToVisualTree="OnRenameAttached"
+                   KeyDown="OnRenameKeyDown"
+                   LostFocus="OnRenameLostFocus" />
+        </Panel>
+
+        <!-- 끝낸 줄의 휴지통. "되돌리기"를 덮지 않게 그 왼쪽에 둔다. -->
+        <Button Grid.Column="2" Classes="rowaction" IsVisible="{Binding IsDone}"
+                Command="{Binding DeleteCommand}" ToolTip.Tip="삭제">
+          <Path Data="{StaticResource TrashIcon}" Width="13" Height="13" Stretch="Uniform" />
+        </Button>
+
+        <!-- 오른쪽 글은 하나만. 무엇이 이기는지는 RowWords.Right 가 정한다. -->
+        <Panel Grid.Column="3" Classes="right">
+          <TextBlock Classes="right now" Text="{Binding RightText}" IsVisible="{Binding IsRightRinging}" />
+          <Border Classes="late" IsVisible="{Binding IsRightOverdue}">
+            <TextBlock Text="{Binding RightText}" />
+          </Border>
+          <TextBlock Classes="right" Text="{Binding RightText}" IsVisible="{Binding IsRightPlain}" />
+          <TextBlock Classes="right undo" Text="{Binding RightText}" IsVisible="{Binding IsRightUndo}" />
+        </Panel>
+
+        <!-- 메모 아이콘은 늘 맨 오른쪽. 마우스를 올려 단추가 나와도 자리가 안 바뀌어야
+             메모를 누르려다 휴지통을 누르지 않는다. -->
+        <Button Grid.Column="4" Classes="memolink" IsVisible="{Binding HasMemo}"
+                Command="{Binding OpenMemoCommand}" ToolTip.Tip="연결한 메모 열기">
+          <Path Data="{StaticResource MemoIcon}" Width="11" Height="13" Stretch="Uniform" />
+        </Button>
+
+        <!-- 마우스를 올리면 오른쪽 글을 덮는다. -->
+        <Panel Grid.Column="1" Grid.ColumnSpan="3" ZIndex="1" IsVisible="{Binding IsActive}">
+          <Border Classes="actions" IsVisible="{Binding !IsEditing}">
+            <StackPanel Orientation="Horizontal">
+              <Button Classes="rowaction" Click="OnMoreClick" ToolTip.Tip="메뉴">
+                <Path Classes="solid" Data="{StaticResource MoreIcon}" Width="13" Height="3" Stretch="Uniform" />
+              </Button>
+              <Button Classes="rowaction" Command="{Binding DeleteCommand}" ToolTip.Tip="삭제">
+                <Path Data="{StaticResource TrashIcon}" Width="13" Height="13" Stretch="Uniform" />
+              </Button>
+            </StackPanel>
+          </Border>
+        </Panel>
+
+      </Grid>
+    </Border>
+  </Button>
+</UserControl>

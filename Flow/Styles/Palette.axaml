@@ -12,6 +12,7 @@
       <SolidColorBrush x:Key="DialogBrush" Color="#FFFFFF" />
       <SolidColorBrush x:Key="BackSheetBrush" Color="#E3E8EF" />
       <SolidColorBrush x:Key="StrapBrush" Color="#14171C" />
+      <SolidColorBrush x:Key="StrapHoverBrush" Color="#3A414D" />
       <SolidColorBrush x:Key="OnStrapBrush" Color="#FFFFFF" />
       <SolidColorBrush x:Key="SurfaceBrush" Color="#F4F6F9" />
       <SolidColorBrush x:Key="SurfaceHoverBrush" Color="#ECEFF4" />
@@ -77,6 +78,7 @@
       <SolidColorBrush x:Key="DialogBrush" Color="#262B34" />
       <SolidColorBrush x:Key="BackSheetBrush" Color="#1B1F26" />
       <SolidColorBrush x:Key="StrapBrush" Color="#12151A" />
+      <SolidColorBrush x:Key="StrapHoverBrush" Color="#343B46" />
       <SolidColorBrush x:Key="OnStrapBrush" Color="#F1F3F6" />
       <SolidColorBrush x:Key="SurfaceBrush" Color="#2D333D" />
       <SolidColorBrush x:Key="SurfaceHoverBrush" Color="#343B46" />

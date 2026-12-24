@@ -199,7 +199,7 @@ public sealed class AppSettings
     [JsonIgnore] public bool WindowSizedByUser { get; set; }
 
     [JsonIgnore] public double WindowWidth { get; set; } = 340;
-    [JsonIgnore] public double WindowHeight { get; set; } = 620;
+    [JsonIgnore] public double WindowHeight { get; set; } = 710;
 
     /// <summary>메모 창 위치. null이면 화면 가운데에 연다.</summary>
     [JsonIgnore] public double? MemoWindowLeft { get; set; }

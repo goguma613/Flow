@@ -15,17 +15,12 @@ public abstract partial class RowBase : ObservableObject
     private bool _isEditing;
 
     /// <summary>
-    /// 고치는 동안 제목 칸이 줄 전체를 쓰게 한다.
-    ///
-    /// 오른쪽 뱃지(마감일·연속일수·삭제 버튼)가 줄 폭의 3분의 1을 가져가는데,
-    /// 고치는 동안에는 그것들을 볼 일이 없다. 칸을 늘려 그 위를 덮으면
-    /// 좁은 창에서도 한 줄에 글자가 두 배쯤 들어간다.
-    ///
+    /// 고치는 동안 제목 칸이 줄 전체를 쓰게 한다. 오른쪽 글은 그동안 볼 일이 없다.
     /// 칸 수보다 큰 값을 줘도 Grid 가 남은 칸까지만 잡는다.
     /// </summary>
     public int EditSpan => IsEditing ? 9 : 1;
 
-    /// <summary>컴팩트 모드에서는 곁다리(연속일수·삭제 버튼)를 접고 줄 높이를 줄인다.</summary>
+    /// <summary>컴팩트 모드에서는 곁다리(이어 온 날)를 접고 줄 높이를 줄인다.</summary>
     [ObservableProperty] private bool _isCompact;
 
     /// <summary>
@@ -37,41 +32,218 @@ public abstract partial class RowBase : ObservableObject
     /// <summary>물든 줄의 오른쪽에 적는 말. "지금" 또는 "10분 지남".</summary>
     [ObservableProperty] private string _ringText = "";
 
-    partial void OnIsCompactChanged(bool value) => OnCompactChanged();
+    [ObservableProperty] private bool _isDone;
+    [ObservableProperty] private string _title = "";
 
-    partial void OnIsRingingChanged(bool value) => OnCompactChanged();
+    partial void OnIsCompactChanged(bool value) => RefreshRight();
 
-    /// <summary>컴팩트 여부에 따라 값이 달라지는 속성이 있으면 여기서 다시 알린다.</summary>
-    protected virtual void OnCompactChanged()
+    partial void OnIsRingingChanged(bool value) => RefreshRight();
+
+    partial void OnRingTextChanged(string value) => RefreshRight();
+
+    partial void OnIsDoneChanged(bool value)
     {
+        RefreshRight();
+        if (!Suppressed) ApplyDone(value);
+    }
+
+    partial void OnTitleChanged(string value)
+    {
+        if (Suppressed || string.IsNullOrWhiteSpace(value)) return;
+        ModelTitle = value.Trim();
+        Owner.Persist();
     }
 
     /// <summary>모델에서 뷰로 값을 밀어 넣는 동안 변경 콜백이 되돌아 실행되는 것을 막는다.</summary>
-    protected bool Suppressed { get; set; }
+    protected bool Suppressed { get; private set; }
+
+    /// <summary>모델의 제목과 완료 여부를 화면 값에 옮긴다. 저장은 하지 않는다.</summary>
+    protected void Show(string title, bool done)
+    {
+        Suppressed = true;
+        Title = title;
+        IsDone = done;
+        Suppressed = false;
+    }
+
+    public abstract Guid Id { get; }
+
+    protected abstract string ModelTitle { get; set; }
+
+    protected abstract void ApplyDone(bool done);
+
+    protected abstract bool IsRoutineItem { get; }
+
+    // ── 오른쪽 글 ──
+
+    protected abstract int OverdueCount { get; }
+
+    protected abstract string WhenText { get; }
+
+    protected virtual int StreakCount => 0;
+
+    /// <summary>알림이 원래 울렸어야 할 때. 시각이 없으면 null.</summary>
+    public abstract DateTime? RingsAt(int dayStartHour);
+
+    private (RightKind Kind, string Text) Right
+        => RowWords.Right(IsDone, IsRinging ? RingText : "", OverdueCount, WhenText, IsCompact ? 0 : StreakCount);
+
+    public string RightText => Right.Text;
+    public bool IsRightRinging => Right.Kind == RightKind.Ringing;
+    public bool IsRightOverdue => Right.Kind == RightKind.Overdue;
+    public bool IsRightPlain => Right.Kind is RightKind.When or RightKind.Streak;
+    public bool IsRightUndo => Right.Kind == RightKind.Undo;
+
+    /// <summary>
+    /// 제목에 마우스를 올렸을 때. 오른쪽에는 하나만 보이므로 거기서 진 것과 "8일째"의 뜻을 여기서 말한다.
+    /// 말할 것이 없으면 null 이라 아무것도 안 뜬다.
+    /// </summary>
+    public string? TitleTip
+    {
+        get
+        {
+            if (IsDone) return null;
+            var kind = Right.Kind;
+            var parts = new List<string>();
+            if (kind == RightKind.Ringing && OverdueCount > 0) parts.Add(RowWords.Overdue(OverdueCount));
+            if (kind is RightKind.Ringing or RightKind.Overdue && WhenText.Length > 0) parts.Add(WhenText);
+            if (StreakCount >= 2) parts.Add($"{StreakCount}번 이어서 했어요");
+            return parts.Count == 0 ? null : string.Join(" · ", parts);
+        }
+    }
+
+    protected virtual void RefreshRight()
+    {
+        OnPropertyChanged(nameof(RightText));
+        OnPropertyChanged(nameof(IsRightRinging));
+        OnPropertyChanged(nameof(IsRightOverdue));
+        OnPropertyChanged(nameof(IsRightPlain));
+        OnPropertyChanged(nameof(IsRightUndo));
+        OnPropertyChanged(nameof(TitleTip));
+        OnPropertyChanged(nameof(IsActive));
+        OnPropertyChanged(nameof(CanEdit));
+        OnPropertyChanged(nameof(CanChangePriority));
+        OnPropertyChanged(nameof(CanMute));
+    }
+
+    // ── 중요도 (동그라미 굵기) ──
+
+    public virtual bool IsHigh => false;
+    public virtual bool IsMedium => false;
+    public virtual bool IsLow => false;
+
+    public string? PriorityTip => IsHigh ? "중요도 높음" : IsMedium ? "중요도 보통" : IsLow ? "중요도 낮음" : null;
+
+    // ── 메뉴에 무엇이 나오는지 ──
+
+    public bool IsActive => !IsDone;
+    public bool IsRoutine => IsRoutineItem;
+    public bool IsTask => !IsRoutineItem;
+
+    /// <summary>끝낸 할 일은 옮기거나 지우기만 한다. 루틴은 끝냈어도 내일 또 오므로 언제나 고칠 수 있다.</summary>
+    public bool CanEdit => IsRoutineItem || !IsDone;
+    public bool CanChangePriority => IsTask && !IsDone;
+    public bool CanMute => HasReminder && CanEdit;
+
+    /// <summary>알림이 걸려 있는지. 우클릭 메뉴의 '알림 끄기'가 이걸 본다.</summary>
+    public abstract bool HasReminder { get; }
+
+    /// <summary>행 전체가 클릭 대상이다. 작은 원을 정확히 노릴 필요가 없다.</summary>
+    [RelayCommand]
+    private void Toggle()
+    {
+        if (CanToggle) IsDone = !IsDone;
+    }
+
+    protected virtual bool CanToggle => true;
+
+    [RelayCommand]
+    private void Delete() => DeleteItem();
+
+    protected abstract void DeleteItem();
+
+    [RelayCommand]
+    private void Snooze() => Owner.SnoozeReminder(this, Id, IsRoutineItem);
+
+    [RelayCommand]
+    private void Mute() => Owner.MuteReminder(Id, IsRoutineItem);
+
+    [RelayCommand]
+    private void CyclePriority()
+    {
+        if (this is TaskRow task) Owner.CyclePriority(task);
+    }
+
+    /// <summary>할 일을 반복 루틴으로 옮긴다(반복 창이 뜬다).</summary>
+    [RelayCommand]
+    private void MoveToRoutine()
+    {
+        if (this is TaskRow task) Owner.MoveToRoutine(task);
+    }
+
+    [RelayCommand]
+    private void MoveToTask()
+    {
+        if (this is RoutineRow routine) Owner.MoveToTask(routine);
+    }
+
+    [RelayCommand]
+    private void ChangeRepeat()
+    {
+        if (this is RoutineRow routine) Owner.ChangeRepeat(routine);
+    }
+
+    // ── 이름 바꾸기 ──
+
+    private string? _titleBeforeEdit;
+
+    [RelayCommand]
+    private void BeginRename()
+    {
+        _titleBeforeEdit = ModelTitle;
+        IsEditing = true;
+    }
 
     /// <summary>이름 편집을 끝내고 값을 확정한다. (Enter · 포커스 이탈)</summary>
-    public abstract void CommitRename();
+    public void CommitRename()
+    {
+        _titleBeforeEdit = null;
+        IsEditing = false;
+        Show(ModelTitle, IsDone);
+    }
 
     /// <summary>편집을 취소하고 원래 이름으로 되돌린다. (Esc)</summary>
-    public abstract void CancelRename();
+    public void CancelRename()
+    {
+        if (_titleBeforeEdit is not null)
+        {
+            ModelTitle = _titleBeforeEdit;
+            _titleBeforeEdit = null;
+            Owner.Persist();
+        }
+
+        IsEditing = false;
+        // 빈 제목으로 저장하려 한 경우 등, 화면 값을 모델 값으로 되돌린다.
+        Show(ModelTitle, IsDone);
+    }
 
     // ── 메모 연결 ──
 
-    /// <summary>📝 를 그릴지. 연결이 있고 그 메모가 지금 목록에 있을 때만. 없거나 휴지통이면 연결 값은 두고 숨긴다.</summary>
+    /// <summary>메모 아이콘을 그릴지. 연결이 있고 그 메모가 지금 목록에 있을 때만. 없거나 휴지통이면 연결 값은 두고 숨긴다.</summary>
     [ObservableProperty] private bool _hasMemo;
 
     /// <summary>연결한 메모 id. 모델 값을 그대로 읽고 쓴다.</summary>
     public abstract Guid? MemoId { get; set; }
 
     /// <summary>'새 메모 만들기'의 본문이 될 제목.</summary>
-    public abstract string ItemTitle { get; }
+    public string ItemTitle => ModelTitle;
 
     protected abstract MainViewModel Owner { get; }
 
-    /// <summary>메모 목록이나 연결이 바뀐 뒤 📝 를 다시 맞춘다.</summary>
+    /// <summary>메모 목록이나 연결이 바뀐 뒤 메모 아이콘을 다시 맞춘다.</summary>
     public void RefreshMemo(ISet<Guid> liveIds) => HasMemo = MemoLinks.IsAlive(MemoId, liveIds);
 
-    /// <summary>📝. 줄 안의 단추라 눌러도 줄 체크로 번지지 않는다.</summary>
+    /// <summary>줄 안의 단추라 눌러도 줄 체크로 번지지 않는다.</summary>
     [RelayCommand]
     private void OpenMemo() => Owner.OpenLinkedMemo(this);
 
@@ -91,9 +263,6 @@ public sealed partial class RoutineRow : RowBase
 
     private readonly MainViewModel _owner;
 
-    [ObservableProperty] private bool _isDone;
-    [ObservableProperty] private string _title = "";
-
     public RoutineRow(Routine model, MainViewModel owner)
     {
         Model = model;
@@ -111,10 +280,35 @@ public sealed partial class RoutineRow : RowBase
         set => Model.MemoId = value;
     }
 
-    public override string ItemTitle => Model.Title;
+    public override Guid Id => Model.Id;
 
-    protected override void OnCompactChanged()
+    protected override string ModelTitle
     {
+        get => Model.Title;
+        set => Model.Title = value;
+    }
+
+    protected override bool IsRoutineItem => true;
+
+    protected override bool CanToggle => IsScheduledToday;
+
+    protected override void ApplyDone(bool done) => _owner.SetRoutineDone(this, done);
+
+    protected override void DeleteItem() => _owner.DeleteRoutine(this);
+
+    protected override int OverdueCount => DayEngine.OverdueDays(Model, _owner.Today);
+
+    protected override string WhenText => RowWords.When(null, Model.Time, _owner.Today);
+
+    /// <summary>남는 항목에는 연속 기록이 없다. 대신 "사흘 밀림" · "다음 11/25"가 보인다.</summary>
+    protected override int StreakCount => IsSticky ? 0 : Model.Streak;
+
+    public override DateTime? RingsAt(int dayStartHour)
+        => Model.Time is { } time ? DayEngine.AtLogicalTime(_owner.Today, time, dayStartHour) : null;
+
+    protected override void RefreshRight()
+    {
+        base.RefreshRight();
         OnPropertyChanged(nameof(ShowStreak));
         OnPropertyChanged(nameof(HasReminder));
         OnPropertyChanged(nameof(ShowTime));
@@ -123,31 +317,18 @@ public sealed partial class RoutineRow : RowBase
 
     public Routine Model { get; }
 
+    // 아래 넷은 루틴 탭의 줄이 쓴다. 오늘 화면은 RightText 하나로 된다.
     public int Streak => Model.Streak;
 
-    /// <summary>남는 항목에는 연속 기록이 없다. 대신 "밀림 n일" · "다음 11/25"가 보인다.</summary>
-    public bool HasStreak => Model.Streak > 1 && !IsSticky;
+    /// <summary>울리는 동안에는 그 자리를 알림 표시에 내준다. 둘이 겹치면 시끄럽다.</summary>
+    public bool ShowStreak => StreakCount > 1 && !IsCompact && !IsRinging;
 
-    /// <summary>연속일수 불꽃은 컴팩트에서 접는다. 제목을 읽는 데 방해가 된다.</summary>
-    /// <remarks>울리는 동안에는 그 자리를 알림 표시에 내준다. 둘이 겹치면 시끄럽다.</remarks>
-    public bool ShowStreak => HasStreak && !IsCompact && !IsRinging;
+    public string TimeText => Model.Time is { } time ? RowWords.Clock(time) : "";
 
-    /// <summary>알림이 걸려 있는지. 우클릭 메뉴의 '알림 끄기'가 이걸 본다.</summary>
-    public bool HasReminder => Model.Remind;
-
-    public string TimeText => Model.Time is { } time ? time.ToString("HH:mm") : "";
-
-    /// <summary>
-    /// 시각은 늘 보인다. 걸어 둔 시각을 확인할 방법이 없으면 알림을 믿기 어렵다.
-    /// 울리는 동안에는 그 자리에 "지금"이 들어가므로 비켜 준다.
-    /// </summary>
     public bool ShowTime => Model.Time.HasValue && !IsRinging;
 
-    [RelayCommand]
-    private void Snooze() => _owner.SnoozeReminder(this, Model.Id, true);
+    public override bool HasReminder => Model.Remind;
 
-    [RelayCommand]
-    private void Mute() => _owner.MuteReminder(Model.Id, true);
     public bool IsEveryDay => Model.IsEveryDay;
 
     /// <summary>오늘 해야 하는 루틴인지. 아닌 날에는 체크할 수 없다.</summary>
@@ -184,34 +365,16 @@ public sealed partial class RoutineRow : RowBase
 
     public bool HasNext => NextText.Length > 0;
 
-    /// <summary>남는 항목이 며칠 밀렸는지. 할 일의 "밀림 n일"과 같은 글.</summary>
-    public string OverdueText
-    {
-        get
-        {
-            var days = DayEngine.OverdueDays(Model, _owner.Today);
-            return days > 0 ? $"밀림 {days}일" : "";
-        }
-    }
+    /// <summary>남는 항목이 며칠 밀렸는지. 할 일과 같은 글.</summary>
+    public string OverdueText => RowWords.Overdue(OverdueCount);
 
     public bool HasOverdue => OverdueText.Length > 0;
 
-    [RelayCommand]
-    private void ChangeRepeat() => _owner.ChangeRepeat(this);
-
-    [RelayCommand]
-    private void MoveToTask() => _owner.MoveToTask(this);
-
     public void Sync()
     {
-        Suppressed = true;
-        Title = Model.Title;
-        IsDone = Model.DoneToday;
-        Suppressed = false;
+        Show(Model.Title, Model.DoneToday);
 
         OnPropertyChanged(nameof(Streak));
-        OnPropertyChanged(nameof(HasStreak));
-        OnPropertyChanged(nameof(ShowStreak));
         OnPropertyChanged(nameof(DaysText));
         OnPropertyChanged(nameof(IsEveryDay));
         OnPropertyChanged(nameof(IsScheduledToday));
@@ -222,76 +385,13 @@ public sealed partial class RoutineRow : RowBase
         OnPropertyChanged(nameof(HasNext));
         OnPropertyChanged(nameof(OverdueText));
         OnPropertyChanged(nameof(HasOverdue));
-    }
-
-    partial void OnIsDoneChanged(bool value)
-    {
-        if (Suppressed) return;
-        _owner.SetRoutineDone(this, value);
-    }
-
-    partial void OnTitleChanged(string value)
-    {
-        if (Suppressed || string.IsNullOrWhiteSpace(value)) return;
-        Model.Title = value.Trim();
-        _owner.Persist();
-    }
-
-    /// <summary>행 전체가 클릭 대상이다. 작은 원을 정확히 노릴 필요가 없다.</summary>
-    [RelayCommand]
-    private void Toggle()
-    {
-        if (!IsScheduledToday) return;
-        IsDone = !IsDone;
-    }
-
-    [RelayCommand]
-    private void Delete() => _owner.DeleteRoutine(this);
-
-    private string? _titleBeforeEdit;
-
-    [RelayCommand]
-    private void BeginRename()
-    {
-        _titleBeforeEdit = Model.Title;
-        IsEditing = true;
-    }
-
-    public override void CommitRename()
-    {
-        _titleBeforeEdit = null;
-        IsEditing = false;
-        RestoreTitleFromModel();
-    }
-
-    public override void CancelRename()
-    {
-        if (_titleBeforeEdit is not null)
-        {
-            Model.Title = _titleBeforeEdit;
-            _titleBeforeEdit = null;
-            _owner.Persist();
-        }
-
-        IsEditing = false;
-        RestoreTitleFromModel();
-    }
-
-    /// <summary>빈 제목으로 저장하려 한 경우 등, 화면 값을 모델 값으로 되돌린다.</summary>
-    private void RestoreTitleFromModel()
-    {
-        Suppressed = true;
-        Title = Model.Title;
-        Suppressed = false;
+        RefreshRight();
     }
 }
 
 public sealed partial class TaskRow : RowBase
 {
     private readonly MainViewModel _owner;
-
-    [ObservableProperty] private bool _isDone;
-    [ObservableProperty] private string _title = "";
 
     public TaskRow(TaskItem model, MainViewModel owner, DateOnly today)
     {
@@ -311,144 +411,53 @@ public sealed partial class TaskRow : RowBase
         set => Model.MemoId = value;
     }
 
-    public override string ItemTitle => Model.Title;
+    public override Guid Id => Model.Id;
+
+    protected override string ModelTitle
+    {
+        get => Model.Title;
+        set => Model.Title = value;
+    }
+
+    protected override bool IsRoutineItem => false;
+
+    protected override void ApplyDone(bool done) => _owner.SetTaskDone(this, done);
+
+    protected override void DeleteItem() => _owner.DeleteTask(this);
 
     public TaskItem Model { get; }
     public DateOnly Today { get; private set; }
 
-    public bool IsHigh => Model.Priority == Priority.High;
-    public bool IsMedium => Model.Priority == Priority.Medium;
-    public bool IsLow => Model.Priority == Priority.Low;
+    public override bool IsHigh => Model.Priority == Priority.High;
+    public override bool IsMedium => Model.Priority == Priority.Medium;
+    public override bool IsLow => Model.Priority == Priority.Low;
 
-    public bool IsOverdue => !Model.Done && Model.Due.HasValue && Model.Due.Value < Today;
-    public bool IsDueToday => Model.Due.HasValue && Model.Due.Value == Today;
-    public bool HasDue => Model.Due.HasValue;
+    /// <summary>
+    /// 밀린 날. 날이 바뀔 때 마감을 오늘로 옮기며 센 것에, '미완료 넘기기'를 꺼 둬서
+    /// 지난 날짜 그대로 남은 만큼을 더한다. 앞날로 잡힌 것은 밀린 것이 아니다.
+    /// </summary>
+    protected override int OverdueCount => Model.Due is { } due
+        ? due > Today ? 0 : Model.CarryOverCount + Today.DayNumber - due.DayNumber
+        : Model.CarryOverCount;
 
-    /// <summary>울리는 동안에는 마감 뱃지 자리를 알림 표시가 쓴다.</summary>
-    public bool ShowDue => HasDue && !IsRinging;
+    protected override string WhenText => RowWords.When(Model.Due, Model.DueTime, Today);
 
-    /// <summary>알림이 걸려 있는지. 우클릭 메뉴의 '알림 끄기'가 이걸 본다.</summary>
-    public bool HasReminder => Model.Remind;
+    public override bool HasReminder => Model.Remind;
 
-    protected override void OnCompactChanged()
-    {
-        OnPropertyChanged(nameof(ShowDue));
-        OnPropertyChanged(nameof(HasReminder));
-    }
-
-    [RelayCommand]
-    private void Snooze() => _owner.SnoozeReminder(this, Model.Id, false);
-
-    [RelayCommand]
-    private void Mute() => _owner.MuteReminder(Model.Id, false);
-    public bool HasCarryOver => Model.CarryOverCount > 0 && !Model.Done;
-    public string CarryOverText => $"밀림 {Model.CarryOverCount}일";
-
-    public string DueText
-    {
-        get
-        {
-            if (!Model.Due.HasValue) return "";
-
-            var due = Model.Due.Value;
-            var delta = due.DayNumber - Today.DayNumber;
-            var label = delta switch
-            {
-                < 0 => "지남",
-                0 => "오늘",
-                1 => "내일",
-                2 => "모레",
-                < 7 => $"{delta}일 뒤",
-                _ => $"{due.Month}/{due.Day}"
-            };
-
-            return Model.DueTime.HasValue
-                ? $"{label} {Model.DueTime.Value:HH:mm}"
-                : label;
-        }
-    }
+    public override DateTime? RingsAt(int dayStartHour) => Model.DueTime is { } time
+        ? DayEngine.AtLogicalTime(Model.Due ?? Today, time, dayStartHour)
+        : null;
 
     public void Sync(DateOnly today)
     {
         Today = today;
-
-        Suppressed = true;
-        Title = Model.Title;
-        IsDone = Model.Done;
-        Suppressed = false;
+        Show(Model.Title, Model.Done);
 
         OnPropertyChanged(nameof(IsHigh));
         OnPropertyChanged(nameof(IsMedium));
         OnPropertyChanged(nameof(IsLow));
-        OnPropertyChanged(nameof(IsOverdue));
-        OnPropertyChanged(nameof(IsDueToday));
-        OnPropertyChanged(nameof(HasDue));
-        OnPropertyChanged(nameof(HasCarryOver));
-        OnPropertyChanged(nameof(CarryOverText));
-        OnPropertyChanged(nameof(DueText));
-    }
-
-    partial void OnIsDoneChanged(bool value)
-    {
-        if (Suppressed) return;
-        _owner.SetTaskDone(this, value);
-    }
-
-    partial void OnTitleChanged(string value)
-    {
-        if (Suppressed || string.IsNullOrWhiteSpace(value)) return;
-        Model.Title = value.Trim();
-        _owner.Persist();
-    }
-
-    /// <summary>행 전체가 클릭 대상이다. 작은 원을 정확히 노릴 필요가 없다.</summary>
-    [RelayCommand]
-    private void Toggle() => IsDone = !IsDone;
-
-    [RelayCommand]
-    private void Delete() => _owner.DeleteTask(this);
-
-    [RelayCommand]
-    private void CyclePriority() => _owner.CyclePriority(this);
-
-    /// <summary>이 할 일을 반복 루틴으로 옮긴다(반복 창이 뜬다).</summary>
-    [RelayCommand]
-    private void MoveToRoutine() => _owner.MoveToRoutine(this);
-
-    private string? _titleBeforeEdit;
-
-    [RelayCommand]
-    private void BeginRename()
-    {
-        _titleBeforeEdit = Model.Title;
-        IsEditing = true;
-    }
-
-    public override void CommitRename()
-    {
-        _titleBeforeEdit = null;
-        IsEditing = false;
-        RestoreTitleFromModel();
-    }
-
-    public override void CancelRename()
-    {
-        if (_titleBeforeEdit is not null)
-        {
-            Model.Title = _titleBeforeEdit;
-            _titleBeforeEdit = null;
-            _owner.Persist();
-        }
-
-        IsEditing = false;
-        RestoreTitleFromModel();
-    }
-
-    private void RestoreTitleFromModel()
-    {
-        Suppressed = true;
-        Title = Model.Title;
-        Suppressed = false;
+        OnPropertyChanged(nameof(PriorityTip));
+        RefreshRight();
     }
 }
 
