@@ -15,9 +15,7 @@ public enum RightKind
     /// <summary>시각이나 날짜.</summary>
     When,
     /// <summary>이어 온 날.</summary>
-    Streak,
-    /// <summary>끝낸 줄의 "되돌리기".</summary>
-    Undo
+    Streak
 }
 
 /// <summary>오늘 화면에 쓰는 말. 순수 함수라 날짜를 넣어 시험할 수 있다.</summary>
@@ -72,14 +70,16 @@ public static class RowWords
     }
 
     /// <summary>자리가 좁아 하나만 보인다. 앞의 것이 이긴다.</summary>
-    public static (RightKind Kind, string Text) Right(bool done, string ringing, int overdueDays, string when, int streak)
+    public static (RightKind Kind, string Text) Right(string ringing, int overdueDays, string when, int streak, bool everyDay = true)
     {
-        if (done) return (RightKind.Undo, "되돌리기");
         if (ringing.Length > 0) return (RightKind.Ringing, ringing);
         if (overdueDays > 0) return (RightKind.Overdue, Overdue(overdueDays));
         if (when.Length > 0) return (RightKind.When, when);
-        return streak >= 2 ? (RightKind.Streak, $"{streak}일째") : (RightKind.None, "");
+        return streak >= 2 ? (RightKind.Streak, Streak(streak, everyDay)) : (RightKind.None, "");
     }
+
+    /// <summary>"8일째"는 여드레 밀린 것으로도 읽혀서 "연속"을 붙인다. 매일이 아닌 루틴은 날이 아니라 번을 센다.</summary>
+    public static string Streak(int count, bool everyDay) => everyDay ? $"{count}일 연속" : $"{count}번 연속";
 
     /// <summary>적는 중의 미리보기 첫 줄.</summary>
     public static string AddTask(DateOnly due, DateOnly today) => (due.DayNumber - today.DayNumber) switch
@@ -115,6 +115,6 @@ public static class RowWords
     {
         var clock = time.Hour is >= 6 and < 12 ? "오전 " + Clock(time) : Clock(time);
         if (!remindersOn) return $"{clock} · 알림은 꺼져 있어요";
-        return willRing ? $"{clock}에 알려 드려요" : $"{clock}는 이미 지나서 알림은 없어요";
+        return willRing ? $"{clock}에 알려 드려요" : $"{clock} · 이미 지나서 알림은 없어요";
     }
 }

@@ -69,7 +69,7 @@ internal static class Act
 
         if (!Tops().SequenceEqual(before)) Console.WriteLine($"        {string.Join(" ", before)}\n        {string.Join(" ", Tops())}");
         Check("세 개를 끝내는 동안 줄이 안 움직임", Tops().SequenceEqual(before), true);
-        Check("끝낸 줄에 되돌리기", names.All(n => Row(n).RightText == "되돌리기"), true);
+        Check("끝낸 줄에 되돌리기", names.All(n => UndoOf(n).IsEffectivelyVisible), true);
         Check("남은 개수가 바로 줄어듦", _vm.LeftCount, left - 3);
         Program.Save(_window, "E-끝내는중");
 
@@ -80,7 +80,13 @@ internal static class Act
         Check("다시 누르면 취소", (Row("카드값 정산").IsDone, _vm.LeftCount), (false, left - 2));
         Check("취소해도 줄은 그대로", Tops().SequenceEqual(before), true);
         Wait(2);
-        Check("3초 뒤 한꺼번에 접힘", (Has("스트레칭 10분"), Has("책상 정리"), Has("카드값 정산")), (false, false, true));
+        Check("마우스가 목록 위에 있으면 접지 않음", (Has("스트레칭 10분"), Tops().SequenceEqual(before)), (true, true));
+        ClickAt(UndoOf("책상 정리"));
+        Check("그래서 되돌리기가 제자리에서 눌림", (Row("책상 정리").IsDone, _vm.TodayTasks.Count(t => t.IsDone)), (false, 0));
+        ClickRing("책상 정리");
+        Leave();
+        Wait(3.4);
+        Check("마우스가 떠나면 한꺼번에 접힘", (Has("스트레칭 10분"), Has("책상 정리"), Has("카드값 정산")), (false, false, true));
         Check("루틴도 끝낸 일에", _vm.CompletedHeader, "끝낸 일 3개");
     }
 
@@ -97,9 +103,13 @@ internal static class Act
 
         ClickText("예정 3개");
         Check("예정이 펼쳐짐", Has("치과"), true);
+        Wait(0.2);
+        Check("펼친 것이 화면에 보임", OnScreen(Line("치과")), true);
+        Program.Save(_window, "E-예정펼침");
         ClickRing("치과");
         Check("예정도 끝나고 제자리에 머묾", (Has("치과"), Row("치과").IsDone), (true, true));
-        Wait(3.3);
+        Leave();
+        Wait(3.4);
         Check("예정에서 끝낸 것이 접힘", (Has("치과"), _vm.UpcomingHeader), (false, "예정 2개"));
         ClickText("예정 2개");
     }
@@ -119,7 +129,7 @@ internal static class Act
         var menu = line.GetVisualDescendants().OfType<Button>().First(b => b.ContextMenu is not null).ContextMenu!;
         Check("⋯ 가 메뉴를 연다", menu.IsOpen, true);
         Check("⋯ 를 눌러도 끝나지 않음", Row("카드값 정산").IsDone, false);
-        Check("할 일 메뉴", MenuText(menu), "이름 바꾸기 / 중요도 바꾸기 / 루틴으로 옮기기 / 메모 연결 / - / 삭제");
+        Check("할 일 메뉴", MenuText(menu), "이름 바꾸기 / 중요도 / 루틴으로 옮기기 / 메모 연결 / - / 삭제");
         Program.Save(TopLevel.GetTopLevel(menu)!, "E-메뉴");
         menu.Close();
         Settle();
@@ -134,7 +144,19 @@ internal static class Act
         MoveTo(Line("책상 정리"), 0.5);
         Click(Line("책상 정리").GetVisualDescendants().OfType<Border>().First(b => b.Classes.Contains("actions"))
             .GetVisualDescendants().OfType<Button>().Last());
-        Check("휴지통이 지운다", Has("책상 정리"), false);
+        Row("약 먹기").DeleteCommand.Execute(null);
+        Check("바로 또 누른 것은 안 지움", Has("약 먹기"), true);
+        Check("휴지통이 지운다", (Has("책상 정리"), _vm.DeletedText), (false, "지웠어요 · 책상 정리"));
+        Program.Save(_window, "E-지웠음");
+        Click(_window.GetVisualDescendants().OfType<Button>().First(b => b.Classes.Contains("undodelete")));
+        Check("지운 것을 되돌림", (Has("책상 정리"), _vm.HasDeleted), (true, false));
+
+        var task = (TaskRow)Row("책상 정리");
+        task.SetPriorityCommand.Execute(Flow.Models.Priority.High);
+        Settle();
+        Check("중요도를 골라 바꿈", (Row("책상 정리").IsHigh, _vm.TodayTasks.Count(t => t.Title == "책상 정리")), (true, 1));
+        Row("책상 정리").DeleteCommand.Execute(null);
+        Settle();
     }
 
     private static void Rename()
@@ -146,6 +168,7 @@ internal static class Act
         var box = Line("카드값 정산").GetVisualDescendants().OfType<TextBox>().First();
         Check("이름 칸에 커서", box.IsFocused, true);
         _window.KeyTextInput("카드값 내기");
+        Leave();
         Wait(3.4);
         Check("새 줄의 제목 크기", Line("카드값 내기").GetVisualDescendants().OfType<TextBlock>().First(t => t.Classes.Contains("title")).FontSize, 15.0);
         Check("고치는 동안 다른 줄이 접혀도 칸이 남음", (Has("스트레칭 10분"), box.IsEffectivelyVisible, box.IsFocused), (false, true, true));
@@ -156,6 +179,31 @@ internal static class Act
         _window.KeyTextInput("엉뚱한 이름");
         Key(Avalonia.Input.Key.Escape);
         Check("Esc 로 취소", (Has("카드값 내기"), row.IsEditing), (true, false));
+
+        // 끝낸 일에 있는 루틴의 이름을 고치는 중에 다른 줄이 접힌다.
+        _vm.ShowCompleted = true;
+        Settle();
+        ClickRing("메일 확인");
+        Row("스트레칭 10분").BeginRenameCommand.Execute(null);
+        Settle();
+        var doneBox = Line("스트레칭 10분").GetVisualDescendants().OfType<TextBox>().First();
+        _window.KeyTextInput("스트레");
+        Leave();
+        Wait(3.4);
+        Check("끝낸 일을 고치는 동안에도 칸이 남음", (doneBox.IsEffectivelyVisible, doneBox.IsFocused), (true, true));
+        Key(Avalonia.Input.Key.Escape);
+        Wait(3.4);
+        Check("다 고치면 접힘", _vm.TodayRoutines.Any(r => r.Title == "메일 확인"), false);
+        _vm.ShowCompleted = false;
+        Settle();
+
+        var line = Line("카드값 내기").GetVisualDescendants().OfType<Button>().First();
+        var below = Tops();
+        line.Focus(NavigationMethod.Tab);
+        Settle();
+        Check("Tab 으로 온 줄에 테두리", line.GetVisualDescendants().OfType<Border>().First().BorderThickness, new Thickness(1));
+        Check("테두리가 줄을 밀지 않음", Tops().SequenceEqual(below), true);
+        _window.Focus();
     }
 
     // ── 탭 · 철심 띠 · 입력칸 ──
@@ -176,6 +224,25 @@ internal static class Act
         }
         Key(Avalonia.Input.Key.C, RawInputModifiers.Control | RawInputModifiers.Shift);
         Check("Ctrl+Shift+C 로 컴팩트", _vm.IsCompact, true);
+        var narrow = Lines().First(l => l.DataContext is TaskRow { IsDone: false, HasMemo: false });
+        var title = ((RowBase)narrow.DataContext!).Title;
+        narrow.BringIntoView();
+        Settle();
+        var trash = narrow.TranslatePoint(new Point(narrow.Bounds.Width - 22, narrow.Bounds.Height / 2), _window)!.Value;
+        _window.MouseMove(trash);
+        Settle();
+        Check("컴팩트에서는 올려도 오른쪽 글이 남음", narrow.GetVisualDescendants().OfType<Panel>().First(p => p.Classes.Contains("right")).Opacity, 1.0);
+        _window.MouseDown(trash, MouseButton.Left);
+        _window.MouseUp(trash, MouseButton.Left);
+        Settle();
+        Check("컴팩트에서 줄 오른쪽을 눌러도 지워지지 않고 끝남", (Has(title), Has(title) && Row(title).IsDone), (true, true));
+        var done = narrow.TranslatePoint(new Point(narrow.Bounds.Width - 70, narrow.Bounds.Height / 2), _window)!.Value;
+        _window.MouseMove(done);
+        Settle();
+        _window.MouseDown(done, MouseButton.Left);
+        _window.MouseUp(done, MouseButton.Left);
+        Settle();
+        Check("컴팩트에서 끝낸 줄에도 휴지통이 없음", (Has(title), Has(title) && Row(title).IsDone), (true, false));
         Key(Avalonia.Input.Key.C, RawInputModifiers.Control | RawInputModifiers.Shift);
         Check("다시 누르면 보통", _vm.IsCompact, false);
     }
@@ -253,8 +320,25 @@ internal static class Act
             _window.Show();
             Settle();
             ClickRing("카드값 정산");
+
+            // 반복 규칙은 따로 파일에 있다. 되돌릴 수 있는 동안에는 남고, 끄면 지워져야 한다.
+            var rules = Path.Combine(data, "repeats");
+            int Files() => Directory.Exists(rules) ? Directory.GetFiles(rules).Length : 0;
+            _vm.QuickAddText = "매월 25일 카드 명세서";
+            _vm.QuickAddCommand.Execute(null);
+            _vm.FlushNow();
+            RoutineRow? Monthly() => _vm.AllRoutines.FirstOrDefault(r => r.Title.Contains("명세서"));
+            Check("매월 루틴", (Monthly()?.RepeatText, Files()), ("매월 25일", 1));
+            Monthly()!.DeleteCommand.Execute(null);
+            Wait(1.5);
+            Check("지워도 규칙은 잠깐 남음", (Monthly() is null, Files()), (true, 1));
+            _vm.RestoreDeletedCommand.Execute(null);
+            _vm.FlushNow();
+            Check("되돌리면 반복도 그대로", (Monthly()?.RepeatText, Files()), ("매월 25일", 1));
+            Monthly()!.DeleteCommand.Execute(null);
             _window.Close();
         }
+        Check("끄면 규칙도 지워짐", Directory.GetFiles(Path.Combine(data, "repeats")).Length, 0);
         var saved = JsonSerializer.Deserialize(File.ReadAllText(Path.Combine(data, "data.json")), AppJsonContext.Default.AppData)!;
         Check("머무는 동안 꺼도 저장됨", saved.Tasks.First(t => t.Title == "카드값 정산").Done, true);
     }
@@ -271,6 +355,22 @@ internal static class Act
     {
         var tops = Lines().Select(l => l.TranslatePoint(default, _window)!.Value.Y).ToList();
         return tops.Select(t => Math.Round(t - tops[0], 1)).ToList();
+    }
+
+    private static TextBlock UndoOf(string title) => Line(title).GetVisualDescendants().OfType<TextBlock>().First(t => t.Classes.Contains("undo"));
+
+    private static bool OnScreen(Control control)
+    {
+        var list = _window.FindControl<ScrollViewer>("ListArea")!;
+        var top = control.TranslatePoint(default, list)!.Value.Y;
+        return top >= 0 && top + control.Bounds.Height <= list.Bounds.Height + 0.5;
+    }
+
+    /// <summary>마우스를 목록 밖(날짜 위)으로 치운다.</summary>
+    private static void Leave()
+    {
+        _window.MouseMove(new Point(170, 60));
+        Settle();
     }
 
     private static void ClickRing(string title)

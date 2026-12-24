@@ -65,7 +65,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private static readonly TimeSpan MinimumBusyDisplay = TimeSpan.FromSeconds(1.6);
 
     /// <summary>"내일 3시"는 새벽 3시로 읽힌다. 예시를 그대로 따라 해도 어긋나지 않게 오후를 적는다.</summary>
-    private const string TodayPlaceholder = "내일 오후 3시 회의";
+    private const string TodayPlaceholder = "할 일 추가 — 내일 오후 3시 회의";
 
     private readonly DataStore _store;
     private readonly UpdateService _updates = new();
@@ -391,6 +391,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         _foldTimer = new DispatcherTimer { Interval = FoldDelay };
         _foldTimer.Tick += (_, _) => FoldFinished();
+
+        _deletedTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(8) };
+        _deletedTimer.Tick += (_, _) => ForgetDeleted();
 
         // exe 위치가 바뀌었을 수 있으니 자동 시작 등록을 다시 맞춘다.
         if (_data.Settings.RunAtStartup) StartupService.SetEnabled(true);
@@ -1848,6 +1851,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         _lingering.Add(id);
         _foldTimer.Stop();
+        _foldTimer.Interval = FoldDelay;
         _foldTimer.Start();
         return true;
     }
@@ -1858,8 +1862,16 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// </summary>
     private void FoldFinished()
     {
-        // 끝낸 루틴의 이름을 고치는 중이면 다 고칠 때까지 기다린다.
-        if (TodayRoutines.Any(r => r.IsDone && r.IsEditing)) return;
+        // 마우스가 목록 위에 있으면 떠날 때까지 기다린다. 누르려는 순간 줄이 올라와
+        // "되돌리기" 대신 다른 일의 휴지통을 누르게 된다. 남은 일이 없으면 잘못 누를 것도 없다.
+        if (IsListPointed?.Invoke() == true && !(IsTodayTab && LeftCount == 0 && !ShowUpcomingOnToday))
+        {
+            _foldTimer.Interval = TimeSpan.FromMilliseconds(300);
+            return;
+        }
+
+        // 끝낸 줄의 이름을 고치는 중이면 다 고칠 때까지 기다린다. "끝낸 일"은 아래에서 통째로 다시 만든다.
+        if (TodayRoutines.Any(r => r.IsDone && r.IsEditing) || CompletedRows.Any(r => r.IsEditing)) return;
 
         _foldTimer.Stop();
         if (_lingering.Count == 0) return;
@@ -1878,6 +1890,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 if (rows[i].IsDone) rows.RemoveAt(i);
         }
     }
+
+    /// <summary>마우스가 목록 위에 있는지. 창이 알려 준다.</summary>
+    public Func<bool>? IsListPointed { get; set; }
 
     /// <summary>같은 루틴을 가리키는 행이 '오늘' 목록과 '루틴' 목록에 따로 있으므로 둘 다 갱신한다.</summary>
     private void SyncRoutineRows(Routine model)
@@ -1904,15 +1919,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         RefreshHeatmap();
     }
 
-    public void CyclePriority(TaskRow row)
+    public void SetPriority(TaskRow row, Priority priority)
     {
-        row.Model.Priority = row.Model.Priority switch
-        {
-            Priority.None => Priority.High,
-            Priority.High => Priority.Medium,
-            Priority.Medium => Priority.Low,
-            _ => Priority.None
-        };
+        row.Model.Priority = priority;
 
         row.Sync(_today);
         Persist();
@@ -1921,8 +1930,68 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     public void DeleteRoutine(RoutineRow row)
     {
+        if (IsSecondClick()) return;
+
+        var at = _data.Routines.IndexOf(row.Model);
         _data.Routines.Remove(row.Model);
-        Repeats.DeleteLater(row.Model.Id);
+        RememberDeleted(row.Model.Id, row.Model.Title, isRoutine: true, () =>
+        {
+            if (_data.Routines.Any(r => r.Id == row.Model.Id)) return;
+            _data.Routines.Insert(Math.Clamp(at, 0, _data.Routines.Count), row.Model);
+        });
+        Persist();
+        RebuildAll();
+    }
+
+    // ── 지운 것 되돌리기 ──
+
+    private readonly DispatcherTimer _deletedTimer;
+    private (Guid Id, bool IsRoutine, Action PutBack)? _deleted;
+    private DateTime _deletedAt;
+
+    /// <summary>휴지통을 두 번 누르면 그새 밑에서 올라온 줄까지 지워진다. 되돌리기는 하나만 되므로 막는다.</summary>
+    private bool IsSecondClick() => HasDeleted && (DateTime.UtcNow - _deletedAt).TotalMilliseconds is >= 0 and < 500;
+
+    [ObservableProperty] private bool _hasDeleted;
+    [ObservableProperty] private string _deletedText = "";
+
+    /// <summary>
+    /// 방금 지운 것을 잠깐 들고 있는다. 데이터에서는 이미 빠졌고 저장도 됐다.
+    /// 반복 규칙 파일만은 되돌릴 수 있는 동안 남겨 둔다 — 먼저 지우면 되돌린 루틴이 반복을 잃는다.
+    /// </summary>
+    private void RememberDeleted(Guid id, string title, bool isRoutine, Action putBack)
+    {
+        ForgetDeleted();
+        _deleted = (id, isRoutine, putBack);
+        DeletedText = $"지웠어요 · {title}";
+        HasDeleted = true;
+        _deletedAt = DateTime.UtcNow;
+        _deletedTimer.Start();
+    }
+
+    /// <summary>이제 되돌릴 수 없다. 남겨 둔 반복 규칙 파일도 지운다.</summary>
+    private void ForgetDeleted()
+    {
+        _deletedTimer.Stop();
+        HasDeleted = false;
+        if (_deleted is not { } gone) return;
+
+        _deleted = null;
+        if (!gone.IsRoutine) return;
+        Repeats.DeleteLater(gone.Id);
+        CompleteRepeatDeletes();
+    }
+
+    [RelayCommand]
+    private void RestoreDeleted()
+    {
+        _deletedTimer.Stop();
+        HasDeleted = false;
+        if (_deleted is not { } gone) return;
+
+        _deleted = null;
+        gone.PutBack();
+        DayEngine.SyncToday(_data, _today);
         Persist();
         RebuildAll();
     }
@@ -2072,7 +2141,15 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     public void DeleteTask(TaskRow row)
     {
+        if (IsSecondClick()) return;
+
+        var at = _data.Tasks.IndexOf(row.Model);
         _data.Tasks.Remove(row.Model);
+        RememberDeleted(row.Model.Id, row.Model.Title, isRoutine: false, () =>
+        {
+            if (_data.Tasks.Any(t => t.Id == row.Model.Id)) return;
+            _data.Tasks.Insert(Math.Clamp(at, 0, _data.Tasks.Count), row.Model);
+        });
         Persist();
         RebuildTasks();
         RefreshProgress();
@@ -2746,6 +2823,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _memoScanTimer.Stop();
         if (Repeats.HasUnsynced) Repeats.Sync(_data);
         _store.Flush();
+        ForgetDeleted();
         CompleteRepeatDeletes();
         _store.Dispose();
     }

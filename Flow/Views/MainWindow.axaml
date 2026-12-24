@@ -142,7 +142,7 @@
         </Panel>
 
         <!-- ════════ 목록 ════════ -->
-        <ScrollViewer Grid.Row="2" Grid.RowSpan="{Binding ListRowSpan}"
+        <ScrollViewer Name="ListArea" Grid.Row="2" Grid.RowSpan="{Binding ListRowSpan}"
                       Classes="list"
                       Classes.compact="{Binding IsCompact}"
                       Classes.revealed="{Binding CompactBottomRevealed}"
@@ -162,7 +162,7 @@
 
               <!-- 예정은 눌러야만 보이면 놓치기 쉽다. 오늘 화면에서도 개수가 늘 보이고,
                    눌러서 그 자리에서 펼칠 수 있다. -->
-              <Border Classes="tail" IsVisible="{Binding HasTail}">
+              <Border Name="Tail" Classes="tail" IsVisible="{Binding HasTail}">
                 <Grid ColumnDefinitions="Auto,*,Auto">
                   <Button Classes="fold" Classes.open="{Binding ShowUpcomingOnToday}"
                           Command="{Binding ToggleUpcomingOnTodayCommand}"
@@ -184,17 +184,17 @@
                 </Grid>
               </Border>
 
-              <StackPanel IsVisible="{Binding ShowUpcomingOnToday}">
+              <StackPanel Name="UpcomingPart" IsVisible="{Binding ShowUpcomingOnToday}">
                 <TextBlock Classes="group" Text="예정" IsVisible="{Binding HasUpcoming}" />
                 <ItemsControl ItemsSource="{Binding UpcomingTasks}" ItemTemplate="{StaticResource LineTemplate}" />
               </StackPanel>
 
-              <StackPanel IsVisible="{Binding ShowCompleted}">
+              <StackPanel Name="CompletedPart" IsVisible="{Binding ShowCompleted}">
                 <TextBlock Classes="group" Text="끝낸 일" IsVisible="{Binding HasCompleted}" />
                 <ItemsControl ItemsSource="{Binding CompletedRows}" ItemTemplate="{StaticResource LineTemplate}" />
               </StackPanel>
 
-              <TextBlock Classes="empty" IsVisible="{Binding TodayIsEmpty}"
+              <TextBlock Classes="empty today" IsVisible="{Binding TodayIsEmpty}"
                          Text="오늘은 비어 있어요.&#x0a;아래에 적으면 시작돼요." />
 
             </StackPanel>
@@ -401,6 +401,16 @@
                 Background="{DynamicResource PanelBrush}"
                 BorderThickness="0,1,0,0"
                 BorderBrush="{DynamicResource BorderSoftBrush}" />
+
+        <!-- 잘못 지웠을 때 -->
+        <Border Name="UndoBar" Grid.Row="2" Classes="undobar" ZIndex="5" IsVisible="{Binding HasDeleted}">
+          <DockPanel>
+            <Button DockPanel.Dock="Right" Classes="undodelete" Command="{Binding RestoreDeletedCommand}">
+              <TextBlock Text="되돌리기" />
+            </Button>
+            <TextBlock Text="{Binding DeletedText}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" />
+          </DockPanel>
+        </Border>
 
         <!-- ════════ 탭 ════════
              고른 탭은 종이와 이어진 색인표처럼 보인다. -->

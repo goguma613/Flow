@@ -41,12 +41,12 @@ internal static partial class Program
         Check("지난 날짜는 밀림이 말한다", RowWords.When(today.AddDays(-3), none, today), "");
 
         // 오른쪽 글은 하나만. 앞의 것이 이긴다.
-        Check("끝낸 것이 먼저", RowWords.Right(true, "지금", 3, "15시", 8), (RightKind.Undo, "되돌리기"));
-        Check("그다음 알림", RowWords.Right(false, "지금", 3, "15시", 8), (RightKind.Ringing, "지금"));
-        Check("그다음 밀림", RowWords.Right(false, "", 3, "15시", 8), (RightKind.Overdue, "사흘 밀림"));
-        Check("그다음 시각", RowWords.Right(false, "", 0, "15시", 8), (RightKind.When, "15시"));
-        Check("그다음 이어 온 날", RowWords.Right(false, "", 0, "", 8), (RightKind.Streak, "8일째"));
-        Check("하루는 이어 온 것이 아니다", RowWords.Right(false, "", 0, "", 1), (RightKind.None, ""));
+        Check("알림이 먼저", RowWords.Right("지금", 3, "15시", 8), (RightKind.Ringing, "지금"));
+        Check("그다음 밀림", RowWords.Right("", 3, "15시", 8), (RightKind.Overdue, "사흘 밀림"));
+        Check("그다음 시각", RowWords.Right("", 0, "15시", 8), (RightKind.When, "15시"));
+        Check("그다음 이어 온 날", RowWords.Right("", 0, "", 8), (RightKind.Streak, "8일 연속"));
+        Check("매일이 아니면 번을 센다", RowWords.Right("", 0, "", 3, false), (RightKind.Streak, "3번 연속"));
+        Check("하루는 이어 온 것이 아니다", RowWords.Right("", 0, "", 1), (RightKind.None, ""));
 
         Check("오늘 넣기", RowWords.AddTask(today, today), "오늘 할 일에 넣을게요");
         Check("내일 넣기", RowWords.AddTask(today.AddDays(1), today), "내일 금요일에 넣을게요");
@@ -61,7 +61,7 @@ internal static partial class Program
         Check("오후 알림", RowWords.Alarm(new TimeOnly(15, 0), true, true), "15시에 알려 드려요");
         Check("오전 알림", RowWords.Alarm(new TimeOnly(9, 0), true, true), "오전 9시에 알려 드려요");
         Check("새벽 알림", RowWords.Alarm(new TimeOnly(3, 0), true, true), "새벽 3시에 알려 드려요");
-        Check("지난 시각", RowWords.Alarm(new TimeOnly(15, 0), false, true), "15시는 이미 지나서 알림은 없어요");
+        Check("지난 시각", RowWords.Alarm(new TimeOnly(15, 0), false, true), "15시 · 이미 지나서 알림은 없어요");
         Check("알림을 꺼 둠", RowWords.Alarm(new TimeOnly(15, 0), true, false), "15시 · 알림은 꺼져 있어요");
     }
 }

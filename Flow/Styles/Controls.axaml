@@ -25,7 +25,7 @@
        Fluent 기본 테마도 :pointerover 에서 ContentPresenter 배경을 흰색으로 칠한다.
        같은 속성을 두 스타일이 다투면 흰색이 번쩍했다가 우리 색으로 넘어가며 깜빡인다.
        템플릿을 통째로 우리 것으로 바꿔 경쟁 자체를 없앤다. -->
-  <Style Selector="Button.icon, Button.strapicon, Button.tab, Button.row, Button.line, Button.fold, Button.rowaction, Button.memolink, Button.link, Button.chip, Button.step, Button.updatebar">
+  <Style Selector="Button.icon, Button.strapicon, Button.tab, Button.row, Button.line, Button.fold, Button.rowaction, Button.memolink, Button.link, Button.chip, Button.step, Button.updatebar, Button.undodelete">
     <Setter Property="Template">
       <ControlTemplate>
         <Border Name="bg"
@@ -378,7 +378,7 @@
     <Setter Property="VerticalAlignment" Value="Top" />
   </Style>
   <Style Selector="Button.line.done Button.rowaction">
-    <Setter Property="Margin" Value="0,-1,4,-1" />
+    <Setter Property="Margin" Value="0,0,4,0" />
   </Style>
   <Style Selector="Button.line Button.rowaction Path">
     <Setter Property="Stroke" Value="{DynamicResource TextPrimaryBrush}" />
@@ -500,12 +500,6 @@
     <Setter Property="Padding" Value="6,2" />
     <Setter Property="VerticalAlignment" Value="Center" />
     <Setter Property="Background" Value="{DynamicResource SurfaceActiveBrush}" />
-  </Style>
-  <Style Selector="Border.badge.overdue">
-    <Setter Property="Background" Value="{DynamicResource OverdueBgBrush}" />
-  </Style>
-  <Style Selector="Border.badge.overdue TextBlock">
-    <Setter Property="Foreground" Value="{DynamicResource OverdueTextBrush}" />
   </Style>
 
   <!-- ===== 빠른 추가 ===== -->
@@ -742,9 +736,17 @@
     <Setter Property="Background" Value="{DynamicResource PressedBrush}" />
   </Style>
   <!-- 키보드(Tab)로 옮겨 왔을 때만 테두리. 마우스로 누를 때는 보이지 않는다. -->
-  <Style Selector="Button.icon:focus-visible /template/ Border#bg, Button.chip:focus-visible /template/ Border#bg, Button.row:focus-visible /template/ Border#bg, Button.link:focus-visible /template/ Border#bg, Button.tab:focus-visible /template/ Border#bg">
+  <Style Selector="Button.icon:focus-visible /template/ Border#bg, Button.chip:focus-visible /template/ Border#bg, Button.row:focus-visible /template/ Border#bg, Button.link:focus-visible /template/ Border#bg, Button.tab:focus-visible /template/ Border#bg, Button.line:focus-visible /template/ Border#bg, Button.fold:focus-visible /template/ Border#bg, Button.strapicon:focus-visible /template/ Border#bg">
     <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
     <Setter Property="BorderThickness" Value="1" />
+  </Style>
+  <!-- 테두리 두께만큼 밖으로 넓혀, 옮겨 다닐 때 아래 줄이 밀리지 않게 한다. -->
+  <Style Selector="Button.line:focus-visible /template/ Border#bg">
+    <Setter Property="Margin" Value="-1" />
+  </Style>
+  <!-- 철심 띠는 늘 검어서 검은 테두리가 안 보인다. -->
+  <Style Selector="Button.strapicon:focus-visible /template/ Border#bg">
+    <Setter Property="BorderBrush" Value="{DynamicResource OnStrapBrush}" />
   </Style>
   <Style Selector="TextBlock.settinglabel">
     <Setter Property="FontSize" Value="13" />
@@ -791,13 +793,17 @@
 
   <!-- ===== 빈 상태 ===== -->
   <Style Selector="TextBlock.empty">
-    <Setter Property="FontSize" Value="15" />
-    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
     <Setter Property="HorizontalAlignment" Value="Center" />
     <Setter Property="TextAlignment" Value="Center" />
+    <Setter Property="Margin" Value="0,28,0,0" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+  <Style Selector="TextBlock.empty.today">
+    <Setter Property="FontSize" Value="15" />
     <Setter Property="Margin" Value="0,36,0,0" />
     <Setter Property="LineHeight" Value="23" />
-    <Setter Property="TextWrapping" Value="Wrap" />
   </Style>
 
   <!-- ===== 컴팩트 모드 =====
@@ -1106,11 +1112,23 @@
     <Setter Property="IsHitTestVisible" Value="True" />
   </Style>
   <!-- 덮개보다 넓은 글(딱지)이 반쯤 남아 보이지 않게 통째로 숨긴다. 끝낸 줄의 "되돌리기"는 남는다. -->
-  <Style Selector="Button.line:pointerover Panel.right">
+  <Style Selector="Button.line:pointerover Panel.right, Button.line.done Panel.right">
     <Setter Property="Opacity" Value="0" />
   </Style>
-  <Style Selector="Button.line.done:pointerover Panel.right">
-    <Setter Property="Opacity" Value="1" />
+  <!-- 끝낸 줄의 "되돌리기". 바탕을 칠해 밑의 긴 제목을 가린다. -->
+  <Style Selector="Border.undo">
+    <Setter Property="HorizontalAlignment" Value="Right" />
+    <Setter Property="VerticalAlignment" Value="Top" />
+    <Setter Property="Height" Value="22" />
+    <Setter Property="Margin" Value="0,-1" />
+    <Setter Property="Padding" Value="8,0,0,0" />
+    <Setter Property="Background" Value="{DynamicResource PanelBrush}" />
+  </Style>
+  <Style Selector="Button.line:pointerover Border.undo">
+    <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+  </Style>
+  <Style Selector="Button.line:not(:pointerover) Border.undo Button.rowaction">
+    <Setter Property="IsVisible" Value="False" />
   </Style>
   <Style Selector="Button.line.ringing Border.actions">
     <Setter Property="Background" Value="{DynamicResource HighlightHoverBrush}" />
@@ -1230,6 +1248,21 @@
     <Setter Property="Height" Value="18" />
     <Setter Property="CornerRadius" Value="5" />
   </Style>
+  <!-- 좁은 줄에서 ⋯ 와 휴지통은 접는다. 줄 오른쪽을 눌러 끝내려다 지우게 된다.
+       덮개의 IsVisible 은 줄이 직접 묶어 두어 여기서 못 이긴다. 그래서 투명하게 하고 누르지 못하게 한다. -->
+  <Style Selector="Button.line.compact Border.actions">
+    <Setter Property="Opacity" Value="0" />
+    <Setter Property="IsHitTestVisible" Value="False" />
+  </Style>
+  <Style Selector="Button.line.compact Border.undo Button.rowaction">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+  <Style Selector="Button.line.compact Panel.right">
+    <Setter Property="Opacity" Value="1" />
+  </Style>
+  <Style Selector="Button.line.compact.done Panel.right">
+    <Setter Property="Opacity" Value="0" />
+  </Style>
   <Style Selector="Button.line.compact Border.linetop">
     <Setter Property="Padding" Value="0,5,0,6" />
   </Style>
@@ -1238,6 +1271,42 @@
   </Style>
   <Style Selector="Button.line.compact Border.late TextBlock">
     <Setter Property="FontSize" Value="12" />
+  </Style>
+
+  <!-- ===== "지웠어요 · 되돌리기" =====
+       목록 위에 잠깐 떠 있다. 자리를 차지하지 않아 아무것도 밀지 않는다. -->
+  <Style Selector="Border.undobar">
+    <Setter Property="VerticalAlignment" Value="Bottom" />
+    <Setter Property="Margin" Value="20,0,20,8" />
+    <Setter Property="Padding" Value="12,0,4,0" />
+    <Setter Property="Height" Value="38" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="Background" Value="{DynamicResource StrapBrush}" />
+  </Style>
+  <Style Selector="Border.undobar TextBlock">
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Foreground" Value="{DynamicResource OnStrapBrush}" />
+  </Style>
+  <Style Selector="Button.undodelete">
+    <Setter Property="Height" Value="30" />
+    <Setter Property="Padding" Value="10,0" />
+    <Setter Property="CornerRadius" Value="3" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Background" Value="{DynamicResource StrapBrush}" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Button.undodelete:pointerover /template/ Border#bg">
+    <Setter Property="Background" Value="{DynamicResource StrapHoverBrush}" />
+  </Style>
+  <Style Selector="Button.undodelete:focus-visible /template/ Border#bg">
+    <Setter Property="BorderBrush" Value="{DynamicResource OnStrapBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+  <Style Selector="Button.undodelete TextBlock">
+    <Setter Property="FontWeight" Value="Medium" />
+    <Setter Property="TextDecorations" Value="Underline" />
   </Style>
 
   <!-- 지우기는 다른 것과 섞이지 않게 빨갛게. -->

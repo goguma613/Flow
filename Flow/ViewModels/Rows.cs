@@ -82,20 +82,26 @@ public abstract partial class RowBase : ObservableObject
 
     protected virtual int StreakCount => 0;
 
+    protected virtual bool IsDaily => true;
+
     /// <summary>알림이 원래 울렸어야 할 때. 시각이 없으면 null.</summary>
     public abstract DateTime? RingsAt(int dayStartHour);
 
-    private (RightKind Kind, string Text) Right
-        => RowWords.Right(IsDone, IsRinging ? RingText : "", OverdueCount, WhenText, IsCompact ? 0 : StreakCount);
+    /// <summary>
+    /// 끝낸 뒤에는 끝내기 전의 글을 그대로 붙들고 있는다. 화면에서는 안 보이고 자리만 지킨다 —
+    /// 자리가 달라지면 긴 제목의 줄 수가 바뀌어 아래 줄이 다 움직인다.
+    /// </summary>
+    private (RightKind Kind, string Text) _right;
+
+    private (RightKind Kind, string Text) Right => _right;
 
     public string RightText => Right.Text;
     public bool IsRightRinging => Right.Kind == RightKind.Ringing;
     public bool IsRightOverdue => Right.Kind == RightKind.Overdue;
     public bool IsRightPlain => Right.Kind is RightKind.When or RightKind.Streak;
-    public bool IsRightUndo => Right.Kind == RightKind.Undo;
 
     /// <summary>
-    /// 제목에 마우스를 올렸을 때. 오른쪽에는 하나만 보이므로 거기서 진 것과 "8일째"의 뜻을 여기서 말한다.
+    /// 제목에 마우스를 올렸을 때. 오른쪽에는 하나만 보이므로 거기서 진 것과 이어 온 날을 여기서 말한다.
     /// 말할 것이 없으면 null 이라 아무것도 안 뜬다.
     /// </summary>
     public string? TitleTip
@@ -114,11 +120,12 @@ public abstract partial class RowBase : ObservableObject
 
     protected virtual void RefreshRight()
     {
+        if (!IsDone) _right = RowWords.Right(IsRinging ? RingText : "", OverdueCount, WhenText, IsCompact ? 0 : StreakCount, IsDaily);
+
         OnPropertyChanged(nameof(RightText));
         OnPropertyChanged(nameof(IsRightRinging));
         OnPropertyChanged(nameof(IsRightOverdue));
         OnPropertyChanged(nameof(IsRightPlain));
-        OnPropertyChanged(nameof(IsRightUndo));
         OnPropertyChanged(nameof(TitleTip));
         OnPropertyChanged(nameof(IsActive));
         OnPropertyChanged(nameof(CanEdit));
@@ -131,6 +138,8 @@ public abstract partial class RowBase : ObservableObject
     public virtual bool IsHigh => false;
     public virtual bool IsMedium => false;
     public virtual bool IsLow => false;
+
+    public bool IsNoPriority => !IsHigh && !IsMedium && !IsLow;
 
     public string? PriorityTip => IsHigh ? "중요도 높음" : IsMedium ? "중요도 보통" : IsLow ? "중요도 낮음" : null;
 
@@ -169,9 +178,9 @@ public abstract partial class RowBase : ObservableObject
     private void Mute() => Owner.MuteReminder(Id, IsRoutineItem);
 
     [RelayCommand]
-    private void CyclePriority()
+    private void SetPriority(Priority priority)
     {
-        if (this is TaskRow task) Owner.CyclePriority(task);
+        if (this is TaskRow task) Owner.SetPriority(task, priority);
     }
 
     /// <summary>할 일을 반복 루틴으로 옮긴다(반복 창이 뜬다).</summary>
@@ -302,6 +311,8 @@ public sealed partial class RoutineRow : RowBase
 
     /// <summary>남는 항목에는 연속 기록이 없다. 대신 "사흘 밀림" · "다음 11/25"가 보인다.</summary>
     protected override int StreakCount => IsSticky ? 0 : Model.Streak;
+
+    protected override bool IsDaily => Model.IsEveryDay && !DayEngine.HasRule(Model);
 
     public override DateTime? RingsAt(int dayStartHour)
         => Model.Time is { } time ? DayEngine.AtLogicalTime(_owner.Today, time, dayStartHour) : null;
@@ -456,6 +467,7 @@ public sealed partial class TaskRow : RowBase
         OnPropertyChanged(nameof(IsHigh));
         OnPropertyChanged(nameof(IsMedium));
         OnPropertyChanged(nameof(IsLow));
+        OnPropertyChanged(nameof(IsNoPriority));
         OnPropertyChanged(nameof(PriorityTip));
         RefreshRight();
     }

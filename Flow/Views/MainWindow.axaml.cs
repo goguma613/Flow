@@ -178,9 +178,31 @@ public partial class MainWindow : Window
         Notifier.HookActivation(() => Dispatcher.UIThread.Post(SummonToFront));
         vm.CompactModeChanged += OnCompactModeChanged;
         vm.MemoOpenRequested += OnMemoOpenRequested;
+        vm.IsListPointed = () => this.FindControl<ScrollViewer>("ListArea")?.IsPointerOver == true;
+        vm.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(MainViewModel.ShowUpcomingOnToday) && vm.ShowUpcomingOnToday) ShowOpened("UpcomingPart");
+            if (args.PropertyName == nameof(MainViewModel.ShowCompleted) && vm.ShowCompleted) ShowOpened("CompletedPart");
+        };
 
         UpdateCompactMode();
     }
+
+    /// <summary>
+    /// 맨 아래 줄을 눌러 펼친 것이 보이게 굴린다. 목록이 길면 펼친 것이 화면 밖에 생겨
+    /// 아무 일도 없는 것처럼 보인다. 누른 줄은 화면에 남겨 다시 눌러 접을 수 있게 한다.
+    /// </summary>
+    private void ShowOpened(string part) => Dispatcher.UIThread.Post(() =>
+    {
+        if (ViewModel is not { IsTodayTab: true }) return;
+        if (this.FindControl<ScrollViewer>("ListArea") is not { Content: Visual content } list) return;
+        if (this.FindControl<Control>(part) is not { IsVisible: true } opened) return;
+        if (opened.TranslatePoint(new Point(0, opened.Bounds.Height), content) is not { } bottom) return;
+        if (this.FindControl<Control>("Tail")?.TranslatePoint(default, content) is not { } pressed) return;
+
+        var offset = Math.Min(bottom.Y - list.Viewport.Height, pressed.Y);
+        if (offset > list.Offset.Y) list.Offset = new Vector(list.Offset.X, offset);
+    }, DispatcherPriority.Background);
 
     /// <summary>메모 탭에서 메모를 눌렀거나 새로 만들었다. 메모 창을 (없으면 만들어) 앞으로 내고 그 메모를 연다.</summary>
     private void OnMemoOpenRequested(Guid? id)
@@ -543,13 +565,19 @@ public partial class MainWindow : Window
     private double FittingHeight(PixelRect? area)
         => area is { } work ? Math.Clamp(work.Height / DesktopScaling - 32, MinHeight, DefaultHeight) : DefaultHeight;
 
-    /// <summary>창 아래가 화면 밖으로 나갔으면 올린다. 입력칸과 탭이 바닥에 있어 안 보이면 쓸 수가 없다.</summary>
+    /// <summary>창의 아래나 오른쪽이 화면 밖으로 나갔으면 들인다. 입력칸과 탭이 바닥에 있어 안 보이면 쓸 수가 없다.</summary>
     private void MoveOntoScreen()
     {
         if (Screens.ScreenFromPoint(Position)?.WorkingArea is not { } work) return;
 
-        var over = Position.Y + (int)(Height * DesktopScaling) - work.Bottom;
-        if (over > 0) Position = new PixelPoint(Position.X, Math.Max(work.Y, Position.Y - over));
+        var below = Math.Max(0, Position.Y + (int)Math.Ceiling(Height * DesktopScaling) - work.Bottom);
+        var beyond = Math.Max(0, Position.X + (int)Math.Ceiling(Width * DesktopScaling) - work.Right);
+        if (below == 0 && beyond == 0) return;
+
+        // 넘치지 않은 쪽은 건드리지 않는다. 일부러 화면 왼쪽 밖에 걸쳐 둔 창일 수 있다.
+        Position = new PixelPoint(
+            beyond == 0 ? Position.X : Math.Max(work.X, Position.X - beyond),
+            below == 0 ? Position.Y : Math.Max(work.Y, Position.Y - below));
     }
 
     // ───────────────────────── 위치·크기 저장
@@ -588,6 +616,7 @@ public partial class MainWindow : Window
                 Position = new PixelPoint(
                     area.X + area.Width - (int)(Width * DesktopScaling) - 32,
                     area.Y + 48);
+                MoveOntoScreen();
             }
 
             _placementRestored = true;
