@@ -27,7 +27,7 @@ const VIEW_NAME = 'phone-view.json';
 const DEMO = new URLSearchParams(location.search).has('demo');
 
 /** 화면 맨 아래 진단 줄에 보이는 판. 고칠 때마다 index.html 의 ?v= 와 함께 올린다. */
-const APP_VERSION = 'v18';
+const APP_VERSION = 'v19';
 
 /** 켜져 있는 동안 이만큼마다 PC 쪽 변경을 가져온다. */
 const REFRESH_EVERY_MS = 30_000;
@@ -99,9 +99,9 @@ const state = {
   memoMenu: null,                      // … 메뉴를 띄운 메모의 Id
   confirmDelete: false,                // 삭제를 한 번 눌렀다
   fetchedAt: local.get('fetchedAt', 0),
-  tab: local.get('tab', 'today') === 'memo' ? 'memo' : 'today', // 위 탭(오늘 · 메모). 연 메모는 기억하지 않는다
+  tab: local.get('tab', 'today') === 'memo' ? 'memo' : 'today', // 바닥 탭(오늘 · 메모). 연 메모는 기억하지 않는다
   memoOpen: null,                      // 읽기 화면에 띄운 메모의 Id
-  memoFrom: 'memo',                    // 메모를 연 탭(오늘의 📝 · 메모 목록). ‹ 가 그리로 돌아간다
+  memoFrom: 'memo',                    // 메모를 연 탭(오늘 줄의 메모 아이콘 · 메모 목록). ‹ 가 그리로 돌아간다
   draft: '',                           // 빠른 추가 칸에 적던 글. 탭을 바꾸거나 메모를 열었다 와도 남는다
   memoSearch: '',                      // 메모 탭 검색칸
   memoTag: null,                       // 메모 탭에서 고른 태그 칩
@@ -138,12 +138,6 @@ function addDays(iso, n) {
   const d = parseDate(iso);
   d.setDate(d.getDate() + n);
   return isoDate(d);
-}
-
-function shortTime(t) {
-  if (!t) return '';
-  const [h, m] = t.split(':').map(Number);
-  return m ? `${h}:${pad(m)}` : `${h}시`;
 }
 
 function agoText(iso) {
@@ -203,8 +197,8 @@ function restoreToken() {
 /** 반드시 사람이 누른 처리 안에서 부를 것. 그렇지 않으면 브라우저가 창을 막는다. */
 async function requestToken() {
   if (hasToken()) return true;
-  if (!CLIENT_ID) { toast('아직 구글 연결 준비 중입니다'); return false; }
-  if (!await waitForGoogle()) { toast('구글 로그인 스크립트를 못 불러왔습니다'); return false; }
+  if (!CLIENT_ID) { toast('아직 구글 연결을 준비하고 있어요'); return false; }
+  if (!await waitForGoogle()) { toast('구글 로그인을 불러오지 못했어요'); return false; }
 
   // 지난번 계정을 알려 주면 구글이 계정 고르는 화면을 건너뛰고 창을 바로 닫는다.
   // 열쇠를 다시 받는 일이 '번쩍 하고 끝'이 된다.
@@ -219,7 +213,7 @@ async function requestToken() {
     // 설치한 앱으로 띄우면 구글 창이 끝나도 결과가 안 돌아오는 경우가 있다. 무작정 기다리지 않는다.
     const giveUp = setTimeout(() => {
       state.authStuck = true;
-      toast('구글 연결 창이 돌아오지 않았습니다');
+      toast('구글 연결 창이 돌아오지 않았어요');
       render();
       resolve(false);
     }, 60_000);
@@ -268,7 +262,7 @@ async function timedFetch(url, init = {}) {
   try {
     return await fetch(url, { ...init, ...(ctrl ? { signal: ctrl.signal } : {}), ...(keepalive ? { keepalive: true } : {}) });
   } catch (error) {
-    if (error?.name === 'AbortError') throw new Error('응답이 20초 넘게 없습니다');
+    if (error?.name === 'AbortError') throw new Error('응답이 20초 넘게 없어요');
     throw error;
   } finally {
     clearTimeout(timer);
@@ -366,8 +360,8 @@ async function readInbox() {
 // 폰은 그 주소와 KEY 만 알면 된다. 구글 로그인 창이 뜰 일이 없다.
 
 const RELAY_ERRORS = {
-  key: '중계 열쇠가 맞지 않습니다',
-  parse: '중계 응답을 못 읽었습니다 — 배포의 액세스 권한이 \'모든 사용자\'인지 확인하세요'
+  key: '중계 열쇠가 맞지 않아요',
+  parse: '중계 응답을 읽지 못했어요 — 배포의 액세스 권한이 \'모든 사용자\'인지 확인해 주세요'
 };
 
 /**
@@ -375,8 +369,8 @@ const RELAY_ERRORS = {
  * 드라이브 오류)을 권한 문제로 말하지 않는다. 권한 안내는 한 번도 된 적이 없을 때만.
  */
 function relayDownMessage(firstTime) {
-  if (navigator.onLine === false) return '오프라인 · 연결되면 보냅니다';
-  if (local.get('relayOk', false)) return '중계가 잠시 응답하지 않습니다';
+  if (navigator.onLine === false) return '오프라인 · 연결되면 보내요';
+  if (local.get('relayOk', false)) return '중계가 잠시 응답하지 않아요';
   return firstTime;
 }
 
@@ -395,10 +389,10 @@ async function relayCall(relay, body) {
   } catch (error) {
     const timedOut = String(error?.message || '').startsWith('응답이');
     throw new Error(relayDownMessage(timedOut ? error.message
-      : '중계에 닿지 못했습니다 — 액세스 권한이 \'모든 사용자\'인지, 권한 승인을 끝냈는지 확인하세요'));
+      : '중계에 닿지 못했어요 — 액세스 권한이 \'모든 사용자\'인지, 권한 승인을 끝냈는지 확인해 주세요'));
   }
 
-  if (!response.ok) throw new Error('중계 ' + response.status + (response.status === 404 ? ' — 주소가 틀렸거나 배포가 지워졌습니다' : ''));
+  if (!response.ok) throw new Error('중계 ' + response.status + (response.status === 404 ? ' — 주소가 틀렸거나 배포가 지워졌어요' : ''));
   let json;
   try { json = await response.json(); } catch { throw new Error(relayDownMessage(RELAY_ERRORS.parse)); }
   if (!json?.ok) throw new Error(RELAY_ERRORS[json?.error] ?? ('중계: ' + (json?.error || '알 수 없음')));
@@ -544,7 +538,8 @@ async function refresh() {
       }
 
       state.error = null;
-      state.phase = state.view?.Today ? 'today' : 'waiting-pc';
+      // 설정 화면에서 주소를 붙여넣는 중이면 그대로 둔다.
+      if (state.phase !== 'setup') state.phase = state.view?.Today ? 'today' : 'waiting-pc';
     } catch (error) {
       state.error = error instanceof AuthError ? 'auth' : 'net';
       state.errorDetail = error instanceof AuthError ? '' : String(error?.message || error);
@@ -554,7 +549,7 @@ async function refresh() {
       // 바뀐 게 있을 때만 다시 그린다. PC 화면이 그대로면(대부분의 30초) 상태 줄만.
       const changed = state.view !== before.view || !sameIds(state.pending, before.pending)
         || state.error !== before.error || state.errorDetail !== before.detail || state.phase !== before.phase
-        || logicalToday() !== renderedDay;
+        || logicalToday() !== renderedDay || ringSignature() !== renderedRings;
       if (changed) render();
       else setBusy(false);
     }
@@ -573,8 +568,11 @@ function setBusy(busy) {
 
 /** 화면 안의 상태 줄을 지금 상태로 바꿔 쓴다. */
 function updateStatus() {
+  if (pressing) { renderWanted = true; return; }   // 상태 줄을 누르는 중이면 그 단추를 갈아 끼우지 않는다
   const html = statusLine();
   for (const el of app.querySelectorAll('.status')) el.outerHTML = html;
+  for (const el of app.querySelectorAll('.band-slot')) setHtml(el, bandHtml());
+  for (const el of app.querySelectorAll('.status-sub')) el.textContent = statusInfo().sub;
 }
 
 let flushTimer = 0;
@@ -622,12 +620,12 @@ function pushOp(kind, target, text, extra) {
   const now = new Date();
   let at = localIso(now);
 
-  // 메모 일은 1초 안에 여럿이 생긴다(체크했다 바로 풀기, 새 메모를 만들고 바로 연결, 저장 두 번).
-  // PC 는 At 순으로 넣고 같은 초면 번호 순이라 거꾸로 들어갈 수 있다. 앞의 메모 일보다 언제나 뒤의 시각을 쓴다.
-  if (isMemoOp({ Kind: kind })) {
-    const last = state.pending.filter(isMemoOp).map(op => op.At).sort().pop();
-    if (last && last >= at) at = localIso(new Date(new Date(last).getTime() + 1000));
-  }
+  // 1초 안에 여럿이 생긴다(끝냈다가 바로 되돌리기, 체크했다 바로 풀기, 새 메모를 만들고 바로 연결).
+  // PC 는 At 순으로 넣고 같은 초면 번호 순이라 거꾸로 들어갈 수 있다. 같은 항목의 앞선 일, 메모면 앞의 모든 메모 일보다 언제나 뒤의 시각을 쓴다.
+  const memo = isMemoOp({ Kind: kind });
+  const last = state.pending.filter(op => (memo && isMemoOp(op)) || (target && (op.Target === target || op.Id === target)))
+    .map(op => op.At).sort().pop();
+  if (last && last >= at) at = localIso(new Date(new Date(last).getTime() + 1000));
 
   const op = {
     Id: uuid(),
@@ -811,6 +809,7 @@ function memoAgo(iso) {
   const days = Math.round((parseDate(today) - parseDate(isoDate(then))) / 86400000);
   if (days === 1) return '어제';
   if (days < 7) return `${days}일 전`;
+  if (then.getFullYear() !== new Date().getFullYear()) return `${then.getFullYear()}. ${then.getMonth() + 1}. ${then.getDate()}.`;
   return `${then.getMonth() + 1}/${then.getDate()}`;
 }
 
@@ -1123,15 +1122,23 @@ function waitBadge(memoId) {
 
 // ───────── 그리기
 
+const line = (d, box = 24, width = 2) =>
+  `<svg aria-hidden="true" viewBox="0 0 ${box} ${box}" fill="none" stroke="currentColor" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+
 const ICON = {
-  check: '<svg viewBox="0 0 16 16" fill="none" stroke="#17171A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 8.5 7 11l4.5-5.5"/></svg>',
-  flame: '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 1.4c1.2 3.2 4 4.8 4 8a4 4 0 0 1-8 0c0-2 1.2-3.2 1.8-4.8.6 1.4 1.4 1 1.6 0 .2-1 0-2 .6-3.2Z"/></svg>',
-  refresh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>',
-  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>',
-  more: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>',
-  send: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>',
-  chevron: '<svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m3.5 2 3 3-3 3"/></svg>',
-  drive: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8l6 10-4 7H6l-4-7z"/><path d="m8 3 6 10H2"/><path d="m16 3-6 10 4 7"/></svg>'
+  check: line('<path d="M3.5 8.6 6.8 11.8 12.6 4.6"/>', 16, 2.4),
+  refresh: line('<path d="M21 12a9 9 0 1 1-2.6-6.4L21 8M21 3v5h-5"/>'),
+  plus: line('<path d="M9 3v12M3 9h12"/>', 18, 1.8),
+  more: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>',
+  send: line('<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>', 24, 2.2),
+  down: line('<path d="M4 6l4 4 4-4"/>', 16, 1.8),
+  right: line('<path d="M6 4l4 4-4 4"/>', 16, 1.8),
+  back: line('<path d="M10 4 6 8l4 4"/>', 16, 1.8),
+  memo: line('<path d="M3 1.8h10v12.4H3z"/><path d="M5.6 5.2h4.8M5.6 8h4.8M5.6 10.8h2.8"/>', 16, 1.4),
+  pin: line('<path d="M9.6 1.8 14.2 6.4 11.4 7.4 8.8 10 8.4 12.8 3.2 7.6 6 7.2 8.6 4.6z"/><path d="M5.6 10.4 2 14"/>', 16, 1.4),
+  daily: line('<path d="M13.4 6.2A5.8 5.8 0 0 0 3 5M2.6 9.8A5.8 5.8 0 0 0 13 11"/><path d="M13.6 2.6v3.6H10M2.4 13.4V9.8H6"/>', 16, 1.4),
+  uncheck: line('<rect x="2.4" y="2.4" width="11.2" height="11.2" rx="2.4"/>', 16, 1.4),
+  drive: line('<path d="M8 3h8l6 10-4 7H6l-4-7z"/><path d="m8 3 6 10H2"/><path d="m16 3-6 10 4 7"/>')
 };
 
 const app = document.getElementById('app');
@@ -1139,8 +1146,56 @@ const app = document.getElementById('app');
 /** 마지막으로 그린 날. 새로고침이 바뀐 게 없어도 날이 바뀌었으면 다시 그린다. */
 let renderedDay = '';
 
+/** 마지막으로 그린 "지금 · 10분 지남"들. 시간이 흘러 말이 바뀌면 다시 그린다. */
+let renderedRings = '';
+
+// ── 누르는 동안에는 다시 그리지 않는다
+//
+// 손가락을 대고 있는 사이 화면을 다시 만들면 누르던 줄이 사라지거나 밀려, 누른 것이 씹히거나 다른 줄이 눌린다.
+// 손을 떼고 그 누르기를 다 처리한 뒤에 그린다.
+
+let pressing = false;
+let pressedAt = 0;          // 손가락을 댄 때
+let releasedAt = -1e9;      // 손을 뗀 때
+let movedAt = -1e9;         // 줄이 마지막으로 자리를 옮긴 때
+let renderWanted = false;
+let pressTimer = 0;
+
+/** 줄이 막 옮겨진 뒤 이만큼 안에 댄 손가락은 옮겨지기 전의 줄을 노린 것이다. */
+const MOVED_GUARD_MS = 300;
+
+function endPress() {
+  clearTimeout(pressTimer);
+  if (!pressing) return;
+  pressing = false;
+  releasedAt = performance.now();
+  if (renderWanted) render();
+}
+
+app.addEventListener('pointerdown', () => {
+  pressing = true;
+  pressedAt = performance.now();
+  clearTimeout(pressTimer);
+  pressTimer = setTimeout(endPress, 5000);   // 손 뗀 것을 끝내 못 들었을 때
+}, true);
+window.addEventListener('pointerup', () => {
+  if (!pressing) return;
+  clearTimeout(pressTimer);
+  pressTimer = setTimeout(endPress, 80);     // 누르기(click)는 손을 뗀 바로 뒤에 온다
+}, true);
+window.addEventListener('pointercancel', endPress, true);
+app.addEventListener('click', () => {
+  clearTimeout(pressTimer);
+  pressing = false;
+  releasedAt = performance.now();
+  if (renderWanted) setTimeout(() => { if (renderWanted) render(); });
+}, true);
+
 function render() {
+  if (pressing) { renderWanted = true; return; }
+  renderWanted = false;
   renderedDay = logicalToday();
+  renderedRings = ringSignature();
   // 설정 화면은 적는 칸이 있어 30초마다 다시 그리면 적던 것이 날아간다. 들어갈 때 한 번만 그린다.
   if (state.phase === 'setup') { if (!app.querySelector('.setup')) renderSetup(); return; }
   if (state.phase === 'signin' || (state.phase === 'boot' && !state.view)) return renderSignin();
@@ -1149,56 +1204,90 @@ function render() {
   renderToday();
 }
 
+const lastHtml = new WeakMap();
+
+/** 바뀌었을 때만 갈아 끼운다. 키보드로 짚고 있던 단추는 새 화면에서도 그 단추를 짚게 한다. */
+function setHtml(el, html) {
+  if (!el || lastHtml.get(el) === html) return false;
+  lastHtml.set(el, html);
+  const focused = el.contains(document.activeElement) ? document.activeElement : null;
+  const key = focused?.dataset.act ? [focused.dataset.act, focused.closest('[data-id]')?.dataset.id, focused.dataset.line, focused.dataset.memo] : null;
+  el.innerHTML = html;
+  if (key) {
+    [...el.querySelectorAll(`[data-act="${key[0]}"]`)].find(b =>
+      b.closest('[data-id]')?.dataset.id === key[1] && b.dataset.line === key[2] && b.dataset.memo === key[3])?.focus({ preventScroll: true });
+  }
+  return true;
+}
+
+/** 화면 맨 위의 철심 띠. */
+function strapHtml(inner, busy = state.busy) {
+  return `<header class="strap"><div class="strap-in">${inner}
+    <button class="icon-btn${busy ? ' spinning' : ''}" data-act="refresh" aria-label="새로고침">${ICON.refresh}</button></div></header>`;
+}
+
+/** 큰 날짜. 토요일은 파랑, 일요일은 빨강. */
+function dateHtml(date) {
+  const color = { 0: ' sunday', 6: ' saturday' }[date.getDay()] ?? '';
+  return `<h1 class="bigdate${color}" aria-label="${date.getMonth() + 1}월 ${date.getDate()}일 ${WEEKDAYS[date.getDay()]}">
+    <span class="month">${date.getMonth() + 1}월</span><span class="number">${date.getDate()}</span><span class="weekday">${WEEKDAYS[date.getDay()]}</span></h1>`;
+}
+
 /**
- * 오늘 화면 아래(빠른 추가 위)의 고정 메모 줄 — PC 위젯과 같다. 누르면 그 메모를 연다.
+ * 오늘 화면 아래(할 일 적는 칸 위)의 고정 메모 줄 — PC 위젯과 같다. 누르면 그 메모를 연다.
  * 고정한 메모가 없거나 PC 가 메모를 안 보내면 빈 글.
  */
 function pinnedMemoStrip() {
   const pinned = (composeMemos() ?? []).filter(m => m.Pinned).sort(memoOrder);
   if (!pinned.length) return '';
   return `<div class="pin-strip" aria-label="고정 메모">${pinned.map(m =>
-    `<button type="button" class="pin-chip" data-act="memo-open" data-memo="${esc(m.Id)}"><span aria-hidden="true">📌</span><span class="pin-chip-title">${esc(m.Title)}</span></button>`).join('')}</div>`;
+    `<button type="button" class="pin-chip" data-act="memo-open" data-memo="${esc(m.Id)}">${ICON.memo}<span class="pin-chip-title">${esc(m.Title)}</span></button>`).join('')}</div>`;
 }
 
-/** 위의 '오늘 | 메모' 탭. */
+/** 바닥의 '오늘 | 메모' 탭. 고른 탭은 종이와 이어져 보인다. */
 function tabsHtml(active) {
   const tab = (name, label) =>
-    `<button class="tab${active === name ? ' on' : ''}" role="tab" aria-selected="${active === name}" data-act="tab" data-tab="${name}">${label}</button>`;
+    `<button type="button" class="tab${active === name ? ' on' : ''}" role="tab" aria-selected="${active === name}" data-act="tab" data-tab="${name}">${label}</button>`;
   return `<nav class="tabs" role="tablist">${tab('today', '오늘')}${tab('memo', '메모')}</nav>`;
 }
 
 function renderSignin() {
   app.innerHTML = `
-    <div class="center">
-      <div class="brand"><img src="icon-192.png" alt=""><b>Flow</b></div>
-      <p class="lead">PC의 Flow와 이어서 씁니다.</p>
-      <p class="sub">오늘 할 일을 보고, 체크하고, 생각난 것을 적어 두면 PC가 받아 넣습니다.</p>
+    <header class="strap"><div class="strap-in"><b class="strap-title">Flow</b></div></header>
+    <main class="page intro">
+      ${dateHtml(parseDate(logicalToday()))}
+      <p class="lead">PC의 Flow와 이어서 써요.</p>
+      <p class="sub">오늘 할 일을 보고, 체크하고, 생각난 것을 적어 두면 PC가 받아 넣어요.</p>
       <button class="primary" data-act="connect">${ICON.drive}구글 계정으로 연결</button>
       <button class="secondary" data-act="setup">로그인 없이 쓰기 (중계 설정)</button>
-      <p class="sub" style="margin-top:16px">내 드라이브에 <b style="color:var(--text-body)">${esc(FOLDER_NAME)}</b> 폴더 하나만 만들고 그 안의 파일만 씁니다. 드라이브의 다른 파일은 볼 수 없습니다.</p>
-    </div>`;
+      <p class="sub">내 드라이브에 <b>${esc(FOLDER_NAME)}</b> 폴더 하나만 만들고 그 안의 파일만 써요. 드라이브의 다른 파일은 볼 수 없어요.</p>
+    </main>`;
 }
 
 function renderWaiting() {
   app.innerHTML = `
-    <div class="center">
-      <div class="brand"><img src="icon-192.png" alt=""><b>Flow</b></div>
-      <p class="lead">연결됐습니다. PC를 기다리는 중입니다.</p>
-      <ol class="steps">
-        <li>PC의 Flow 데이터가 구글 드라이브의 <code>내 드라이브\\Flow</code> 에 있어야 합니다. (<code>여러 PC에서 쓰기.txt</code> 참고)</li>
-        <li>PC에서 Flow를 켜 두세요. 1~2분 안에 오늘 목록이 여기에 뜹니다.</li>
+    ${strapHtml(statusLine())}
+    <main class="page intro">
+      ${dateHtml(parseDate(logicalToday()))}
+      <p class="lead">연결됐어요. PC를 기다리고 있어요.</p>
+      <ol class="steps-guide">
+        <li>PC의 Flow 데이터가 구글 드라이브의 <code>내 드라이브\\Flow</code> 에 있어야 해요. (<code>여러 PC에서 쓰기.txt</code> 참고)</li>
+        <li>PC에서 Flow를 켜 두세요. 1~2분 안에 오늘 목록이 여기에 떠요.</li>
       </ol>
       <button class="primary" data-act="refresh">${state.busy ? '확인 중…' : '다시 확인'}</button>
-      ${statusLine()}
-    </div>`;
+    </main>
+    <div class="dock"><div class="band-slot">${bandHtml()}</div></div>`;
 }
 
 /**
- * 지금 상태 한 줄. 일이 어디까지 갔는지를 가려서 말한다:
+ * 지금 상태. 일이 어디까지 갔는지를 가려서 말한다:
  *   폰에만 있음(아직 못 보냄) → 드라이브에 감(PC가 받기를 기다림) → PC가 받음(사라짐)
  * 예전에는 앞의 둘을 다 "PC 반영 대기"라고만 해서, 못 보내고 있는 걸 알 수가 없었다.
+ *
+ * 철심 띠에는 head · sub 두 줄만 들어간다. 까닭이 길면 note 로 두어 아래 안내 띠에 다 보인다.
+ * tap 이면 누르면 새로고침한다.
  */
-function statusLine() {
+function statusInfo() {
   const applied = new Set(state.view?.AppliedOps ?? []);
   const open = state.pending.filter(op => !applied.has(op.Id));
   const unsent = open.filter(op => !state.sent.has(op.Id)).length;
@@ -1210,31 +1299,30 @@ function statusLine() {
   const offline = navigator.onLine === false;
 
   if (unsent > 0) {
-    if (offline) return `<div class="status pending"><span class="dot"></span>폰에만 있음 ${unsent}개 · 오프라인 · 연결되면 보냅니다</div>`;
-    if (state.busy) return `<div class="status pending"><span class="dot"></span>보내는 중… ${unsent}개</div>`;
+    const head = `폰에만 있어요 ${unsent}개`;
+    if (offline) return { kind: 'pending', head, sub: '오프라인 · 연결되면 보내요' };
     if (state.authStuck) {
-      return `<button class="status error" data-act="refresh"><span class="dot"></span>폰에만 있음 ${unsent}개 · 구글 연결이 안 돌아왔습니다. 크롬에서 열어 주세요</button>`;
+      return { kind: 'error', head, sub: '눌러서 다시 보내기', tap: true, note: '구글 연결 창이 돌아오지 않았어요. 크롬에서 열어 주세요' };
     }
-    if (!hasToken() || state.error === 'auth') {
-      return `<button class="status error" data-act="refresh"><span class="dot"></span>폰에만 있음 ${unsent}개 · 눌러서 보내기</button>`;
-    }
+    if (!hasToken() || state.error === 'auth') return { kind: 'error', head, sub: '눌러서 보내기', tap: true };
     if (state.error === 'net') {
-      return `<button class="status error" data-act="refresh"><span class="dot"></span>폰에만 있음 ${unsent}개 · 보내지 못함(${esc(state.errorDetail)}) · 눌러서 다시</button>`;
+      return { kind: 'error', head, sub: '눌러서 다시 보내기', tap: true, note: `보내지 못했어요 · ${state.errorDetail}` };
     }
-    return `<div class="status pending"><span class="dot"></span>보낼 차례 ${unsent}개</div>`;
+    // 곧 저절로 간다. 말과 수를 보낸 뒤와 같게 두어 몇 초 사이에 글이 바뀌지 않게 한다.
+    return { kind: 'pending', head: `PC 반영 대기 ${open.length}개`, sub: '보내는 중…' };
   }
 
   if (offline) {
-    const when = state.fetchedAt ? ` · ${agoText(localIso(new Date(state.fetchedAt)))} 받은 화면` : '';
-    return `<div class="status pending"><span class="dot"></span>오프라인${when}</div>`;
+    return { kind: 'pending', head: '오프라인', sub: state.fetchedAt ? `${agoText(localIso(new Date(state.fetchedAt)))} 받은 화면` : '' };
   }
   if (state.error === 'net') {
-    return `<button class="status error" data-act="refresh"><span class="dot"></span>${state.relay ? '받지 못했습니다' : '드라이브에 닿지 못했습니다'}(${esc(state.errorDetail)}) · 눌러서 다시</button>`;
+    return { kind: 'error', head: state.relay ? '받지 못했어요' : '드라이브에 닿지 못했어요', sub: '눌러서 다시', tap: true, note: state.errorDetail };
   }
   if (!hasToken() && local.get('connected', false) && !DEMO) {
-    return `<button class="status" data-act="refresh"><span class="dot"></span>${generated ? generated + ' · ' : ''}눌러서 최신으로</button>`;
+    return { kind: '', head: '눌러서 최신으로', sub: generated, tap: true };
   }
   if (waiting > 0) {
+    const head = `PC 반영 대기 ${waiting}개`;
     // PC 가 그 메모를 쓰는 중이면(쓰기 모드) 1분이 지나도 안 들어간다. 왜 기다리는지 말해 준다.
     const held = open.filter(op => state.sent.has(op.Id) && isMemoOp(op) && op.Kind !== 'memo-link' && isHeldMemo(op.Target)).length;
     // 보낸 일이 3분 넘게 안 들어가면(PC 는 켜져 있으면 1분 안에 넣는다) 기다리라고만 하지 않고 까닭을 짚는다.
@@ -1242,14 +1330,32 @@ function statusLine() {
       .map(op => Date.now() - (sentAt.get(op.Id) ?? Date.parse(op.At))).filter(ms => ms > 3 * 60_000);
     if (late.length) {
       const minutes = Math.round(Math.max(...late) / 60_000);
-      return `<div class="status pending"><span class="dot"></span>PC 반영 대기 ${waiting}개 · PC가 꺼져 있거나 드라이브 동기화가 멈춘 것 같습니다 · ${minutes}분째</div>`;
+      return { kind: 'pending', head, sub: `${minutes}분째 기다려요`, note: 'PC가 꺼져 있거나 드라이브 동기화가 멈춘 것 같아요' };
     }
-    const when = held === waiting ? 'PC에서 쓰는 중 · 쓰기를 마치면 들어갑니다'
-      : held > 0 ? `PC가 켜져 있으면 1분 안에 · ${held}개는 PC에서 쓰는 중 · 쓰기를 마치면 들어갑니다`
-      : 'PC가 켜져 있으면 1분 안에';
-    return `<div class="status pending"><span class="dot"></span>PC 반영 대기 ${waiting}개 · ${when}</div>`;
+    if (held === waiting) return { kind: 'pending', head, sub: 'PC에서 쓰는 중', note: 'PC에서 메모 쓰기를 마치면 들어가요' };
+    return {
+      kind: 'pending', head, sub: 'PC가 켜져 있으면 1분 안에',
+      note: held > 0 ? `${held}개는 PC에서 메모 쓰기를 마치면 들어가요` : ''
+    };
   }
-  return `<div class="status live"><span class="dot"></span>${generated || '최신'}</div>`;
+  if (!state.view?.Today) return { kind: 'live', head: '연결됐어요', sub: generated };
+  return { kind: 'live', head: 'PC와 연결됨', sub: generated };
+}
+
+/** 철심 띠 안의 상태 두 줄. */
+function statusLine() {
+  const s = statusInfo();
+  const tag = s.tap ? 'button' : 'div';
+  return `<${tag} class="status ${s.kind}"${s.tap ? ' type="button" data-act="refresh"' : ''}><span class="dot"></span><span class="status-text"><b>${esc(s.head)}</b>${s.sub ? `<small>${esc(s.sub)}</small>` : ''}</span></${tag}>`;
+}
+
+/** 목록과 적는 칸 사이의 안내 띠. 띠에 다 못 적는 까닭이 있을 때만. */
+function bandHtml() {
+  const s = statusInfo();
+  if (!s.note) return '';
+  return s.tap
+    ? `<button type="button" class="band error" data-act="refresh">${esc(s.note)}</button>`
+    : `<div class="band" role="status">${esc(s.note)}</div>`;
 }
 
 /** 맨 아래 작은 글씨. 문제가 생겼을 때 캡처 한 장으로 사정을 알 수 있게 한다. */
@@ -1263,12 +1369,12 @@ function diagnostics() {
     `대기 ${state.pending.length}`
   ];
   const relayLink = DEMO ? '' : state.relay
-    ? '<button class="link" data-act="relay-off">로그인 없이 쓰는 중 · 끄기</button>'
+    ? '<button class="link" data-act="relay-off">로그인 없이 쓰는 중 · 구글 로그인으로 바꾸기</button>'
     : '<button class="link" data-act="setup">로그인 창이 번거로우면 · 로그인 없이 쓰기</button>';
-  return `<div class="hint">길게 누르면 이름·중요도를 고치거나 메모를 연결하거나 지울 수 있습니다</div>${relayLink}<div class="diag">${parts.join(' · ')}</div>`;
+  return `<p class="hint">줄을 길게 누르면 이름·중요도를 고치거나 메모를 연결하거나 지울 수 있어요</p>${relayLink}<div class="diag">${parts.join(' · ')}</div>`;
 }
 
-/** 진단 줄의 앞머리(판 · 연결 방식 · 대기 수). 오늘 화면과 메모 화면이 같이 쓴다. */
+/** 진단 줄의 앞머리(판 · 연결 방식 · 대기 수). 메모 화면이 쓴다. */
 function diagParts() {
   return [APP_VERSION, DEMO ? '보기용' : state.relay ? '중계' : (hasToken() ? '연결' : '연결 끊김'), `대기 ${state.pending.length}`];
 }
@@ -1279,63 +1385,262 @@ function inView(id) {
   return !!view && [...(view.Routines ?? []), ...(view.Tasks ?? []), ...(view.Upcoming ?? [])].some(i => i.Id === id);
 }
 
-function rowHtml(item) {
+// ───────── 줄 오른쪽의 말
+//
+// PC 의 Services/RowWords.cs 와 같은 말이어야 한다. 한쪽을 바꾸면 여기도 맞출 것.
+
+const FEW_DAYS = ['', '하루', '이틀', '사흘', '나흘', '닷새'];
+
+function overdueWords(days) {
+  return days <= 0 ? '' : days < 6 ? `${FEW_DAYS[days]} 밀림` : `${days}일 밀림`;
+}
+
+/** "15시" · "15:30". 새벽은 "새벽 3시" — 오후로 적으려던 사람이 잘못 들어간 것을 알아채게. */
+function clockWords(time) {
+  if (!time) return '';
+  const [h, m] = time.split(':').map(Number);
+  const text = m ? `${h}:${pad(m)}` : `${h}시`;
+  return h >= 1 && h < 6 ? '새벽 ' + text : text;
+}
+
+/** 알림이 온 뒤 흐른 시간. 몇 분마다 글이 바뀌면 눈에 거슬려 10분씩 끊는다. */
+function ringWords(minutes) {
+  return minutes < 10 ? '지금' : minutes < 60 ? `${Math.floor(minutes / 10) * 10}분 지남` : `${Math.floor(minutes / 60)}시간 지남`;
+}
+
+/** 두 날 사이의 날 수. */
+function daysBetween(from, to) {
+  return Math.round((Date.parse(to) - Date.parse(from)) / 86400000);
+}
+
+/** 오늘 목록에서 "오늘"은 군말이라 시각만 쓴다. 앞날은 "내일 18:30" · "12/28 월". */
+function whenWords(due, time, today) {
+  let day = '';
+  if (due && due > today) {
+    const days = daysBetween(today, due);
+    const d = parseDate(due);
+    day = days === 1 ? '내일' : days === 2 ? '모레' : `${d.getMonth() + 1}/${d.getDate()} ${WEEKDAYS[d.getDay()][0]}`;
+  }
+  return [day, clockWords(time)].filter(Boolean).join(' ');
+}
+
+/** "8일째"는 여드레 밀린 것으로도 읽혀서 "연속"을 붙인다. 매월 · 격주 같은 루틴은 날이 아니라 번을 센다. */
+function streakWords(count, everyDay) {
+  return count < 2 ? '' : everyDay ? `${count}일 연속` : `${count}번 연속`;
+}
+
+/**
+ * 알림이 온 줄에 적을 말. 폰은 PC 가 울렸는지 듣지 못하므로 시각으로 안다 —
+ * 오늘 차례인데 그 시각이 지났고 아직 안 끝낸 것. 밀려서 남아 있는 루틴은 PC 도 다시 울리지 않는다.
+ */
+function ringingOf(item, today, now = Date.now()) {
+  if (item.Done || !item.Time) return '';
+  if (item.kind === 'task' ? item.Due !== today : item.Overdue > 0) return '';
+  const [h, m] = item.Time.split(':').map(Number);
+  const at = parseDate(today);
+  if (h < dayStartHour()) at.setDate(at.getDate() + 1);   // 새벽 시각은 이 날의 끝이다
+  at.setHours(h, m, 0, 0);
+  const minutes = (now - at.getTime()) / 60000;
+  return minutes < 0 ? '' : ringWords(minutes);
+}
+
+/** 밀린 날. 넘기며 센 것에, 지난 날짜로 남아 있는 만큼을 더한다. 앞날로 잡힌 것은 밀린 것이 아니다. */
+function overdueOf(item, today) {
+  if (item.kind === 'routine') return item.Overdue ?? 0;
+  const carried = item.CarryOverCount ?? 0;
+  if (!item.Due) return carried;
+  return item.Due > today ? 0 : carried + daysBetween(item.Due, today);
+}
+
+/** 자리가 좁아 하나만 보인다. 앞의 것이 이긴다: 알림 → 밀림 → 시각 · 날짜 → 이어 온 날. */
+function rightOf(item, today) {
+  if (item.waiting && !inView(item.Id)) return { kind: 'wait', text: 'PC 반영 대기' };
+  const ringing = ringingOf(item, today);
+  if (ringing) return { kind: 'now', text: ringing };
+  const late = overdueWords(overdueOf(item, today));
+  if (late) return { kind: 'late', text: late };
+  const when = whenWords(item.kind === 'task' ? item.Due : null, item.Time, today);
+  if (when) return { kind: 'when', text: when };
+  // 남는 항목에는 연속 기록이 없다
+  const streak = item.kind === 'routine' && !item.Sticky ? streakWords(item.Streak ?? 0, !item.Ruled) : '';
+  return streak ? { kind: 'when', text: streak } : { kind: '', text: '' };
+}
+
+function ringSignature() {
+  if (state.tab !== 'today') return '';
+  // PC 가 보낸 그대로가 아니라 화면에 그리는 것으로 본다. 새 하루라 풀린 루틴, 폰에서 되돌린 줄은 둘이 다르다.
+  const composed = composeView();
+  const today = logicalToday();
+  return [...(composed?.routines ?? []), ...(composed?.tasks ?? [])].map(i => ringingOf(i, today)).join('|');
+}
+
+// ───────── 끝낸 뒤 제자리에 머물기
+//
+// 끝낸 줄을 바로 치우면 아래 줄이 올라와, 이어서 누르려던 자리에 다른 일이 온다.
+// 그래서 마지막으로 끝낸 때부터 3초 뒤에 한꺼번에 접는다. 보내기는 누르는 즉시 한다 — 화면에서만 머문다.
+
+const FOLD_DELAY_MS = 3000;
+const lingering = new Set();
+let lingerDay = '';
+let foldTimer = 0;
+let justDone = null;      // 방금 끝낸 줄. 도장이 찍히는 움직임은 그때 한 번만.
+
+function linger(id) {
+  lingering.add(id);
+  justDone = id;
+  clearTimeout(foldTimer);
+  foldTimer = setTimeout(foldFinished, FOLD_DELAY_MS);
+}
+
+/** 손가락이 닿아 있거나 막 뗐거나 목록이 굴러가는 중이면 기다린다. 누르려는 순간 줄이 올라오면 안 된다. */
+function foldFinished() {
+  if (pressing || performance.now() - releasedAt < 400 || performance.now() - scrolledAt < 200) {
+    foldTimer = setTimeout(foldFinished, 200);
+    return;
+  }
+  if (!lingering.size) return;
+  lingering.clear();
+  if (state.tab === 'today') render();
+}
+
+let scrolledAt = -1e9;
+window.addEventListener('scroll', () => { scrolledAt = performance.now(); }, { passive: true });
+
+/** 마지막으로 그린 순서와 모습. 머무는 동안 새 화면이 와도 줄이 자리를 지키게 하는 데 쓴다. */
+const drawn = { order: {}, steps: new Map(), signature: '', praised: null };
+
+/** 이미 보이던 줄은 보이던 순서 그대로, 새 줄은 그 뒤에. */
+function keepOrder(list, before = []) {
+  const at = new Map(before.map((id, i) => [id, i]));
+  return list.map((item, i) => [item, at.get(item.Id) ?? before.length + i]).sort((a, b) => a[1] - b[1]).map(pair => pair[0]);
+}
+
+/** 어느 묶음에 보일지. 머무는 줄은 끝내기 전에 있던 묶음에 그대로 둔다. */
+function splitRows(composed) {
+  const today = composed.today;
+  if (lingerDay !== today) { lingering.clear(); lingerDay = today; }   // 어제 끝낸 것을 오늘 목록에 머물게 하지 않는다
+
+  const rows = { routines: [], tasks: [], upcoming: [...composed.upcoming], done: [] };
+  for (const item of [...composed.routines, ...composed.tasks]) {
+    if (item.Done && !lingering.has(item.Id)) rows.done.push(item);
+    else if (item.kind === 'routine') rows.routines.push(item);
+    else if (item.Done && item.Due > today) rows.upcoming.push(item);
+    else rows.tasks.push(item);
+  }
+  rows.upcoming.sort((a, b) => a.Due.localeCompare(b.Due) || (a.Time ?? '99').localeCompare(b.Time ?? '99'));
+  if (lingering.size) for (const name of ['routines', 'tasks', 'upcoming']) rows[name] = keepOrder(rows[name], drawn.order[name]);
+  return rows;
+}
+
+// ───────── 단계 (연결한 메모의 체크 줄)
+//
+// PC 의 Services/MemoSteps.cs 와 같은 규칙이다. 단계란 글이 있는 체크 줄이고 메모에 적힌 순서 그대로다.
+// 폰은 이미 메모 본문을 받고 memo-check 를 보낼 수 있어 새로 주고받는 것은 없다.
+
+/** 접힌 줄에서 체크한 단계가 다음 단계로 바뀌기 전에 머무는 시간. 바로 바뀌면 두 번 누른 사람이 두 단계를 체크한다. */
+const STEP_DELAY_MS = 1200;
+const openSteps = new Set();       // 펼쳐 둔 항목. 저장하지 않는다 — 앱을 다시 켜면 접혀 있다
+const heldSteps = new Map();       // 방금 체크해 머무는 단계. 메모 → 줄 번호
+const dailySwitched = new Set();   // "매일 처음부터 다시"를 켠 항목. 접을 때까지 스위치를 남겨 되돌릴 수 있게 한다
+let stepTimer = 0;
+
+function stepsOf(memo) {
+  return (memo?.lines ?? []).filter(l => l.kind === 'check' && l.text.trim())
+    .map(l => ({ line: l.index, text: l.text.trim(), done: l.checked, indent: l.indent, waiting: !!l.waiting }));
+}
+
+/**
+ * 화면에 보이던 단계가 지금 메모의 어느 줄인지. 글이 같은 단계가 여럿이면 몇째였는지로 찾고,
+ * 그 수가 달라졌으면 어느 것인지 알 수 없어 null — 짐작으로 다른 단계를 체크하지 않는다.
+ */
+function findStep(shown, line, now) {
+  const step = shown.find(s => s.line === line);
+  if (!step) return null;
+  const before = shown.filter(s => s.text === step.text);
+  const after = now.filter(s => s.text === step.text);
+  return before.length === after.length ? after[before.indexOf(step)] : null;
+}
+
+function holdStep(memoId, line) {
+  heldSteps.set(memoId, line);
+  clearTimeout(stepTimer);
+  stepTimer = setTimeout(passSteps, STEP_DELAY_MS);
+}
+
+/** 머물던 단계를 다음 단계로 넘긴다. 마지막 단계는 줄이 사라져 아래가 올라오므로 손가락이 닿아 있으면 기다린다. */
+function passSteps() {
+  if (pressing || performance.now() - scrolledAt < 200) { stepTimer = setTimeout(passSteps, 200); return; }
+  heldSteps.clear();
+  if (state.tab === 'today') render();
+}
+
+/** 고치는 중인 메모면 그 까닭. 쓰면 고치던 글과 엇갈려 충돌 사본이 생기거나 체크가 덮인다. */
+function memoBusy(memoId, what) {
+  if (isHeldMemo(memoId)) return `PC에서 메모를 고치는 중이에요 · 다 고친 뒤 ${what} 주세요`;
+  if (usableDraft(memoId)) return `이 메모에 쓰다 만 글이 있어요 · 메모를 열어 저장하거나 취소한 뒤 ${what} 주세요`;
+  return '';
+}
+
+function stepHtml(step, indent) {
+  return `<button type="button" class="step${step.done ? ' on' : ''}${step.waiting ? ' waiting' : ''}"${indent ? ` style="--indent:${indent}"` : ''}
+      role="checkbox" aria-checked="${step.done}" data-act="step" data-line="${step.line}">
+      <span class="box">${step.done ? ICON.check : ''}</span><span class="step-text">${esc(step.text)}</span></button>`;
+}
+
+/** 줄 밑의 단계들. 접혀 있으면 다음 할 것 하나, 펼치면 모두. */
+function stepsHtml(item, memo, steps, open) {
+  if (!open) {
+    const held = steps.find(s => s.done && s.line === heldSteps.get(memo.Id));
+    const next = held ?? steps.find(s => !s.done);
+    return next ? `<div class="step-list">${stepHtml(next, 0)}</div>` : '';
+  }
+  const daily = item.kind === 'routine' && (!memo.Daily || dailySwitched.has(item.Id)) ? `
+      <button type="button" class="daily-switch" role="switch" aria-checked="${!!memo.Daily}" data-act="step-daily">
+        <span class="daily-words">매일 처음부터 다시<small>켜면 하루가 바뀔 때 체크가 모두 풀려요</small></span><span class="switch${memo.Daily ? ' on' : ''}"></span></button>` : '';
+  return `<div class="step-list">${steps.map(s => stepHtml(s, s.indent)).join('')}${daily}
+      <button type="button" class="step-memo" data-act="memo-open" data-memo="${esc(memo.Id)}">${ICON.memo}<span>메모 열기 · 단계 고치기</span></button></div>`;
+}
+
+// ───────── 오늘
+
+/** 오늘 화면의 한 줄. 루틴 · 할 일 · 예정 · 끝낸 일이 모두 이것이다. folded 는 "끝낸 일" 안의 줄. */
+function rowHtml(item, today, folded) {
+  const memo = item.MemoId ? findMemo(item.MemoId) : null;
+  const steps = memo && !folded ? stepsOf(memo) : [];
+  const open = steps.length > 0 && openSteps.has(item.Id);
+  if (steps.length) drawn.steps.set(item.Id, steps);
+
+  const right = folded ? { kind: '', text: '' } : rightOf(item.Done ? { ...item, Done: false } : item, today);
+  const unfold = steps.length > 0 && !item.Done;   // 단계가 있는 줄의 제목은 펼치기. 끝낸 줄은 단계가 있어도 되돌리기다.
+
   const classes = ['row'];
   if (item.Done) classes.push('done');
+  if (folded) classes.push('folded');
+  if (item.Done && item.Id === justDone) classes.push('fresh');
   if (item.waiting) classes.push('waiting');
+  if (right.kind === 'now' && !item.Done) classes.push('ringing');
+  const prio = item.kind === 'task' ? { High: 'high', Medium: 'medium', Low: 'low' }[item.Priority] : '';
+  if (prio) classes.push(prio);
 
-  const ring = item.kind === 'task' && !item.Done
-    ? { High: 'high', Medium: 'medium', Low: 'low' }[item.Priority] ?? ''
-    : '';
-
-  const meta = [];
-  if (item.waiting && item.kind === 'task' && item.Id && !inView(item.Id)) {
-    meta.push('<span class="badge wait">PC 반영 대기</span>');
-  }
-  if (item.MemoId && findMemo(item.MemoId)) {
-    // 줄 안의 작은 단추. 누르면 메모를 연다 — 줄 체크·길게 누르기와는 따로 논다(누르기 처리에서 가른다).
-    meta.push(`<span class="memo-link" role="button" aria-label="메모 열기" data-act="memo-open" data-memo="${esc(item.MemoId)}">📝</span>`);
-  }
-  if (item.kind === 'routine') {
-    // 못 해서 남아 있는 반복. 할 일의 "밀림 n일"과 같은 모양이다.
-    if (item.Overdue > 0 && !item.Done) meta.push(`<span class="carry">밀림 ${item.Overdue}일</span>`);
-    if (item.Time) meta.push(`<span class="badge">${esc(shortTime(item.Time))}</span>`);
-    // 남는 항목에는 연속 기록이 없다
-    if (!item.Sticky && item.Streak >= 2) meta.push(`<span class="streak">${ICON.flame}${item.Streak}</span>`);
-  } else if (!item.Done) {
-    if (item.CarryOverCount > 0) meta.push(`<span class="carry">밀림 ${item.CarryOverCount}일</span>`);
-    const due = dueBadge(item);
-    if (due) meta.push(due);
-  }
-
+  const title = esc(item.Title);
   return `
-    <button class="${classes.join(' ')}" data-act="toggle" data-id="${esc(item.Id)}" data-kind="${item.kind}">
-      <span class="ring ${ring}">${ICON.check}</span>
-      <span class="title">${esc(item.Title)}</span>
-      ${meta.length ? `<span class="meta">${meta.join('')}</span>` : ''}
-    </button>`;
+    <div class="${classes.join(' ')}" data-id="${esc(item.Id)}" data-kind="${item.kind}" data-done="${!!item.Done}">
+      <div class="line">
+        <button type="button" class="hit" data-act="toggle" aria-label="${title} ${item.Done ? '되돌리기' : '끝내기'}"${unfold ? '' : ' tabindex="-1"'}>
+          <span class="ring">${item.Done ? ICON.check : ''}</span></button>
+        <button type="button" class="main" data-act="${unfold ? 'steps' : 'toggle'}"${unfold ? ` aria-expanded="${open}"` : ''}>
+          <span class="title">${title}</span>
+          ${right.text ? `<span class="right ${right.kind}">${esc(right.text)}</span>` : ''}
+          ${steps.length ? `<span class="step-count">${steps.filter(s => s.done).length}/${steps.length}<span class="chev${open ? ' open' : ''}">${ICON.down}</span></span>` : ''}
+          ${item.Done ? '<span class="undo">되돌리기</span>' : ''}
+        </button>
+        ${memo && !steps.length ? `<button type="button" class="memo-link" data-act="memo-open" data-memo="${esc(memo.Id)}" aria-label="연결한 메모 열기">${ICON.memo}</button>` : ''}
+      </div>
+      ${steps.length ? stepsHtml(item, memo, steps, open) : ''}
+    </div>`;
 }
 
-function dueBadge(task) {
-  if (!task.Due && !task.Time) return '';
-
-  const today = logicalToday();
-  const overdue = task.Due && task.Due < today;
-  let label;
-
-  if (!task.Due || task.Due === today) label = task.Time ? shortTime(task.Time) : '오늘';
-  else if (overdue) label = '지남';
-  else if (task.Due === addDays(today, 1)) label = '내일';
-  else {
-    const d = parseDate(task.Due);
-    label = `${d.getMonth() + 1}/${d.getDate()}`;
-  }
-
-  if (task.Due && task.Due !== today && !overdue && task.Time) label += ' ' + shortTime(task.Time);
-  return `<span class="badge${overdue ? ' overdue' : ''}">${esc(label)}</span>`;
-}
-
-/** 예정 머리줄에 붙는 가장 가까운 날. "내일" · "10월 9일" */
+/** "예정 5개" 밑에 붙는 가장 가까운 날. "내일" · "10월 9일" */
 function upcomingWhen(task) {
   const tomorrow = addDays(logicalToday(), 1);
   if (task.Due === tomorrow) return '내일';
@@ -1343,75 +1648,118 @@ function upcomingWhen(task) {
   return `${d.getMonth() + 1}월 ${d.getDate()}일`;
 }
 
-function renderToday() {
-  const composed = composeView();
-  const date = parseDate(composed?.today ?? logicalToday());
+function groupHtml(label, items, today, folded) {
+  return items.length ? `<h2 class="group">${label}</h2>${items.map(i => rowHtml(i, today, folded)).join('')}` : '';
+}
 
-  const routines = composed?.routines ?? [];
-  const upcoming = composed?.upcoming ?? [];
-  const open = (composed?.tasks ?? []).filter(t => !t.Done);
-  const done = (composed?.tasks ?? []).filter(t => t.Done);
-
-  const total = routines.length + open.length + done.length;
-  const finished = routines.filter(r => r.Done).length + done.length;
-  const percent = total ? Math.round(finished / total * 100) : 0;
-
-  const draft = state.draft;
-  const hadFocus = document.activeElement?.id === 'compose';
-
-  app.innerHTML = `
-    <header class="head">
-      ${tabsHtml('today')}
-      <div class="head-row">
-        <div class="head-date">
-          <div class="date">${date.getMonth() + 1}월 ${date.getDate()}일</div>
-          <div class="weekday">${WEEKDAYS[date.getDay()]}${composed?.stale ? ' · PC가 켜지면 새 하루로 맞춰집니다' : ''}</div>
-        </div>
-        <button class="icon-btn${state.busy ? ' spinning' : ''}" data-act="refresh" aria-label="새로고침">${ICON.refresh}</button>
-      </div>
-      ${statusLine()}
-      <div class="progress">
-        <div class="bar"><i style="width:${percent}%"></i></div>
-        <span class="count">${finished} / ${total}</span>
-      </div>
-    </header>
-
-    <main class="list">
-      ${routines.length ? `<div class="section-label">반복 루틴</div>${routines.map(rowHtml).join('')}` : ''}
-      ${routines.length && (open.length || done.length) ? '<div class="divider"></div>' : ''}
-      ${open.length ? `<div class="section-label">할 일</div>${open.map(rowHtml).join('')}` : ''}
-      ${done.length ? `
-        <button class="fold${state.showDone ? ' open' : ''}" data-act="fold">${ICON.chevron}완료됨 ${done.length}개</button>
-        ${state.showDone ? done.map(rowHtml).join('') : ''}` : ''}
-      ${!total ? '<div class="empty">오늘은 비어 있습니다.<br>아래에 적으면 PC가 받아 넣습니다.</div>' : ''}
-      ${upcoming.length ? `
-        <div class="divider"></div>
-        <button class="fold upcoming${state.showUpcoming ? ' open' : ''}" data-act="fold-upcoming">${ICON.chevron}예정 ${upcoming.length}개<span class="fold-note">· 가장 빠른 것 ${esc(upcomingWhen(upcoming[0]))}</span></button>
-        ${state.showUpcoming ? upcoming.map(rowHtml).join('') : ''}` : ''}
-      ${diagnostics()}
-    </main>
-
-    <div class="composer${pinnedMemoStrip() ? ' with-pins' : ''}">
-      ${pinnedMemoStrip()}
-      <form data-act="add" autocomplete="off">
-        <span class="plus">+</span>
-        <input id="compose" enterkeyhint="send" placeholder="빠른 추가 — 내일 오후 3시 회의 !1" value="${esc(draft)}">
-        <button class="send" type="submit" aria-label="추가"${draft.trim() ? '' : ' disabled'}>${ICON.send}</button>
-      </form>
-    </div>`;
-
-  if (hadFocus) {
-    const input = document.getElementById('compose');
-    input.focus();
-    input.setSelectionRange(input.value.length, input.value.length);
+/** 날짜 밑의 막대와 "8개 남았어요". 다 끝내고 접히면 도장. */
+function countHtml(left, finished, praise, fresh) {
+  if (!left && !finished) return '';
+  if (praise) {
+    return `<div class="praise"><p>오늘 할 일을<br>다 했어요</p><div class="bigstamp${fresh ? ' fresh' : ''}" aria-label="참 잘했어요"><span>참 잘<br>했어요</span></div></div>`;
   }
+  const percent = Math.round(finished / (left + finished) * 100);
+  return `<div class="count-line"><span class="bar" role="progressbar" aria-valuenow="${percent}" aria-valuemin="0" aria-valuemax="100" aria-label="${left + finished}개 중 ${finished}개 끝냄"><i style="width:${percent}%"></i></span>
+    <span>${left ? `<b>${left}개</b> 남았어요` : '오늘 할 일을 다 했어요'}</span></div>`;
+}
+
+/**
+ * 오늘 화면. 틀(철심 띠 · 적는 칸 · 탭)은 처음 한 번만 그리고 그 안만 갈아 끼운다 —
+ * 통째로 다시 그리면 적는 칸에서 조합 중이던 한글이 끊긴다.
+ */
+function renderToday() {
+  const composed = composeView() ?? { today: logicalToday(), stale: false, routines: [], tasks: [], upcoming: [] };
+  drawn.steps = new Map();
+  const { routines, tasks, upcoming, done } = splitRows(composed);
+
+  const left = [...routines, ...tasks].filter(i => !i.Done).length;
+  const finished = [...routines, ...tasks, ...upcoming, ...done].filter(i => i.Done).length;
+  const praise = left === 0 && finished > 0 && !lingering.size;
+  const total = routines.length + tasks.length + done.length;
+
+  const fold = (act, label, note, open) =>
+    `<button type="button" class="fold${open ? ' open' : ''}" data-act="${act}" aria-expanded="${open}"><span>${label}${note ? `<small>${note}</small>` : ''}</span><span class="chev${open ? ' open' : ''}">${ICON.down}</span></button>`;
+
+  const html = `
+    <div class="day${praise ? ' praised' : ''}">
+      ${dateHtml(parseDate(composed.today))}
+      ${countHtml(left, finished, praise, drawn.praised === false)}
+    </div>
+    ${composed.stale ? '<p class="stale">PC가 켜지면 새 하루로 맞춰져요</p>' : ''}
+    ${groupHtml('루틴', routines, composed.today)}
+    ${groupHtml('할 일', tasks, composed.today)}
+    ${total ? '' : `<p class="empty">${state.view?.Today ? '오늘은 비어 있어요.<br>아래에 적으면 시작돼요.' : '아직 PC에서 받은 것이 없어요.'}</p>`}
+    ${upcoming.length || done.length ? `
+      <div class="tail">
+        ${upcoming.length ? fold('fold-upcoming', `예정 ${upcoming.length}개`, `가장 빠른 것 ${esc(upcomingWhen(upcoming[0]))}`, state.showUpcoming) : ''}
+        ${done.length ? fold('fold', `끝낸 일 ${done.length}개`, '', state.showDone) : ''}
+      </div>` : ''}
+    ${state.showUpcoming ? `<section id="soon-part">${groupHtml('예정', upcoming, composed.today)}</section>` : ''}
+    ${state.showDone ? `<section id="done-part">${groupHtml('끝낸 일', done, composed.today, true)}</section>` : ''}
+    <footer class="foot">${diagnostics()}</footer>`;
+
+  if (!app.querySelector('.today')) {
+    app.innerHTML = `
+      ${strapHtml(statusLine())}
+      <main class="page today" id="today-body"></main>
+      <div class="dock">
+        <div class="band-slot"></div>
+        <div class="pin-slot"></div>
+        <form class="composer" data-act="add" autocomplete="off">
+          <label for="compose">${ICON.plus}</label>
+          <input id="compose" enterkeyhint="send" aria-label="할 일 적기" placeholder="할 일 추가 — 내일 오후 3시 회의" value="${esc(state.draft)}">
+          <button class="send" type="submit" aria-label="추가"${state.draft.trim() ? '' : ' disabled'}>${ICON.send}</button>
+        </form>
+        ${tabsHtml('today')}
+      </div>`;
+  }
+
+  const body = document.getElementById('today-body');
+  const anchor = anchorOf(body);
+  if (setHtml(body, html)) restoreAnchor(body, anchor);
+  setHtml(app.querySelector('.pin-slot'), pinnedMemoStrip());
+  for (const el of app.querySelectorAll('.icon-btn[data-act="refresh"]')) el.classList.toggle('spinning', state.busy);
+  updateStatus();
+
+  drawn.order = Object.fromEntries(Object.entries({ routines, tasks, upcoming }).map(([name, list]) => [name, list.map(i => i.Id)]));
+  drawn.praised = praise;
+  justDone = null;
+  const signature = [...body.querySelectorAll('.row, .step')].map(el => el.dataset.id ?? el.dataset.line).join(' ');
+  if (drawn.signature && signature !== drawn.signature) movedAt = performance.now();
+  drawn.signature = signature;
+}
+
+/** 지금 화면에 보이는 줄들의 자리. 위쪽 줄이 접혀도 보던 곳이 안 움직이게 다시 맞추는 데 쓴다. */
+function anchorOf(body) {
+  if (window.scrollY <= 0) return [];
+  return [...body.querySelectorAll('.row')].map(el => ({ id: el.dataset.id, folded: el.classList.contains('folded'), top: el.getBoundingClientRect().top }))
+    .filter(a => a.top >= 48);
+}
+
+function restoreAnchor(body, anchor) {
+  if (!anchor.length) return;
+  const now = new Map([...body.querySelectorAll('.row')].map(el => [el.dataset.id + el.classList.contains('folded'), el]));
+  for (const a of anchor) {
+    const el = now.get(a.id + a.folded);
+    if (!el) continue;
+    const moved = el.getBoundingClientRect().top - a.top;
+    if (Math.abs(moved) > 0.5) window.scrollBy(0, moved);
+    return;
+  }
+}
+
+const calmMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+/** 펼치거나 넣은 것이 보이게 목록을 굴린다. */
+function reveal(el) {
+  el?.scrollIntoView({ block: 'nearest', behavior: calmMotion.matches ? 'auto' : 'smooth' });
 }
 
 // ───────── 메모 탭 · 읽기 화면
 
 /** 메모 화면 맨 아래 작은 글씨(오늘 화면의 진단 줄과 같은 것). */
 function memoDiag() {
-  return `<div class="diag">${diagParts().join(' · ')}</div>`;
+  return `<footer class="foot"><div class="diag">${diagParts().join(' · ')}</div></footer>`;
 }
 
 /**
@@ -1421,17 +1769,18 @@ function memoDiag() {
 function renderMemoList() {
   if (!app.querySelector('.memo-page')) {
     app.innerHTML = `
-      <header class="head memo-page">
+      ${strapHtml(statusLine())}
+      <main class="page memo-page">
+        <div class="page-head"><h1>메모</h1><span id="memo-count"></span></div>
+        <input id="memo-search" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false"
+          aria-label="메모 찾기" placeholder="제목, 본문, #태그로 찾기" value="${esc(state.memoSearch)}">
+        <div class="memo-list" id="memo-body"></div>
+      </main>
+      <div class="dock">
+        <div class="band-slot"></div>
+        <button type="button" class="new-memo" data-act="memo-new"${memosOfView() ? '' : ' hidden'}>${ICON.plus}새 메모</button>
         ${tabsHtml('memo')}
-        <div class="head-row search-row">
-          <input id="memo-search" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false"
-            placeholder="검색 — 제목·본문, #태그" value="${esc(state.memoSearch)}">
-          <button class="icon-btn plus-btn" data-act="memo-new" aria-label="새 메모"${memosOfView() ? '' : ' hidden'}>${ICON.plus}</button>
-          <button class="icon-btn" data-act="refresh" aria-label="새로고침">${ICON.refresh}</button>
-        </div>
-        <div id="memo-status"></div>
-      </header>
-      <main class="list memo-list" id="memo-body"></main>`;
+      </div>`;
   }
   updateMemoList();
 }
@@ -1439,13 +1788,16 @@ function renderMemoList() {
 function updateMemoList() {
   const body = document.getElementById('memo-body');
   if (!body) return;
-  app.querySelector('.memo-page [data-act="refresh"]')?.classList.toggle('spinning', state.busy);
-  document.getElementById('memo-status').innerHTML = statusLine();
+  app.querySelector('.strap [data-act="refresh"]')?.classList.toggle('spinning', state.busy);
+  updateStatus();
 
   const memos = composeMemos();
-  app.querySelector('.memo-page [data-act="memo-new"]')?.toggleAttribute('hidden', !memos);
+  app.querySelector('[data-act="memo-new"]')?.toggleAttribute('hidden', !memos);
+  document.getElementById('memo-search')?.toggleAttribute('hidden', !memos);
+  const count = document.getElementById('memo-count');
   if (!memos) {
-    body.innerHTML = `<div class="empty">PC의 Flow를 1.8.0 이상으로 올리면<br>메모가 여기에 보입니다.</div>${memoDiag()}`;
+    count.textContent = '';
+    setHtml(body, `<p class="empty">PC의 Flow를 1.8.0 이상으로 올리면<br>메모가 여기에 보여요.</p>${memoDiag()}`);
     return;
   }
 
@@ -1454,32 +1806,33 @@ function updateMemoList() {
   const found = filterMemos(memos, state.memoSearch, state.memoTag);
   const searching = !!state.memoSearch.trim() || !!state.memoTag;
 
+  const chip = (tag, label, on) =>
+    `<button type="button" class="chip${on ? ' on' : ''}" aria-pressed="${on}" data-act="memo-tag" data-tag="${esc(tag)}"><span>${label}</span></button>`;
   const chips = tags.length ? `
-    <div class="chips">${tags.map(t => {
-      const on = state.memoTag && lower(t) === lower(state.memoTag);
-      return `<button class="chip${on ? ' on' : ''}" data-act="memo-tag" data-tag="${esc(t)}">#${esc(t)}</button>`;
-    }).join('')}</div>` : '';
+    <div class="chips">${chip('', '전체', !state.memoTag)}${tags.map(t =>
+      chip(t, `#${esc(t)}`, !!state.memoTag && lower(t) === lower(state.memoTag))).join('')}</div>` : '';
 
   const rows = found.map(m => {
     const preview = m.previewText ?? memoPreview(m.Text);
     return `
-      <button class="memo-row" data-act="memo-open" data-memo="${esc(m.Id)}">
+      <button type="button" class="memo-row" data-act="memo-open" data-memo="${esc(m.Id)}">
         <span class="memo-row-head">
           <span class="memo-row-title">${esc(m.Title)}</span>
-          ${m.Pinned ? '<span class="pin" aria-label="고정">📌</span>' : ''}
-          ${m.Daily ? '<span class="daily" title="매일 초기화">↻</span>' : ''}
+          ${m.Pinned ? `<span class="mark" role="img" aria-label="고정">${ICON.pin}</span>` : ''}
+          ${m.Daily ? `<span class="mark" role="img" aria-label="매일 처음부터 다시">${ICON.daily}</span>` : ''}
+          <span class="grow"></span>
           ${m.waiting ? waitBadge(m.Id) : `<span class="memo-row-when">${memoAgo(m.Updated)}</span>`}
         </span>
         ${preview ? `<span class="memo-row-preview">${esc(preview)}</span>` : ''}
       </button>`;
   }).join('');
 
-  const label = searching ? `찾은 메모 ${found.length}개` : `메모 ${memos.length}개`;
+  count.textContent = !memos.length ? '' : searching ? `${memos.length}개 중 ${found.length}개` : `${memos.length}개`;
   const empty = !memos.length
-    ? '<div class="empty">아직 메모가 없습니다.<br>오른쪽 위 + 를 누르거나 PC의 메모 창에서 쓰면 여기에 보입니다.</div>'
-    : !found.length ? '<div class="empty">찾는 메모가 없습니다.</div>' : '';
+    ? '<p class="empty">아직 메모가 없어요.<br>아래 "새 메모"를 누르거나 PC의 메모 창에서 쓰면 여기에 보여요.</p>'
+    : !found.length ? '<p class="empty">찾는 메모가 없어요.</p>' : '';
 
-  body.innerHTML = `${chips}${memos.length ? `<div class="section-label">${label}</div>` : ''}${rows}${empty}${memoDiag()}`;
+  setHtml(body, `${chips}${rows}${empty}${memoDiag()}`);
 }
 
 /** 읽기 화면 한 줄. PC 읽기 모드와 같은 모양: 소제목 · 번호 · 점 · 체크 · 보통 글, 들여쓰기. */
@@ -1495,9 +1848,9 @@ function memoLineHtml(line, memoId) {
       return `<div class="m-item"${indent}><span class="m-mark m-dot">•</span><span class="m-body">${esc(line.text)}</span></div>`;
     case 'check':
       return `
-        <button class="m-item m-check${line.checked ? ' on' : ''}${line.waiting ? ' waiting' : ''}"${indent}
+        <button type="button" class="m-item m-check${line.checked ? ' on' : ''}${line.waiting ? ' waiting' : ''}"${indent}
           role="checkbox" aria-checked="${line.checked}" data-act="memo-check" data-line="${line.index}">
-          <span class="m-mark"><span class="m-box">${ICON.check}</span></span>
+          <span class="m-mark"><span class="box">${line.checked ? ICON.check : ''}</span></span>
           <span class="m-body">${esc(line.text)}</span>
           ${line.waiting ? waitBadge(memoId) : ''}
         </button>`;
@@ -1512,7 +1865,7 @@ function renderMemoView() {
 
   let main;
   if (!memo) {
-    main = '<div class="empty">이 메모는 이제 PC에 없습니다.<br>지워졌거나 휴지통으로 갔습니다.</div>';
+    main = '<p class="empty">이 메모는 이제 PC에 없어요.<br>지워졌거나 휴지통으로 갔어요.</p>';
   } else {
     // 첫 비어 있지 않은 줄은 제목으로 위에 따로 보인다. 제목 바로 아래 빈 줄은 뺀다(PC 와 같다).
     // 태그만 있는 줄(#AK넷 #업무)은 아래 칩과 겹치니 읽기 화면에서는 숨긴다(고치기에서는 그대로 보인다).
@@ -1524,39 +1877,34 @@ function renderMemoView() {
     const meta = [];
     // 체크 말고도 기다리는 일(고친 글 · 새 메모 · 고정 · 매일 · 모두 풀기)이 있으면 위에 한 번 알린다.
     if (memo.waitOther > 0) meta.push(waitBadge(memo.Id));
-    if (memo.Pinned) meta.push('<span class="chip static">📌 고정</span>');
-    if (memo.Daily) meta.push(`<span class="chip static daily">↻ 매일 초기화${memo.preview ? ' · 새 하루라 풀어 보임' : ''}</span>`);
-    for (const t of memo.Tags ?? []) meta.push(`<span class="chip static">#${esc(bareTag(t))}</span>`);
+    if (memo.Pinned) meta.push(`<span class="mark-word">${ICON.pin}고정</span>`);
+    if (memo.Daily) meta.push(`<span class="mark-word">${ICON.daily}매일 처음부터 다시${memo.preview ? ' · 새 하루라 풀어 보여요' : ''}</span>`);
+    for (const t of memo.Tags ?? []) meta.push(`<span>#${esc(bareTag(t))}</span>`);
 
     const held = memo.waiting && isHeldMemo(memo.Id)
-      ? '<div class="memo-note held">PC에서 쓰는 중 · 쓰기를 마치면 들어갑니다</div>' : '';
+      ? '<div class="memo-note held">PC에서 쓰는 중 · 쓰기를 마치면 들어가요</div>' : '';
 
     main = `
       <h1 class="memo-title">${esc(memo.Title)}</h1>
-      ${meta.length ? `<div class="chips memo-meta">${meta.join('')}</div>` : ''}
+      ${meta.length ? `<div class="memo-meta">${meta.join('')}</div>` : ''}
       ${held}
       <div class="memo-lines">${lines.map(l => memoLineHtml(l, memo.Id)).join('')}</div>`;
   }
 
   app.innerHTML = `
-    <header class="head memo-head">
-      <div class="head-row">
-        <button class="back-btn" data-act="memo-back">‹ ${state.memoFrom === 'today' ? '오늘' : '메모'}</button>
-        <span class="grow"></span>
-        ${memo ? `<button class="text-btn" data-act="memo-edit">고치기</button>
-        <button class="icon-btn" data-act="memo-menu" aria-label="메모 메뉴">${ICON.more}</button>` : ''}
-        <button class="icon-btn${state.busy ? ' spinning' : ''}" data-act="refresh" aria-label="새로고침">${ICON.refresh}</button>
-      </div>
+    ${strapHtml(`<button class="back-btn" data-act="memo-back">${ICON.back}${state.memoFrom === 'today' ? '오늘' : '메모'}</button>
       ${statusLine()}
-    </header>
-    <main class="memo-view" data-memo="${esc(state.memoOpen)}">${main}${memoDiag()}</main>`;
+      ${memo ? `<button class="text-btn" data-act="memo-edit">고치기</button>
+      <button class="icon-btn" data-act="memo-menu" aria-label="메모 메뉴">${ICON.more}</button>` : ''}`)}
+    <main class="page memo-view" data-memo="${esc(state.memoOpen)}">${main}<footer class="foot"><div class="status-sub">${esc(statusInfo().sub)}</div><div class="diag">${diagParts().join(' · ')}</div></footer></main>
+    <div class="dock"><div class="band-slot">${bandHtml()}</div></div>`;
 
   window.scrollTo(0, y);
 }
 
 /**
  * 메모를 연다. 안드로이드 뒤로 단추로도 닫히게 기록을 하나 쌓는다.
- * 연 탭(오늘의 📝 · 메모 목록)을 기억해 ‹ 와 뒤로 단추가 그리로 돌아간다. 다시 열 때 볼 탭도 연 탭 그대로 둔다.
+ * 연 탭(오늘 줄의 메모 아이콘 · 메모 목록)을 기억해 ‹ 와 뒤로 단추가 그리로 돌아간다. 다시 열 때 볼 탭도 연 탭 그대로 둔다.
  */
 function openMemo(id, fromList) {
   if (!state.memoOpen) {
@@ -1565,8 +1913,9 @@ function openMemo(id, fromList) {
   }
   state.memoOpen = id;
   state.tab = 'memo';
-  closeEditor();
-  if (history.state?.memo == null) history.pushState({ memo: id }, '');
+  clearSheet();
+  // 창에서 바로 열었으면(메모 연결 → 새 메모로) 창의 기록 자리를 메모가 이어받는다.
+  if (history.state?.memo == null && !history.state?.sheet) history.pushState({ memo: id }, '');
   else history.replaceState({ memo: id }, '');
   app.innerHTML = '';
   render();
@@ -1575,7 +1924,7 @@ function openMemo(id, fromList) {
 
 function closeMemo() {
   if (!state.memoOpen) return;
-  closeEditor();   // 메모의 … 메뉴 등이 열린 채 뒤로 가면 목록 위에 남아 누르기를 막는다
+  clearSheet();   // 메모의 … 메뉴 등이 열린 채 뒤로 가면 목록 위에 남아 누르기를 막는다
   state.memoOpen = null;
   state.tab = state.memoFrom;
   local.set('tab', state.tab);
@@ -1650,8 +1999,8 @@ function parseRelayInput(text) {
 function explainRelayInput(text) {
   text = (text || '').trim();
   if (!text) return '웹 앱 URL 을 붙여넣어 주세요';
-  if (/script\.google\.com\/.*\/dev\b/.test(text)) return '…/dev 주소는 테스트용입니다. 배포 → 새 배포 후 나오는 …/exec 주소를 붙여넣어 주세요';
-  if (/script\.google\.com\/(home|d)\//.test(text)) return '이건 편집 화면 주소입니다. 배포 → 새 배포 → 배포를 누른 뒤 나오는 웹 앱 URL(…/exec)을 붙여넣어 주세요';
+  if (/script\.google\.com\/.*\/dev\b/.test(text)) return '…/dev 주소는 시험용이에요. 배포 → 새 배포 후 나오는 …/exec 주소를 붙여넣어 주세요';
+  if (/script\.google\.com\/(home|d)\//.test(text)) return '이건 편집 화면 주소예요. 배포 → 새 배포 → 배포를 누른 뒤 나오는 웹 앱 URL(…/exec)을 붙여넣어 주세요';
   if (!/^https?:\/\//.test(text)) return '배포 ID 가 아니라, 그 아래 \'웹 앱 URL\'(https://script.google.com/…/exec)을 복사해 주세요';
   return '…/exec 로 끝나는 웹 앱 URL 또는 연결 링크를 붙여넣어 주세요';
 }
@@ -1664,36 +2013,36 @@ function takeRelayFromLink() {
   if (!relay) return;
   state.relay = relay;
   local.set('relay', relay);
-  setTimeout(() => toast('로그인 없이 쓰기로 연결했습니다'), 300);
+  setTimeout(() => toast('로그인 없이 쓰기로 연결했어요'), 300);
 }
 
 function renderSetup() {
   const key = draftKey();
   app.innerHTML = `
-    <div class="setup">
-      <button class="back" data-act="setup-back">${ICON.chevron}돌아가기</button>
-      <h2>로그인 없이 쓰기</h2>
-      <p class="sub">내 구글 계정 안에 작은 중계 프로그램을 하나 두면, 폰은 로그인 없이 그걸 통해 주고받습니다.
-        처음 한 번만 하면 됩니다. <b>PC에서 하는 게 편합니다</b> — PC 브라우저로 이 주소를 여세요:
+    <header class="strap"><div class="strap-in"><button class="back-btn" data-act="setup-back">${ICON.back}돌아가기</button></div></header>
+    <main class="page setup">
+      <h1>로그인 없이 쓰기</h1>
+      <p class="sub">내 구글 계정 안에 작은 중계 프로그램을 하나 두면, 폰은 로그인 없이 그걸 통해 주고받아요.
+        처음 한 번만 하면 돼요. <b>PC에서 하는 게 편해요</b> — PC 브라우저로 이 주소를 열어 주세요:
         <code>${esc(location.origin + location.pathname)}</code></p>
 
-      <ol class="steps setup-steps">
+      <ol class="steps-guide setup-steps">
         <li><button class="secondary" data-act="setup-copy">스크립트 복사</button>
           <details><summary>복사가 안 되면 여기서 직접</summary><textarea id="setup-script" readonly rows="6"></textarea></details></li>
         <li><a href="${SCRIPT_NEW_URL}" target="_blank" rel="noopener">새 Apps Script 프로젝트 열기</a> →
-          원래 있던 글을 모두 지우고 붙여넣기 → 저장(💾 또는 Ctrl+S)</li>
+          원래 있던 글을 모두 지우고 붙여넣기 → 저장(디스크 그림 단추 또는 Ctrl+S)</li>
         <li>오른쪽 위 <b>배포</b> → <b>새 배포</b> → 톱니바퀴 → <b>웹 앱</b><br>
           실행: <b>나</b> · 액세스 권한: <b>모든 사용자</b> → <b>배포</b></li>
         <li><b>액세스 승인</b> → 내 계정 선택 → "확인되지 않은 앱"이 뜨면 <b>고급</b> → <b>(제목 없는 프로젝트)(으)로 이동</b> → <b>허용</b><br>
-          <span class="muted">내가 방금 만든 스크립트라서 뜨는 경고입니다. 이 스크립트는 'Flow 폰' 폴더의 두 파일만 씁니다.</span></li>
+          <span class="muted">내가 방금 만든 스크립트라서 뜨는 경고예요. 이 스크립트는 'Flow 폰' 폴더의 두 파일만 써요.</span></li>
         <li>나온 <b>웹 앱 URL</b>(…/exec 로 끝남)을 아래에 붙여넣고 연결 확인</li>
       </ol>
 
       <input id="relay-input" class="setup-input" placeholder="https://script.google.com/macros/s/…/exec 또는 연결 링크" autocomplete="off">
       <button class="primary" data-act="setup-test">연결 확인</button>
       <div id="setup-result" class="setup-result"></div>
-      <p class="sub muted">이 기기의 열쇠: <code>${esc(key.slice(0, 6))}…</code> — 스크립트에 함께 들어갑니다.</p>
-    </div>`;
+      <p class="sub muted">이 기기의 열쇠: <code>${esc(key.slice(0, 6))}…</code> — 스크립트에 함께 들어가요.</p>
+    </main>`;
 
   fetch(`relay.gs?v=${APP_VERSION}`, { cache: 'no-store' })
     .then(r => r.ok ? r.text() : Promise.reject(r.status))
@@ -1702,19 +2051,19 @@ function renderSetup() {
       const area = document.getElementById('setup-script');
       if (area) area.value = relayScript;
     })
-    .catch(() => toast('스크립트를 못 불러왔습니다. 새로고침해 주세요'));
+    .catch(() => toast('스크립트를 불러오지 못했어요. 새로고침해 주세요'));
 }
 
 async function copySetupScript() {
-  if (!relayScript) { toast('스크립트를 불러오는 중입니다. 잠시 뒤 다시'); return; }
+  if (!relayScript) { toast('스크립트를 불러오고 있어요. 잠시 뒤 다시 눌러 주세요'); return; }
   try {
     await navigator.clipboard.writeText(relayScript);
-    toast('복사했습니다 · 다음 단계로');
+    toast('복사했어요 · 다음 단계로');
   } catch {
     const area = document.getElementById('setup-script');
     area?.closest('details')?.setAttribute('open', '');
     area?.select();
-    toast('자동 복사가 막혔습니다. 칸을 길게 눌러 복사하세요');
+    toast('자동 복사가 막혔어요. 칸을 길게 눌러 복사해 주세요');
   }
 }
 
@@ -1723,11 +2072,11 @@ async function testRelay() {
   const typed = document.getElementById('relay-input')?.value;
   const relay = parseRelayInput(typed);
   if (!relay) {
-    result.innerHTML = `<div class="status error"><span class="dot"></span>${esc(explainRelayInput(typed))}</div>`;
+    result.innerHTML = `<div class="result error"><span class="dot"></span>${esc(explainRelayInput(typed))}</div>`;
     return;
   }
 
-  result.innerHTML = '<div class="status pending"><span class="dot"></span>확인 중… (처음엔 몇 초 걸립니다)</div>';
+  result.innerHTML = '<div class="result pending"><span class="dot"></span>확인 중… (처음엔 몇 초 걸려요)</div>';
   try {
     const json = await relayCall(relay, null);
     state.relay = relay;
@@ -1737,17 +2086,17 @@ async function testRelay() {
 
     const link = relayLink(relay);
     result.innerHTML = `
-      <div class="status live"><span class="dot"></span>연결됐습니다. 이 기기는 이제 로그인 없이 씁니다.</div>
-      <p class="sub">폰에서도 쓰려면 <b>이 링크를 폰에서 여세요</b> — 카톡 '나와의 채팅'으로 보내거나 아래 QR을 폰 카메라로 찍으면 됩니다.
-        홈 화면에 추가한 Flow 앱을 쓴다면, 앱을 열고 이 설정 화면의 칸에 링크를 붙여넣으세요.</p>
+      <div class="result live"><span class="dot"></span>연결됐어요. 이 기기는 이제 로그인 없이 써요.</div>
+      <p class="sub">폰에서도 쓰려면 <b>이 링크를 폰에서 열어 주세요</b> — 카톡 '나와의 채팅'으로 보내거나 아래 QR을 폰 카메라로 찍으면 돼요.
+        홈 화면에 추가한 Flow 앱을 쓴다면, 앱을 열고 이 설정 화면의 칸에 링크를 붙여넣어 주세요.</p>
       <div class="link-box"><code id="relay-link">${esc(link)}</code><button class="secondary" data-act="setup-copy-link">링크 복사</button></div>
       <div id="relay-qr" class="qr"></div>
-      <p class="sub muted">이 링크에는 열쇠가 들어 있습니다. 남에게 보내지 마세요.</p>`;
+      <p class="sub muted">이 링크에는 열쇠가 들어 있어요. 남에게 보내지 마세요.</p>`;
     drawQr(link);
   } catch (error) {
-    result.innerHTML = `<div class="status error"><span class="dot"></span>연결 못 함 — ${esc(error?.message || error)}</div>
-      <p class="sub muted">스크립트를 붙여넣은 뒤 <b>저장</b>했는지, 배포의 액세스 권한이 <b>모든 사용자</b>인지 확인하세요.
-      이 화면에서 복사한 스크립트여야 합니다(열쇠가 들어 있음).</p>`;
+    result.innerHTML = `<div class="result error"><span class="dot"></span>연결 못 함 — ${esc(error?.message || error)}</div>
+      <p class="sub muted">스크립트를 붙여넣은 뒤 <b>저장</b>했는지, 배포의 액세스 권한이 <b>모든 사용자</b>인지 확인해 주세요.
+      이 화면에서 복사한 스크립트여야 해요(열쇠가 들어 있어요).</p>`;
   }
 }
 
@@ -1780,10 +2129,10 @@ function leaveSetup() {
 // 그 안에 두면 이름을 고치는 도중에 입력칸이 사라진다.
 
 const PRIORITIES = [
-  { value: 'None', label: '없음' },
-  { value: 'Low', label: '낮음' },
+  { value: 'High', label: '높음' },
   { value: 'Medium', label: '보통' },
-  { value: 'High', label: '높음' }
+  { value: 'Low', label: '낮음' },
+  { value: 'None', label: '없음' }
 ];
 
 const sheet = document.createElement('div');
@@ -1809,17 +2158,17 @@ function openEditor(id) {
   const linked = item.MemoId ? findMemo(item.MemoId) : null;
   const linkRow = memosOfView() && inView(item.Id) ? `
       <button type="button" class="link-row" data-sheet="link">
-        <span>📝 메모 연결</span><span class="link-now">${linked ? esc(linked.Title) : '없음'}</span>${ICON.chevron}
+        ${ICON.memo}<span>메모 연결</span><span class="link-now">${linked ? esc(linked.Title) : '없음'}</span>${ICON.right}
       </button>` : '';
   sheet.innerHTML = `
     <div class="sheet-backdrop" data-sheet="close"></div>
     <form class="sheet" data-sheet="save" autocomplete="off">
       <div class="sheet-head">${isTask ? '할 일 고치기' : '루틴 고치기'}</div>
-      <input id="edit-title" enterkeyhint="done" value="${esc(item.Title)}">
+      <input id="edit-title" aria-label="이름" enterkeyhint="done" value="${esc(item.Title)}">
       ${isTask ? `
         <div class="sheet-label">중요도</div>
         <div class="prio" role="radiogroup">
-          ${PRIORITIES.map(p => `<button type="button" class="prio-btn ${p.value.toLowerCase()}${(item.Priority || 'None') === p.value ? ' on' : ''}" data-sheet="prio" data-value="${p.value}">${p.label}</button>`).join('')}
+          ${PRIORITIES.map(p => `<button type="button" class="prio-btn ${p.value.toLowerCase()}${(item.Priority || 'None') === p.value ? ' on' : ''}" data-sheet="prio" data-value="${p.value}"><span class="ring"></span>${p.label}</button>`).join('')}
         </div>` : ''}
       ${linkRow}
       <div class="sheet-actions">
@@ -1828,9 +2177,9 @@ function openEditor(id) {
         <button type="button" class="ghost" data-sheet="close">취소</button>
         <button type="submit" class="save">저장</button>
       </div>
-      <div class="sheet-note" id="sheet-note">${isTask ? '' : '루틴을 지우면 연속 기록도 함께 사라집니다.'}</div>
+      <div class="sheet-note" id="sheet-note">${isTask ? '' : '루틴을 지우면 연속 기록도 함께 사라져요.'}</div>
     </form>`;
-  sheet.classList.add('open');
+  showSheet();
 }
 
 /** 메모 읽기 화면의 … 메뉴: 고정 · 매일 초기화 · 체크 모두 풀기 · 삭제(두 번 눌러야). */
@@ -1845,13 +2194,13 @@ function openMemoMenu(id) {
     <div class="sheet-backdrop" data-sheet="close"></div>
     <div class="sheet">
       <div class="sheet-head menu-head">${esc(memo.Title)}</div>
-      <button type="button" class="menu-item" data-sheet="memo-pin"><span class="mi">📌</span>${memo.Pinned ? '고정 풀기' : '고정'}</button>
-      <button type="button" class="menu-item" data-sheet="memo-daily"><span class="mi">↻</span>매일 초기화 ${memo.Daily ? '끄기' : '켜기'}</button>
-      <button type="button" class="menu-item" data-sheet="memo-uncheck"${hasChecked ? '' : ' disabled'}><span class="mi">○</span>체크 모두 풀기</button>
+      <button type="button" class="menu-item" data-sheet="memo-pin"><span class="mi">${ICON.pin}</span>${memo.Pinned ? '고정 풀기' : '고정'}</button>
+      <button type="button" class="menu-item" data-sheet="memo-daily"><span class="mi">${ICON.daily}</span>매일 처음부터 다시 ${memo.Daily ? '끄기' : '켜기'}</button>
+      <button type="button" class="menu-item" data-sheet="memo-uncheck"${hasChecked ? '' : ' disabled'}><span class="mi">${ICON.uncheck}</span>체크 모두 풀기</button>
       <button type="button" class="menu-item danger" data-sheet="memo-delete"><span class="mi"></span>삭제</button>
-      <div class="sheet-note" id="sheet-note">${memo.Daily ? '매일 초기화: 새 하루가 되면 체크가 모두 풀립니다' : '매일 초기화를 켜면 새 하루가 될 때 체크가 모두 풀립니다'}</div>
+      <div class="sheet-note" id="sheet-note">${memo.Daily ? '새 하루가 되면 체크가 모두 풀려요' : '켜 두면 새 하루가 될 때 체크가 모두 풀려요'}</div>
     </div>`;
-  sheet.classList.add('open');
+  showSheet();
 }
 
 /** 길게 누르기 창의 '메모 연결' → 메모 고르기(고정 먼저 · 최근 순) / 새 메모로 / 연결 끊기. */
@@ -1861,27 +2210,50 @@ function openLinkPicker(id) {
   const memos = [...(composeMemos() ?? [])].sort(memoOrder);
   const rows = memos.map(m => `
         <button type="button" class="menu-item pick${m.Id === item.MemoId ? ' on' : ''}" data-sheet="link-pick" data-memo="${esc(m.Id)}">
-          <span class="mi">${m.Pinned ? '📌' : ''}</span><span class="pick-title">${esc(m.Title)}</span>${m.Id === item.MemoId ? '<span class="pick-on">연결됨</span>' : ''}
+          <span class="mi">${m.Pinned ? ICON.pin : ''}</span><span class="pick-title">${esc(m.Title)}</span>${m.Id === item.MemoId ? '<span class="pick-on">연결됨</span>' : ''}
         </button>`).join('');
   sheet.innerHTML = `
     <div class="sheet-backdrop" data-sheet="close"></div>
     <div class="sheet">
       <div class="sheet-head menu-head">메모 연결 · ${esc(item.Title)}</div>
-      <button type="button" class="menu-item accent" data-sheet="link-new"><span class="mi">＋</span>새 메모로</button>
+      <button type="button" class="menu-item accent" data-sheet="link-new"><span class="mi">${ICON.plus}</span>새 메모로</button>
       ${item.MemoId ? '<button type="button" class="menu-item" data-sheet="link-clear"><span class="mi"></span>연결 끊기</button>' : ''}
-      <div class="pick-list">${rows || '<div class="sheet-note">아직 메모가 없습니다</div>'}</div>
+      <div class="pick-list">${rows || '<div class="sheet-note">아직 메모가 없어요</div>'}</div>
       <div class="sheet-actions"><span class="grow"></span><button type="button" class="ghost" data-sheet="close">취소</button></div>
     </div>`;
-  sheet.classList.add('open');
+  showSheet();
 }
 
-function closeEditor() {
+/** 창을 보인다. 뒤로 단추가 앱을 나가지 않고 창만 닫게 기록을 하나 쌓는다(창 안에서 다른 창으로 넘어가면 그대로). */
+function showSheet() {
+  sheet.classList.add('open');
+  if (!history.state?.sheet) history.pushState({ ...(history.state ?? {}), sheet: true }, '');
+}
+
+function clearSheet() {
   state.editing = null;
   state.memoMenu = null;
   state.confirmDelete = false;
+  sheetPressed = false;
   sheet.classList.remove('open');
   sheet.innerHTML = '';
 }
+
+/** 창을 닫고, 쌓아 둔 기록도 걷는다. 그 popstate 는 우리가 부른 것이라 넘긴다. */
+function closeEditor() {
+  clearSheet();
+  if (!history.state?.sheet) return;
+  sheetPops++;
+  history.back();
+}
+let sheetPops = 0;
+
+// 길게 눌러 창이 뜬 뒤 손가락을 떼면 그 자리의 단추가 눌릴 수 있다. 창 안에서 새로 댄 것만 받는다(키보드로 누른 것은 detail 이 0).
+let sheetPressed = false;
+sheet.addEventListener('pointerdown', () => { sheetPressed = true; });
+sheet.addEventListener('click', event => {
+  if (event.detail && !sheetPressed) { event.preventDefault(); event.stopImmediatePropagation(); }
+}, true);
 
 /** 고친 것을 쌓고 보낸다. 사람이 누른 처리 안이라 열쇠가 없으면 이때 받는다. */
 async function sendEdits() {
@@ -1914,7 +2286,7 @@ sheet.addEventListener('click', async event => {
       }
       closeEditor();
       pushOp('delete', id);
-      toast('지웠습니다 · PC에서도 지워집니다');
+      toast('지웠어요 · PC에서도 지워져요');
       await sendEdits();
       return;
     }
@@ -1929,7 +2301,7 @@ sheet.addEventListener('click', async event => {
       closeEditor();
       if (!item || item.MemoId === target.dataset.memo) return;
       pushOp('memo-link', id, target.dataset.memo);
-      toast('메모를 연결했습니다 · PC가 받아 넣습니다');
+      toast('메모를 연결했어요 · PC에 곧 들어가요');
       await sendEdits();
       return;
     }
@@ -1937,7 +2309,7 @@ sheet.addEventListener('click', async event => {
     case 'link-clear':
       closeEditor();
       pushOp('memo-link', id, '');
-      toast('연결을 끊었습니다 · PC가 받아 넣습니다');
+      toast('연결을 끊었어요 · PC에 곧 들어가요');
       await sendEdits();
       return;
 
@@ -1945,13 +2317,12 @@ sheet.addEventListener('click', async event => {
       // PC 의 '새로 만들기'와 같다: 항목 제목을 본문으로 새 메모를 만들어 잇고 연다.
       // 만드는 일(memo-save)을 먼저, 잇는 일(memo-link)을 뒤에 — PC 는 메모가 생긴 뒤에 잇는다.
       const item = findItem(id);
-      closeEditor();
-      if (!item) return;
+      if (!item) { closeEditor(); return; }
       const newId = uuid();
       pushOp('memo-save', newId, item.Title, { Base: null });
       pushOp('memo-link', id, newId);
       openMemo(newId, false);
-      toast('새 메모를 만들어 연결했습니다 · PC가 받아 넣습니다');
+      toast('새 메모를 만들어 연결했어요 · PC에 곧 들어가요');
       await sendEdits();
       return;
     }
@@ -1964,7 +2335,7 @@ sheet.addEventListener('click', async event => {
       const pin = target.dataset.sheet === 'memo-pin';
       const on = !(pin ? memo.Pinned : memo.Daily);
       pushOp(target.dataset.sheet, memo.Id, on ? 'true' : 'false');
-      toast(pin ? (on ? '고정했습니다' : '고정을 풀었습니다') : (on ? '매일 초기화를 켰습니다' : '매일 초기화를 껐습니다'));
+      toast(pin ? (on ? '고정했어요' : '고정을 풀었어요') : (on ? '새 하루마다 체크를 풀게 했어요' : '이제 체크를 풀지 않아요'));
       await sendEdits();
       return;
     }
@@ -1973,7 +2344,7 @@ sheet.addEventListener('click', async event => {
       closeEditor();
       if (!memo) return;
       pushOp('memo-uncheck-all', memo.Id);
-      toast('체크를 모두 풀었습니다');
+      toast('체크를 모두 풀었어요');
       await sendEdits();
       return;
 
@@ -1984,15 +2355,15 @@ sheet.addEventListener('click', async event => {
         target.innerHTML = '<span class="mi"></span>한 번 더 누르면 삭제';
         target.classList.add('armed');
         const note = document.getElementById('sheet-note');
-        if (note) note.textContent = '지우면 PC의 메모 휴지통으로 갑니다';
+        if (note) note.textContent = '지우면 PC의 메모 휴지통으로 가요';
         return;
       }
-      closeEditor();
+      clearSheet();
       pushOp('memo-delete', memo.Id);
       dropMemoDraft(memo.Id);
-      if (history.state?.memo != null) history.back();   // popstate 가 메모를 닫는다
+      if (history.state?.memo != null) history.go(history.state.sheet ? -2 : -1);   // 창과 메모의 기록을 함께 걷는다. popstate 가 메모를 닫는다
       else closeMemo();
-      toast('지웠습니다 · PC에서 휴지통으로 갑니다');
+      toast('지웠어요 · PC에서 휴지통으로 가요');
       await sendEdits();
       return;
     }
@@ -2014,7 +2385,7 @@ sheet.addEventListener('submit', async event => {
   if (priority && priority !== (item.Priority || 'None')) { pushOp('priority', id, priority); changed = true; }
   if (!changed) return;
 
-  toast('고쳤습니다 · PC가 받아 넣습니다');
+  toast('고쳤어요 · PC에 곧 들어가요');
   await sendEdits();
 });
 
@@ -2026,7 +2397,7 @@ let suppressClick = false;
 app.addEventListener('pointerdown', event => {
   suppressClick = false;
   const row = event.target.closest('.row[data-id]');
-  if (!row || event.target.closest('.memo-link')) return;   // 📝 는 길게 눌러도 고치기 창을 열지 않는다
+  if (!row || event.target.closest('.memo-link')) return;   // 메모 아이콘은 길게 눌러도 고치기 창을 열지 않는다
   const id = row.dataset.id;
   press = {
     x: event.clientX,
@@ -2065,6 +2436,8 @@ app.addEventListener('click', async event => {
   if (suppressClick) { suppressClick = false; event.preventDefault(); return; }
   const target = event.target.closest('[data-act]');
   if (!target || target.tagName === 'FORM') return;
+  // 줄이 막 옮겨졌는데 그 전의 자리를 보고 누른 것이면 넘긴다(키보드로 누른 것은 detail 이 0 이다).
+  if (event.detail && target.closest('.row') && pressedAt - movedAt < MOVED_GUARD_MS) return;
 
   switch (target.dataset.act) {
     case 'connect':
@@ -2093,8 +2466,8 @@ app.addEventListener('click', async event => {
     case 'setup-copy-link':
       try {
         await navigator.clipboard.writeText(document.getElementById('relay-link').textContent);
-        toast('링크를 복사했습니다');
-      } catch { toast('링크를 길게 눌러 복사하세요'); }
+        toast('링크를 복사했어요');
+      } catch { toast('링크를 길게 눌러 복사해 주세요'); }
       return;
 
     case 'setup-test':
@@ -2102,7 +2475,7 @@ app.addEventListener('click', async event => {
       return;
 
     case 'relay-off':
-      if (!confirm('로그인 없이 쓰기를 끕니다. 이 기기는 다시 구글 로그인으로 연결합니다.')) return;
+      if (!confirm('로그인 없이 쓰기를 끌까요? 이 기기는 다시 구글 로그인으로 연결해요.')) return;
       state.relay = null;
       local.remove('relay');
       state.phase = state.view?.Today ? 'today' : 'signin';
@@ -2117,12 +2490,14 @@ app.addEventListener('click', async event => {
     case 'fold':
       state.showDone = !state.showDone;
       render();
+      if (state.showDone) reveal(document.getElementById('done-part'));
       return;
 
     case 'fold-upcoming':
       state.showUpcoming = !state.showUpcoming;
       local.set('showUpcoming', state.showUpcoming);
       render();
+      if (state.showUpcoming) reveal(document.getElementById('soon-part'));
       return;
 
     case 'tab':
@@ -2136,7 +2511,7 @@ app.addEventListener('click', async event => {
       return;
 
     case 'memo-open':
-      // 오늘 줄 안의 📝 도 여기로 온다. 가장 가까운 data-act 가 이것이라 줄 체크는 일어나지 않는다.
+      // 오늘 줄의 메모 아이콘도 여기로 온다. 가장 가까운 data-act 가 이것이라 줄 체크는 일어나지 않는다.
       if (!findMemo(target.dataset.memo)) return;
       openMemo(target.dataset.memo, !!target.closest('.memo-list'));
       return;
@@ -2159,7 +2534,7 @@ app.addEventListener('click', async event => {
       return;
 
     case 'memo-tag':
-      state.memoTag = state.memoTag && lower(state.memoTag) === lower(target.dataset.tag) ? null : target.dataset.tag;
+      state.memoTag = state.memoTag && lower(state.memoTag) === lower(target.dataset.tag) ? null : target.dataset.tag || null;   // '전체'는 빈 글
       updateMemoList();
       return;
 
@@ -2175,11 +2550,65 @@ app.addEventListener('click', async event => {
       return;
     }
 
+    case 'steps': {
+      const id = target.closest('.row').dataset.id;
+      const item = findItem(id);
+      if (!openSteps.delete(id)) openSteps.add(id);
+      dailySwitched.delete(id);
+      if (item?.MemoId) heldSteps.delete(item.MemoId);
+      render();
+      if (openSteps.has(id)) reveal(app.querySelector(`.row[data-id="${CSS.escape(id)}"]`));
+      return;
+    }
+
+    case 'step': {
+      const id = target.closest('.row').dataset.id;
+      const memo = findMemo(findItem(id)?.MemoId);
+      if (!memo) { render(); return; }
+      const busy = memoBusy(memo.Id, '체크해');
+      if (busy) { toast(busy, true); return; }
+
+      const checked = target.getAttribute('aria-checked') !== 'true';
+      const step = findStep(drawn.steps.get(id) ?? [], Number(target.dataset.line), stepsOf(memo));
+      if (!step) {
+        render();
+        toast('메모가 그새 바뀌어 다시 읽었어요');
+        return;
+      }
+      if (navigator.vibrate) navigator.vibrate(8);
+      if (step.done === checked) { render(); return; }   // 그새 다른 곳에서 이미 그렇게 됐다
+      if (checked) holdStep(memo.Id, step.line);
+      else heldSteps.delete(memo.Id);
+      pushOp('memo-check', memo.Id, step.text, { Line: step.line, Checked: checked });
+      await sendEdits();
+      return;
+    }
+
+    case 'step-daily': {
+      const id = target.closest('.row').dataset.id;
+      const memo = findMemo(findItem(id)?.MemoId);
+      if (!memo) { render(); return; }
+      const busy = memoBusy(memo.Id, '바꿔');
+      if (busy) { toast(busy, true); return; }
+      const on = !memo.Daily;
+      dailySwitched.add(id);
+      pushOp('memo-daily', memo.Id, on ? 'true' : 'false');
+      toast(on ? '새 하루마다 체크를 풀게 했어요' : '이제 체크를 풀지 않아요');
+      await sendEdits();
+      return;
+    }
+
     case 'toggle': {
-      const item = findItem(target.dataset.id);
-      if (!item) return;
+      const row = target.closest('.row');
+      const item = findItem(row.dataset.id);
+      if (!item) { render(); return; }
+      // 누르는 사이 새 화면이 와서 이미 그렇게 됐으면 거꾸로 뒤집지 않는다.
+      if (item.Done !== (row.dataset.done === 'true')) { render(); return; }
 
       if (navigator.vibrate) navigator.vibrate(8);
+      // 끝냈으면 제자리에 잠깐 머문다. 머무는 동안 다시 누르면 취소다.
+      if (item.Done) lingering.delete(item.Id);
+      else linger(item.Id);
       // 새 반복(매월 · 격주 …) 루틴의 체크는 새 갈래로 보낸다. 옛 버전 PC 는 모르는 갈래를 건드리지 않아,
       // 새 버전 PC 가 받을 때까지 남는다 — 옛 PC 가 체크를 삼키지 않는다.
       // 지나가는 방식이어도 새 반복(매월 · 격주 …)이면 같다 — 옛 PC 는 그 루틴을 '오늘 차례 아님'으로 본다.
@@ -2196,6 +2625,9 @@ app.addEventListener('keydown', event => {
   if (event.target.id === 'memo-search' && event.key === 'Enter' && !event.isComposing) event.target.blur();
 });
 
+// 날짜로 읽힐 만한 말. 폰은 날짜를 읽지 못해 PC 가 받을 때까지 적은 글 그대로 오늘에 보인다 — 잘못 들어간 줄 알지 않게 알린다.
+const DATE_WORDS = /오늘|내일|모레|글피|다음\s*주|매일|날마다|매주|매월|매달|매년|격주|평일|주말|\d\s*(시|일|월|:|\/)|[월화수목금토일]요일/;
+
 app.addEventListener('submit', async event => {
   event.preventDefault();
   const input = document.getElementById('compose');
@@ -2204,8 +2636,10 @@ app.addEventListener('submit', async event => {
 
   input.value = '';
   state.draft = '';
-  pushOp(addKindOf(text), null, text);
-  toast('적어 뒀습니다 · PC가 받아 넣습니다');
+  app.querySelector('.send').disabled = true;
+  const { op } = pushOp(addKindOf(text), null, text);
+  reveal(app.querySelector(`.row[data-id="${op.Id}"]`));
+  toast(DATE_WORDS.test(text) ? '적어 뒀어요 · 날짜는 PC가 곧 정리해요' : '적어 뒀어요 · PC에 곧 들어가요');
   await sendEdits();
 });
 
@@ -2453,8 +2887,8 @@ const FORMATS = [
   { kind: 'numbered', mark: '1.', label: '번호', name: '번호' },
   { kind: 'bullet', mark: '-', label: '점', name: '점' },
   { kind: 'check', mark: '[ ]', label: '체크', name: '체크' },
-  { kind: 'outdent', mark: '⇤', label: '내어쓰기', name: '내어' },
-  { kind: 'indent', mark: '⇥', label: '들여쓰기', name: '들여' }
+  { kind: 'outdent', mark: '⇤', label: '내어쓰기', name: '왼쪽' },
+  { kind: 'indent', mark: '⇥', label: '들여쓰기', name: '오른쪽' }
 ];
 
 const editorEl = document.createElement('div');
@@ -2473,6 +2907,24 @@ function fitEditor() {
   editorEl.style.height = vv.height + 'px';
   editorEl.style.bottom = 'auto';
 }
+/**
+ * 자판이 올라오면 바닥의 탭을 치워 목록과 적는 칸에 자리를 준다. 안드로이드는 화면이 같이 줄어 적는 칸이
+ * 자판 바로 위에 붙고, 화면이 안 줄어드는 iOS 는 가려진 만큼(--kb) 끌어 올린다.
+ */
+const tallest = { width: 0, height: 0 };
+function fitKeyboard() {
+  const vv = window.visualViewport;
+  if (!vv || vv.scale > 1.01) return;   // 손가락으로 확대한 것은 자판이 아니다
+  if (tallest.width !== vv.width) { tallest.width = vv.width; tallest.height = 0; }
+  tallest.height = Math.max(tallest.height, vv.height);
+  const typing = tallest.height - vv.height > 150 && /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName ?? '');
+  document.body.classList.toggle('keyboard', typing);
+  const hidden = typing ? Math.max(0, document.documentElement.clientHeight - vv.height - vv.offsetTop) : 0;
+  document.body.style.setProperty('--kb', hidden + 'px');
+}
+fitKeyboard();
+window.visualViewport?.addEventListener('resize', fitKeyboard);
+window.visualViewport?.addEventListener('scroll', fitKeyboard);
 window.visualViewport?.addEventListener('resize', fitEditor);
 window.visualViewport?.addEventListener('scroll', fitEditor);
 
@@ -2625,7 +3077,7 @@ function pendingSavesOf(id) {
   return state.pending.filter(op => op.Kind === 'memo-save' && op.Target === id && !applied.has(op.Id)).map(op => op.Id);
 }
 
-const HELD_NOTE = 'PC에서 이 메모를 쓰는 중입니다 · 저장하면 PC에서 쓰기를 마친 뒤 들어갑니다';
+const HELD_NOTE = 'PC에서 이 메모를 쓰는 중이에요 · 저장하면 PC에서 쓰기를 마친 뒤 들어가요';
 
 /**
  * 남겨 둔 글로 이어 쓸 때 Base 를 다시 본다. Base 는 고치기를 시작할 때 본 글의 판인데, 그 뒤에
@@ -2637,16 +3089,16 @@ const HELD_NOTE = 'PC에서 이 메모를 쓰는 중입니다 · 저장하면 PC
  * 돌려주는 것: { draft, note }. PC 가 쓰는 중이면 그것도 알린다(처음 열 때와 같다).
  */
 async function resumeDraft(draft) {
-  const notes = ['쓰던 글을 이어서 씁니다'];
+  const notes = ['쓰던 글을 이어서 써요'];
   if (!draft.isNew) {
     const memo = findMemo(draft.id);
     const sent = sentMemo(draft.id);
     // PC 글이 그대로인지: 시작할 때의 PC 판이거나, 그때 얹어 계산한 판(앞의 일을 PC 가 예상대로 받음).
     const pcSame = !sent || sent.Rev === draft.pcRev || sent.Rev === draft.base;
     if (!memo) {
-      notes.push('이 메모는 PC에 없습니다 · 저장하면 새 메모로 남습니다');
+      notes.push('이 메모는 PC에 없어요 · 저장하면 새 메모로 남아요');
     } else if (!pcSame) {
-      notes.push('그 사이 PC에서 이 메모가 바뀌었습니다 · 저장하면 PC 글은 두고 충돌 사본으로 남습니다');
+      notes.push('그 사이 PC에서 이 메모가 바뀌었어요 · 저장하면 PC 글은 두고 충돌 사본으로 남아요');
     } else if (memo.Text !== draft.start) {
       // PC 글은 그대로인데 보이는 글이 바뀌었다. 체크 · 모두 풀기(어느 탭 · 기기에서든)나 새 하루의 매일 초기화뿐이면
       // Base 를 지금 글로 옮긴다. 아직 PC 가 안 받은 다른 글 전체(memo-save — 다른 탭 · 기기에서 고친 것)가 끼어 있으면
@@ -2658,11 +3110,11 @@ async function resumeDraft(draft) {
       const otherSave = state.pending.some(op => op.Kind === 'memo-save' && op.Target === draft.id
         && !applied.has(op.Id) && op.Text !== draft.start && !known.has(op.Id));
       if (otherSave) {
-        notes.push('그 사이 다른 곳에서 이 메모를 고쳤습니다 · 저장하면 충돌 사본이 생길 수 있습니다');
+        notes.push('그 사이 다른 곳에서 이 메모를 고쳤어요 · 저장하면 충돌 사본이 생길 수 있어요');
       } else {
         const startOps = pendingSavesOf(draft.id);   // 판을 재기 전에(그 사이 새로고침이 와도 시작 글과 맞게)
         draft = { ...draft, base: await memoBaseOf(memo), pcRev: sent?.Rev ?? null, start: memo.Text, startOps };
-        notes.push('그 뒤 바꾼 체크 등은 저장하면 이 글대로 됩니다');
+        notes.push('그 뒤 바꾼 체크 등은 저장하면 이 글대로 돼요');
       }
     }
     if (isHeldMemo(draft.id)) notes.push(HELD_NOTE);
@@ -2680,7 +3132,7 @@ async function openMemoEditor(id) {
   // 새 메모는 모두 'new' 한 칸에 남는다. 앞서 저장한 새 메모가 아직 메모리에만 있으면(자리 모자람)
   // 새 메모를 또 저장할 때 그 칸을 덮어, 앱이 닫히면 앞 메모 글이 사라진다 — 보내질 때까지 새로 열지 않는다.
   if (!id && unpersistedSave(memoDrafts().new)) {
-    toast('앞서 저장한 새 메모를 아직 휴대폰에 남기지 못했습니다(저장 공간 모자람) · 연결되어 보낸 뒤 새 메모를 써 주세요', true);
+    toast('앞서 저장한 새 메모를 아직 휴대폰에 남기지 못했어요(저장 공간 모자람) · 연결되어 보낸 뒤 새 메모를 써 주세요', true);
     return;
   }
   let draft = usableDraft(key);
@@ -2709,11 +3161,11 @@ function showMemoEditor(draft, note) {
   closeEditor();
   editorEl.innerHTML = `
     <div class="editor">
-      <header class="editor-head">
+      <header class="strap"><div class="strap-in">
         <button class="text-btn" data-ed="cancel">취소</button>
         <div class="editor-title">${draft.isNew ? '새 메모' : '메모 고치기'}</div>
         <button class="save-btn" data-ed="save">저장</button>
-      </header>
+      </div></header>
       <div class="editor-note" id="editor-note"${note ? '' : ' hidden'}>${esc(note)}</div>
       <input id="memo-title" class="memo-title-input" type="text" autocomplete="off" enterkeyhint="next" placeholder="제목">
       <textarea id="memo-text" autocomplete="off" spellcheck="false" placeholder="내용"></textarea>
@@ -2804,13 +3256,13 @@ async function saveMemoEditor() {
   // 고친 것이 없으면 크기와 상관없이 그냥 닫는다(큰 메모를 열었다 닫기만 해도 막히지 않게).
   if (ed.isNew ? !text.trim() : text === ed.start) {
     dropMemoDraft(ed.key);
-    leaveMemoEditor(() => toast(ed.isNew ? '빈 메모는 만들지 않았습니다' : '바뀐 것이 없습니다'));
+    leaveMemoEditor(() => toast(ed.isNew ? '빈 메모는 만들지 않았어요' : '바뀐 것이 없어요'));
     return;
   }
   const bytes = utf8Bytes(text);
   if (bytes > MEMO_MAX_BYTES) {
     saveMemoDraft();
-    editorNote(`글이 너무 깁니다(${Math.ceil(bytes / 1024)} KB) · 한 메모는 200 KB 까지 보낼 수 있습니다. 나눠서 써 주세요`, true);
+    editorNote(`글이 너무 길어요(${Math.ceil(bytes / 1024)} KB) · 한 메모는 200 KB 까지 보낼 수 있어요. 나눠서 써 주세요`, true);
     return;
   }
 
@@ -2827,8 +3279,8 @@ async function saveMemoEditor() {
   else keepSavedDraft(ed, text, op.Id);
   leaveMemoEditor(() => {
     if (ed.isNew) openMemo(ed.id, true);
-    if (!saved) toast('휴대폰 저장 공간이 모자라 임시로만 들고 있습니다 · 연결되면 바로 보냅니다', true);
-    else toast(ed.isNew ? '새 메모를 적어 뒀습니다 · PC가 받아 넣습니다' : '저장했습니다 · PC가 받아 넣습니다');
+    if (!saved) toast('휴대폰 저장 공간이 모자라 임시로만 들고 있어요 · 연결되면 바로 보내요', true);
+    else toast(ed.isNew ? '새 메모를 적어 뒀어요 · PC에 곧 들어가요' : '저장했어요 · PC에 곧 들어가요');
   });
   await sendEdits();
 }
@@ -2914,6 +3366,8 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('pagehide', () => saveMemoDraft());
 
 window.addEventListener('popstate', () => {
+  if (sheetPops) { sheetPops--; return; }
+  if (sheet.classList.contains('open')) { clearSheet(); return; }
   if (afterEditorPop) {
     const then = afterEditorPop;
     afterEditorPop = null;
@@ -2929,14 +3383,14 @@ window.addEventListener('popstate', () => {
       // 남기지 못했다(자리 모자람) — 닫으면 글이 사라진다. 글 칸을 그대로 두고 알린다.
       history.pushState({ ...(history.state ?? {}), editor: true }, '');
       editorNote(unpersistedSave(memoDrafts()[key])
-        ? '앞서 저장한 글이 아직 남겨지지 않았습니다 · 저장하거나 취소해 주세요'
-        : '휴대폰 저장 공간이 모자라 쓰던 글을 남겨 둘 수 없습니다 · 저장하거나 취소해 주세요', true);
+        ? '앞서 저장한 글이 아직 남지 않았어요 · 저장하거나 취소해 주세요'
+        : '휴대폰 저장 공간이 모자라 쓰던 글을 남겨 둘 수 없어요 · 저장하거나 취소해 주세요', true);
       return;
     }
     if (!changed) dropMemoDraft(key);
     hideMemoEditor();
     render();
-    if (changed) toast('쓰던 글은 남겨 뒀습니다 · 다시 열면 이어서 씁니다');
+    if (changed) toast('쓰던 글은 남겨 뒀어요 · 다시 열면 이어서 써요');
     return;
   }
   if (state.memoOpen) {
@@ -2945,7 +3399,7 @@ window.addEventListener('popstate', () => {
   }
   // 열린 것이 없는데 메모 · 글 칸 기록이다: 앱을 다시 열 때 맨 위만 지워 그 아래 남은 옛 기록이다.
   // 그대로 두면 뒤로 단추가 그만큼 헛돈다 — 하나 더 걷는다.
-  if (history.state?.memo != null || history.state?.editor) history.back();
+  if (history.state?.memo != null || history.state?.editor || history.state?.sheet) history.back();
 });
 
 // ───────── 시작
@@ -3008,7 +3462,7 @@ function loadDemo() {
 }
 
 // 메모를 연 채 새로고침했으면 그 기록이 남아 있다. 열린 메모는 기억하지 않으므로 지운다.
-if (history.state?.memo != null || history.state?.editor) history.replaceState(null, '');
+if (history.state?.memo != null || history.state?.editor || history.state?.sheet) history.replaceState(null, '');
 
 if (DEMO) {
   loadDemo();
