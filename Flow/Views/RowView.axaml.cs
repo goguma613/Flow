@@ -10,6 +10,15 @@ namespace Flow.Views;
 
 public partial class RowView : UserControl
 {
+    public static readonly StyledProperty<bool> HidesDayProperty = AvaloniaProperty.Register<RowView, bool>(nameof(HidesDay));
+
+    /// <summary>예정 탭은 왼쪽에 날짜가 있어 오른쪽에는 시각만 쓴다.</summary>
+    public bool HidesDay
+    {
+        get => GetValue(HidesDayProperty);
+        set => SetValue(HidesDayProperty, value);
+    }
+
     public RowView() => AvaloniaXamlLoader.Load(this);
 
     private void OnMenuOpened(object? sender, RoutedEventArgs e)

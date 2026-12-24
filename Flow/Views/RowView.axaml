@@ -3,6 +3,7 @@
              xmlns:vm="using:Flow.ViewModels"
              xmlns:m="using:Flow.Models"
              x:Class="Flow.Views.RowView"
+             Name="Root"
              x:DataType="vm:RowBase">
 
   <!-- 오늘 화면의 한 줄. 루틴 · 할 일 · 예정 · 끝낸 일이 모두 이것이다. -->
@@ -70,7 +71,10 @@
           <Border Classes="late" IsVisible="{Binding IsRightOverdue}">
             <TextBlock Text="{Binding RightText}" />
           </Border>
-          <TextBlock Classes="right" Text="{Binding RightText}" IsVisible="{Binding IsRightPlain}" />
+          <Panel IsVisible="{Binding IsRightPlain}">
+            <TextBlock Classes="right" Text="{Binding RightText}" IsVisible="{Binding !#Root.HidesDay}" />
+            <TextBlock Classes="right" Text="{Binding ClockText}" IsVisible="{Binding #Root.HidesDay}" />
+          </Panel>
         </Panel>
 
         <!-- 메모 아이콘은 늘 맨 오른쪽. 마우스를 올려 단추가 나와도 자리가 안 바뀌어야

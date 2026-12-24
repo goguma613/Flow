@@ -106,6 +106,7 @@ internal static partial class Program
 
         Section("화면 · 줄에 쓰는 말");
         RowWordsTests();
+        OtherScreensTests();
 
         Section("화면 · 메모의 단계");
         MemoStepsTests();

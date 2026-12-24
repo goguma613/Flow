@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Flow.ViewModels"
         xmlns:v="using:Flow.Views"
+        xmlns:s="using:Flow.Services"
         x:Class="Flow.Views.MainWindow"
         x:DataType="vm:MainViewModel"
         Title="Flow"
@@ -41,15 +42,58 @@
       <!-- 줄 0 철심 띠 · 1 날짜 · 2 목록 · 3 업데이트(보통) · 4 입력 · 5 탭 · 6 업데이트(컴팩트).
            컴팩트에서는 목록이 2~6줄을 통째로 덮는다. 그래야 탭과 입력칸이
            떴다 사라져도 목록이 밀리지 않는다. -->
-      <Grid RowDefinitions="Auto,Auto,*,Auto,Auto,Auto,Auto">
+      <Grid ColumnDefinitions="Auto,*">
+
+        <!-- ════════ 컴팩트의 철심 띠 ════════
+             날짜와 남은 수를 왼쪽으로 옮겨 목록에 높이를 다 준다. 단추는 마우스를 올리면 나오고 자리는 늘 비워 둔다.
+             창이 300px 보다 좁으면 제목 자리가 안 남아 위쪽 띠를 그대로 쓴다. -->
+        <Border Name="SideStrap" Classes="sidestrap" IsVisible="{Binding ShowSideStrap}">
+          <DockPanel>
+            <Button DockPanel.Dock="Bottom" Classes="strapicon grow" Click="OnGrowClick"
+                    ToolTip.Tip="컴팩트를 끄고 보통 크기로">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <Path Data="{StaticResource GrowIcon}" Width="11" Height="11" Stretch="Uniform" VerticalAlignment="Center" />
+                <TextBlock Text="크게" />
+              </StackPanel>
+            </Button>
+            <StackPanel DockPanel.Dock="Bottom" Classes="chrome" Classes.shown="{Binding ChromeVisible}">
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                <Button Classes="strapicon" Classes.pinned="{Binding AlwaysOnTop}" Click="OnPinClick" ToolTip.Tip="항상 위에 고정">
+                  <Path Data="{StaticResource PinIcon}" Width="12" Height="12" Stretch="Uniform" />
+                </Button>
+                <Button Classes="strapicon" Command="{Binding ToggleHelpCommand}" ToolTip.Tip="사용법">
+                  <Path Data="{StaticResource HelpIcon}" Width="16" Height="16" Stretch="None" />
+                </Button>
+                <Button Classes="strapicon" Command="{Binding ToggleSettingsCommand}" ToolTip.Tip="설정">
+                  <Path Data="{StaticResource GearIcon}" Width="14" Height="14" Stretch="Uniform" />
+                </Button>
+              </StackPanel>
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                <Button Classes="strapicon" Click="OnMinimizeClick" ToolTip.Tip="{Binding MinimizeHint}">
+                  <Path Data="{StaticResource MinimizeIcon}" Width="16" Height="16" Stretch="None" />
+                </Button>
+                <Button Classes="strapicon" Click="OnCloseClick" ToolTip.Tip="종료">
+                  <Path Data="{StaticResource CloseIcon}" Width="9" Height="9" Stretch="Uniform" />
+                </Button>
+              </StackPanel>
+            </StackPanel>
+            <StackPanel VerticalAlignment="Top">
+              <TextBlock Classes="sidenumber" Text="{Binding DayText}" />
+              <TextBlock Classes="sideday" Text="{Binding WeekdayText}" />
+              <TextBlock Classes="sidecount" Text="{Binding CompactCount}" />
+            </StackPanel>
+          </DockPanel>
+        </Border>
+
+      <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*,Auto,Auto,Auto,Auto">
 
         <!-- ════════ 철심 띠 ════════
              잡고 끌면 창이 움직인다. 컴팩트에서는 단추가 마우스를 올렸을 때만 보이고,
              자리는 늘 비워 두어 가운데 글이 흔들리지 않는다. -->
-        <Border Name="Strap" Classes="strap">
+        <Border Name="Strap" Classes="strap" IsVisible="{Binding !ShowSideStrap}">
           <Grid ColumnDefinitions="Auto,*,Auto">
             <StackPanel Orientation="Horizontal" Classes="chrome" Classes.shown="{Binding ChromeVisible}">
-              <Button Name="PinButton" Classes="strapicon" Classes.pinned="{Binding AlwaysOnTop}" ToolTip.Tip="항상 위에 고정">
+              <Button Name="PinButton" Click="OnPinClick" Classes="strapicon" Classes.pinned="{Binding AlwaysOnTop}" ToolTip.Tip="항상 위에 고정">
                 <Path Data="{StaticResource PinIcon}" Width="12" Height="12" Stretch="Uniform" />
               </Button>
               <Button Classes="strapicon" Command="{Binding ToggleHelpCommand}" ToolTip.Tip="사용법">
@@ -64,10 +108,10 @@
               <Button Classes="strapicon" Command="{Binding ToggleSettingsCommand}" ToolTip.Tip="설정">
                 <Path Data="{StaticResource GearIcon}" Width="14" Height="14" Stretch="Uniform" />
               </Button>
-              <Button Name="MinimizeButton" Classes="strapicon" ToolTip.Tip="{Binding MinimizeHint}">
+              <Button Name="MinimizeButton" Click="OnMinimizeClick" Classes="strapicon" ToolTip.Tip="{Binding MinimizeHint}">
                 <Path Data="{StaticResource MinimizeIcon}" Width="16" Height="16" Stretch="None" />
               </Button>
-              <Button Name="CloseButton" Classes="strapicon" ToolTip.Tip="종료">
+              <Button Name="CloseButton" Click="OnCloseClick" Classes="strapicon" ToolTip.Tip="종료">
                 <Path Data="{StaticResource CloseIcon}" Width="9" Height="9" Stretch="Uniform" />
               </Button>
             </StackPanel>
@@ -200,143 +244,98 @@
             </StackPanel>
 
             <!-- ─── 루틴 ─── -->
-            <StackPanel Classes="page" IsVisible="{Binding IsRoutineTab}">
+            <StackPanel Classes="lines" IsVisible="{Binding IsRoutineTab}">
 
-              <!-- 달성률 그래프는 컴팩트에서 접는다. 진행바와 같은 성격이고 50px 넘게 먹는다. -->
-              <StackPanel IsVisible="{Binding !IsCompact}">
-
-              <TextBlock Classes="sectionlabel" Text="최근 4주 달성률" />
-              <ItemsControl ItemsSource="{Binding Heatmap}" Margin="0,2,0,0">
-                <ItemsControl.ItemsPanel>
-                  <ItemsPanelTemplate>
-                    <WrapPanel Orientation="Horizontal" />
-                  </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate DataType="vm:HeatCell">
-                    <Border Classes="heat"
-                            Classes.l1="{Binding Level1}"
-                            Classes.l2="{Binding Level2}"
-                            Classes.l3="{Binding Level3}"
-                            Classes.l4="{Binding Level4}"
-                            Classes.today="{Binding IsToday}"
-                            Margin="0,0,3,3"
-                            ToolTip.Tip="{Binding Tooltip}" />
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-
-              <TextBlock Text="{Binding StreakSummary}" Classes="meta" Margin="0,6,0,0" />
-
-              <Border Height="1" Background="{DynamicResource BorderSoftBrush}" Margin="0,14" />
-
+              <!-- 달력은 컴팩트에서 접는다. 목록이 들어갈 자리를 다 먹는다. -->
+              <StackPanel Classes="calendar" IsVisible="{Binding !IsCompact}">
+                <UniformGrid Columns="7">
+                  <TextBlock Classes="calendarhead" Text="월" />
+                  <TextBlock Classes="calendarhead" Text="화" />
+                  <TextBlock Classes="calendarhead" Text="수" />
+                  <TextBlock Classes="calendarhead" Text="목" />
+                  <TextBlock Classes="calendarhead" Text="금" />
+                  <TextBlock Classes="calendarhead" Text="토" />
+                  <TextBlock Classes="calendarhead" Text="일" />
+                </UniformGrid>
+                <ItemsControl Name="CalendarDays" ItemsSource="{Binding Calendar}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <UniformGrid Columns="7" />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="s:CalendarDay">
+                      <Panel Classes="calendarday"
+                             Classes.full="{Binding Mark, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static s:DayMark.Full}}"
+                             Classes.part="{Binding Mark, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static s:DayMark.Part}}"
+                             Classes.today="{Binding IsToday}" Classes.faded="{Binding IsFaded}"
+                             ToolTip.Tip="{Binding Tip}">
+                        <Ellipse Width="27" Height="27" />
+                        <TextBlock Text="{Binding DayText}" />
+                      </Panel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Classes="calendarnote" Text="빨강은 다 한 날, 점선은 일부만, 표시가 없으면 못 한 날" />
               </StackPanel>
 
-              <TextBlock Classes="sectionlabel" Text="전체 루틴" IsVisible="{Binding ShowAllRoutineLabel}" />
               <ItemsControl ItemsSource="{Binding AllRoutines}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate DataType="vm:RoutineRow">
-                    <Button Classes="row" Classes.compact="{Binding IsCompact}"
-                            Classes.ringing="{Binding IsRinging}" Classes.done="{Binding IsDone}" Command="{Binding ToggleCommand}">
-                      <Button.ContextMenu>
-                        <ContextMenu Opened="OnRowMenuOpened">
-                          <MenuItem Header="이름 바꾸기" Command="{Binding BeginRenameCommand}" />
-                          <MenuItem Header="10분 뒤에 다시 알림" Command="{Binding SnoozeCommand}"
-                                    IsVisible="{Binding IsRinging}" />
-                          <MenuItem Header="알림 끄기" Command="{Binding MuteCommand}"
-                                    IsVisible="{Binding HasReminder}" />
-                          <MenuItem Header="반복 바꾸기" Command="{Binding ChangeRepeatCommand}" />
-                          <MenuItem Header="할 일로 옮기기" Command="{Binding MoveToTaskCommand}" />
-                          <MenuItem Header="메모 연결" Tag="memo" />
-                          <MenuItem Header="삭제" Command="{Binding DeleteCommand}" />
-                        </ContextMenu>
-                      </Button.ContextMenu>
-                      <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto">
-                        <Panel>
-                          <Border Classes="ring" IsVisible="{Binding IsScheduledToday}">
-                            <Path Data="{StaticResource CheckIcon}" Width="11" Height="11" Stretch="Uniform"
-                                HorizontalAlignment="Center" VerticalAlignment="Center" />
-                          </Border>
-                          <TextBlock Classes="notoday" Text="·"
-                                     IsVisible="{Binding !IsScheduledToday}"
-                                     ToolTip.Tip="오늘은 차례가 아닙니다" />
-                        </Panel>
-                        <StackPanel Grid.Column="1" Grid.ColumnSpan="{Binding EditSpan}" ZIndex="1" Spacing="1" Margin="10,0,8,0">
-                          <Panel>
-                            <TextBlock Classes="title" Text="{Binding Title}" IsVisible="{Binding !IsEditing}" />
-                            <TextBox Classes="rename" Text="{Binding Title}" IsVisible="{Binding IsEditing}"
-                                     AttachedToVisualTree="OnRenameAttached"
-                                     KeyDown="OnRenameKeyDown"
-                                     LostFocus="OnRenameLostFocus" />
-                          </Panel>
-                          <!-- "매월 25일 · 다음 11/25" / "매월 20일 · 밀림 3일" / "반복 정보 없음" -->
-                          <StackPanel Orientation="Horizontal" Spacing="5">
-                            <TextBlock Classes="meta" Text="{Binding RepeatText}" />
-                            <TextBlock Classes="meta" Text="·" IsVisible="{Binding HasNext}" />
-                            <TextBlock Classes="meta" Text="{Binding NextText}" IsVisible="{Binding HasNext}" />
-                            <TextBlock Classes="meta" Text="·" IsVisible="{Binding HasOverdue}" />
-                            <TextBlock Classes="meta" Text="{Binding OverdueText}" IsVisible="{Binding HasOverdue}" />
-                          </StackPanel>
-                        </StackPanel>
-                        <Button Grid.Column="2" Classes="memolink" Margin="0,0,6,0"
-                                IsVisible="{Binding HasMemo}"
-                                Command="{Binding OpenMemoCommand}" ToolTip.Tip="메모 열기">
-                          <Path Data="{StaticResource MemoIcon}" Width="11" Height="13" Stretch="Uniform" />
-                        </Button>
-                        <Border Grid.Column="3" Classes="badge" IsVisible="{Binding ShowTime}"
-                                Margin="0,0,6,0" Padding="5,2">
-                          <TextBlock Text="{Binding TimeText}" FontSize="10"
-                                     Foreground="{DynamicResource TextSecondaryBrush}" />
-                        </Border>
-                        <TextBlock Grid.Column="4" Text="{Binding RingText}"
-                                   IsVisible="{Binding IsRinging}"
-                                   FontSize="11" FontWeight="Medium"
-                                   Foreground="{DynamicResource AccentBrush}"
-                                   VerticalAlignment="Center" />
-                        <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="3"
-                                    VerticalAlignment="Center" IsVisible="{Binding ShowStreak}">
-                          <Path Data="{StaticResource FlameIcon}"
-                                Fill="{DynamicResource TextMutedBrush}"
-                                Width="10" Height="10" Stretch="Uniform" />
-                          <TextBlock Classes="meta" Text="{Binding Streak}" FontSize="11" VerticalAlignment="Center" />
-                        </StackPanel>
-                        <Button Grid.Column="5" Classes="rowaction" Margin="6,0,0,0"
-                                Command="{Binding DeleteCommand}" ToolTip.Tip="삭제">
-                          <Path Data="{StaticResource TrashIcon}" Width="13" Height="13" Stretch="Uniform" />
-                        </Button>
-                      </Grid>
-                    </Button>
+                    <v:RoutineLineView />
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
 
               <TextBlock Classes="empty" IsVisible="{Binding !HasRoutines}"
-                         Text="아직 루틴이 없습니다&#x0a;아래에 &quot;물 2L 마시기&quot; 처럼 입력하세요" />
+                         Text="아직 루틴이 없어요&#x0a;&quot;매일 물 2L 마시기&quot;처럼 적어 보세요" />
 
             </StackPanel>
 
             <!-- ─── 예정 ─── -->
             <StackPanel Classes="lines" IsVisible="{Binding IsUpcomingTab}">
 
-              <TextBlock Classes="group" Text="다가오는 할 일" IsVisible="{Binding ShowUpcomingLabel}" />
-              <ItemsControl ItemsSource="{Binding UpcomingTasks}" ItemTemplate="{StaticResource LineTemplate}" />
+              <ItemsControl ItemsSource="{Binding UpcomingDays}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="vm:UpcomingDay">
+                    <StackPanel>
+                      <Border Classes="dayrule" IsVisible="{Binding HasRule}" Classes.newmonth="{Binding HasMonth}" />
+                      <TextBlock Classes="month" Classes.first="{Binding !HasRule}"
+                                 Text="{Binding MonthText}" IsVisible="{Binding HasMonth}" />
+                      <Grid Classes="day" ColumnDefinitions="Auto,*"
+                            Classes.saturday="{Binding IsSaturday}" Classes.sunday="{Binding IsSunday}">
+                        <StackPanel Classes="daymark" Orientation="Horizontal">
+                          <TextBlock Classes="datenumber" Text="{Binding DayText}" />
+                          <TextBlock Classes="datelabel" Text="{Binding WeekdayText}" />
+                        </StackPanel>
+                        <ItemsControl Grid.Column="1" ItemsSource="{Binding Rows}">
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="vm:TaskRow">
+                              <v:RowView HidesDay="True" />
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                      </Grid>
+                    </StackPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
 
-              <TextBlock Classes="empty" IsVisible="{Binding UpcomingIsEmpty}"
-                         Text="예정된 할 일이 없습니다&#x0a;&quot;9/15 세금 신고&quot; 처럼 입력해보세요" />
+              <TextBlock Classes="empty" IsVisible="{Binding UpcomingIsEmpty}" Text="{Binding UpcomingEmptyText}" />
 
             </StackPanel>
 
             <!-- ─── 메모 ─── -->
-            <StackPanel Classes="page" IsVisible="{Binding IsMemoTab}">
+            <StackPanel Classes="lines" IsVisible="{Binding IsMemoTab}">
 
-              <Border Classes="quickaddshell" Margin="0,0,0,8">
+              <Border Classes="searchbox">
                 <TextBox Classes="quickadd"
-                         PlaceholderText="메모 찾기 — 제목, 본문, #태그"
+                         PlaceholderText="제목, 본문, #태그로 찾기"
                          Text="{Binding MemoSearch}" />
               </Border>
 
               <ItemsControl ItemsSource="{Binding MemoTagChips}"
-                            IsVisible="{Binding ShowMemoTags}" Margin="0,0,0,8">
+                            IsVisible="{Binding ShowMemoTags}" Margin="8,0,8,4">
                 <ItemsControl.ItemsPanel>
                   <ItemsPanelTemplate>
                     <WrapPanel Orientation="Horizontal" />
@@ -345,8 +344,7 @@
                 <ItemsControl.ItemTemplate>
                   <DataTemplate DataType="vm:MemoTagChip">
                     <Button Classes="chip tag" Classes.active="{Binding IsActive}"
-                            Content="{Binding Text}" Command="{Binding ToggleCommand}"
-                            HorizontalAlignment="Left" Padding="9,4" Margin="0,0,4,4" />
+                            Content="{Binding Text}" Command="{Binding ToggleCommand}" />
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
@@ -354,32 +352,27 @@
               <ItemsControl ItemsSource="{Binding MemoRows}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate DataType="vm:MemoRow">
-                    <Button Classes="row" Classes.compact="{Binding IsCompact}"
+                    <Button Classes="line memo" Classes.compact="{Binding IsCompact}"
                             Classes.unreadable="{Binding IsUnreadable}"
                             Command="{Binding OpenCommand}">
-                      <!-- 제목과 흐린 미리보기를 한 줄에. 각각 따로 그린다 — 한 글 상자 안의 조각(Run)에 묶으면
-                           줄을 바꿔 끼울 때 제목이 비어 보이는 일이 있었다. 제목이 길면 미리보기 자리를 먼저 내준다. -->
-                      <Grid ColumnDefinitions="*,Auto">
-                        <DockPanel>
-                          <TextBlock DockPanel.Dock="Left" Classes="title" MaxLines="1" TextWrapping="NoWrap"
-                                     TextTrimming="CharacterEllipsis" Text="{Binding Title}" />
-                          <TextBlock Text="{Binding Preview}" FontSize="12"
-                                     MaxLines="1" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
-                                     Margin="10,0,0,0" VerticalAlignment="Center"
-                                     Foreground="{DynamicResource TextMutedBrush}" />
-                        </DockPanel>
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="5"
-                                    Margin="8,0,0,0" VerticalAlignment="Center">
-                          <TextBlock Text="↻" FontSize="12" IsVisible="{Binding IsDaily}"
-                                     Foreground="{DynamicResource TextSecondaryBrush}"
-                                     ToolTip.Tip="매일 초기화" />
-                          <Path Data="{StaticResource PinIcon}" Width="11" Height="11" Stretch="Uniform"
-                                Stroke="{DynamicResource AccentBrush}" Fill="{DynamicResource AccentBrush}"
-                                StrokeThickness="1.2" StrokeLineCap="Round" StrokeJoin="Round"
-                                VerticalAlignment="Center" IsVisible="{Binding IsPinned}"
-                                ToolTip.Tip="고정" />
+                      <Border Classes="linetop">
+                        <StackPanel Spacing="1">
+                          <Grid ColumnDefinitions="*,Auto">
+                            <DockPanel HorizontalAlignment="Left">
+                              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" Margin="7,0,0,0">
+                                <Path Classes="memopin" Data="{StaticResource PinIcon}" Width="11" Height="11" Stretch="Uniform"
+                                      IsVisible="{Binding IsPinned}" ToolTip.Tip="고정한 메모" />
+                                <Path Classes="memopin" Data="{StaticResource DailyIcon}" Width="12" Height="12" Stretch="Uniform"
+                                      IsVisible="{Binding IsDaily}" ToolTip.Tip="하루가 바뀌면 체크가 모두 풀려요" />
+                              </StackPanel>
+                              <TextBlock Classes="title" MaxLines="1" TextWrapping="NoWrap"
+                                         TextTrimming="CharacterEllipsis" Text="{Binding Title}" />
+                            </DockPanel>
+                            <TextBlock Grid.Column="1" Classes="right" Margin="10,0,0,0" Text="{Binding AgoText}" />
+                          </Grid>
+                          <TextBlock Classes="memopreview" Text="{Binding Preview}" IsVisible="{Binding HasPreview}" />
                         </StackPanel>
-                      </Grid>
+                      </Border>
                     </Button>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
@@ -410,6 +403,11 @@
             </Button>
             <TextBlock Text="{Binding DeletedText}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" />
           </DockPanel>
+        </Border>
+
+        <!-- 컴팩트에는 잠깐 뜨는 말("내일 목요일에 넣었어요")을 쓸 머리말이 없다. -->
+        <Border Name="CompactNote" Grid.Row="2" Classes="undobar" ZIndex="4" IsVisible="{Binding ShowCompactNote}" IsHitTestVisible="False">
+          <TextBlock Text="{Binding StatusText}" TextTrimming="CharacterEllipsis" />
         </Border>
 
         <!-- ════════ 탭 ════════
@@ -508,10 +506,13 @@
             <Button Classes="chip repeatchip"
                     Classes.active="{Binding HasPendingRepeat}"
                     IsVisible="{Binding IsRoutineTab}"
-                    Content="{Binding RepeatChipText}"
                     Command="{Binding PickRepeatCommand}"
-                    ToolTip.Tip="다음에 추가할 루틴의 반복을 고릅니다"
-                    HorizontalAlignment="Left" Padding="9,5" />
+                    ToolTip.Tip="새로 넣을 루틴의 반복을 골라요. &quot;매주 월요일 회의&quot;처럼 말로 적으면 적은 대로 들어가요">
+              <StackPanel Orientation="Horizontal" Spacing="7">
+                <TextBlock Text="{Binding RepeatChipText}" />
+                <Path Classes="chev" Data="{StaticResource DownIcon}" Width="9" Height="5" Stretch="Uniform" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
 
             <!-- 적는 중: 어디에 들어갈지 작은 날짜 장으로 미리 보여 준다. -->
             <Border Classes="preview" IsVisible="{Binding HasPreview}">
@@ -542,7 +543,7 @@
           </StackPanel>
         </Border>
 
-
+      </Grid>
       </Grid>
     </Border>
 
@@ -551,7 +552,7 @@
             Width="30" Height="3" CornerRadius="2"
             Background="{DynamicResource BorderSoftBrush}"
             HorizontalAlignment="Center" VerticalAlignment="Bottom"
-            Margin="0,0,0,9"
+            Margin="0,0,0,4"
             IsHitTestVisible="False" />
 
     <!-- ════════ 크기 조절 손잡이 ════════ -->
@@ -572,264 +573,59 @@
     <!-- ════════ 사용법 ════════ -->
     <Border IsVisible="{Binding IsHelpOpen}"
             CornerRadius="6"
+            ClipToBounds="True"
             Background="{DynamicResource DialogBrush}"
             BorderThickness="1"
             BorderBrush="{DynamicResource BorderBrush}">
-      <DockPanel LastChildFill="True" Margin="16,14,16,14">
-
-        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,14">
-          <StackPanel Spacing="2">
-            <TextBlock Text="사용법" FontFamily="{StaticResource TitleFont}" FontSize="19"
-                       Foreground="{DynamicResource TextPrimaryBrush}" />
-            <TextBlock Text="30초면 다 익힙니다" FontSize="11"
-                       Foreground="{DynamicResource TextMutedBrush}" />
-          </StackPanel>
-          <Button Grid.Column="1" Classes="icon" Command="{Binding ToggleHelpCommand}" VerticalAlignment="Top">
-            <Path Data="{StaticResource CloseIcon}" Width="11" Height="11" Stretch="Uniform" />
-          </Button>
-        </Grid>
-
-        <Button DockPanel.Dock="Bottom" Classes="chip" Content="설정 열기"
-                Command="{Binding ToggleSettingsCommand}"
-                HorizontalAlignment="Left" Padding="12,6" Margin="0,14,0,0" />
-
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-          <StackPanel Spacing="16">
-
-            <StackPanel Spacing="7">
-              <TextBlock Classes="helpsection" Text="1 · 적기" />
-              <TextBlock Classes="helpbody"
-                         Text="맨 아래 칸에 한 줄로 적고 Enter. 날짜와 시간을 말하듯 적으면 알아서 읽습니다." />
-              <Border Classes="helpblock">
-                <StackPanel Spacing="7">
-                  <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Classes="helpin" Text="매일 물 2L 마시기" />
-                    <TextBlock Grid.Column="1" Classes="helpout" Text="매일 반복" />
-                  </Grid>
-                  <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Classes="helpin" Text="월수금 저녁 운동" />
-                    <TextBlock Grid.Column="1" Classes="helpout" Text="월·수·금 반복" />
-                  </Grid>
-                  <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Classes="helpin" Text="평일 아침 회의" />
-                    <TextBlock Grid.Column="1" Classes="helpout" Text="월~금 반복" />
-                  </Grid>
-                  <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Classes="helpin" Text="매월 25일 정산" />
-                    <TextBlock Grid.Column="1" Classes="helpout" Text="매월 25일" />
-                  </Grid>
-                  <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Classes="helpin" Text="격주 월요일 회의" />
-                    <TextBlock Grid.Column="1" Classes="helpout" Text="2주마다 월요일" />
-                  </Grid>
-                  <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Classes="helpin" Text="내일 오후 3시 거래처 미팅" />
-                    <TextBlock Grid.Column="1" Classes="helpout" Text="내일 15:00" />
-                  </Grid>
-                  <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Classes="helpin" Text="9/15 정산 마감" />
-                    <TextBlock Grid.Column="1" Classes="helpout" Text="9월 15일" />
-                  </Grid>
-                  <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Classes="helpin" Text="보고서 제출 !1" />
-                    <TextBlock Grid.Column="1" Classes="helpout" Text="중요 표시" />
-                  </Grid>
-                </StackPanel>
-              </Border>
-              <TextBlock Classes="helpbody"
-                         Text="!1 높음 · !2 보통 · !3 낮음 으로 중요도를 적습니다. 중요할수록 동그라미가 굵습니다." />
-              <TextBlock Classes="helpbody"
-                         Text="가끔 하는 일도 적을 수 있습니다: 매달 말일 결산 · 매월 둘째 화요일 회의 · 3일마다 화분 물 · 분기마다 10일 부가세 · 매년 5월 31일 종합소득세. 이런 일은 그날 못 해도 사라지지 않고, 체크할 때까지 오늘에 '밀림 n일'로 남습니다." />
-              <TextBlock Classes="helpbody"
-                         Text="적지 않고 고르려면 '루틴' 탭 입력칸 위의 '반복: 매일' 을 누르세요. 반복을 고른 뒤 제목만 적고 Enter 하면 그 반복으로 들어갑니다." />
-              <TextBlock Classes="helpbody"
-                         Text="날짜를 안 적으면 날짜 없이 그대로 둡니다. 오늘 목록에 놓여 눈에 보이고, 정한 적 없는 마감을 놓쳤다며 밀린 일수가 붙지도 않습니다. 끝낼 때까지 조용히 남아 있습니다." />
-              <TextBlock Classes="helpbody"
-                         Text="'예정' 탭에서 날짜 없이 적을 때만 내일로 잡습니다. 그러지 않으면 방금 적은 것이 오늘로 가 버려 눈앞에서 사라집니다." />
-              <TextBlock Classes="helpbody"
-                         Text="시각을 적으면 그때 알려줍니다. 적는 동안 미리보기에 '알림'이 붙어 눈으로 확인됩니다. 원치 않으면 시각을 빼거나, 이미 적었다면 그 줄을 오른쪽 클릭해 알림을 끄면 됩니다." />
-              <TextBlock Classes="helpbody"
-                         Text="오전·오후를 안 적으면 아직 오지 않은 쪽으로 읽습니다. 밤 9시에 &quot;9시 22분&quot;이라고 적으면 오후 9시 22분입니다. 아침을 뜻했다면 &quot;오전 9시&quot;라고 적으시면 됩니다." />
-            </StackPanel>
-
-            <StackPanel Spacing="7">
-              <TextBlock Classes="helpsection" Text="2 · 다루기" />
-              <Border Classes="helpblock">
-                <StackPanel Spacing="7">
-                  <Grid ColumnDefinitions="Auto,*">
-                    <TextBlock Classes="helpin" Text="줄을 클릭" MinWidth="112" />
-                    <TextBlock Grid.Column="1" Classes="helpout" Text="완료 · 완료 취소" />
-                  </Grid>
-                  <Grid ColumnDefinitions="Auto,*">
-                    <TextBlock Classes="helpin" Text="줄에서 오른쪽 클릭" MinWidth="112" />
-                    <TextBlock Grid.Column="1" Classes="helpout" Text="이름 바꾸기 · 삭제" />
-                  </Grid>
-                  <Grid ColumnDefinitions="Auto,*">
-                    <TextBlock Classes="helpin" Text="할 일에서 오른쪽 클릭" MinWidth="112" />
-                    <TextBlock Grid.Column="1" Classes="helpout" Text="루틴으로 옮기기" />
-                  </Grid>
-                  <Grid ColumnDefinitions="Auto,*">
-                    <TextBlock Classes="helpin" Text="루틴에서 오른쪽 클릭" MinWidth="112" />
-                    <TextBlock Grid.Column="1" Classes="helpout" Text="반복 바꾸기 · 옮기기" />
-                  </Grid>
-                  <Grid ColumnDefinitions="Auto,*">
-                    <TextBlock Classes="helpin" Text="날짜를 잡고 끌기" MinWidth="112" />
-                    <TextBlock Grid.Column="1" Classes="helpout" Text="창 옮기기" />
-                  </Grid>
-                  <Grid ColumnDefinitions="Auto,*">
-                    <TextBlock Classes="helpin" Text="오른쪽 아래 모서리" MinWidth="112" />
-                    <TextBlock Grid.Column="1" Classes="helpout" Text="크기 조절" />
-                  </Grid>
-                  <Grid ColumnDefinitions="Auto,*">
-                    <TextBlock Classes="helpin" Text="{Binding HotKeyText}" MinWidth="112" />
-                    <TextBlock Grid.Column="1" Classes="helpout" Text="어디서나 불러오기" />
-                  </Grid>
-                </StackPanel>
-              </Border>
-              <TextBlock Classes="helpbody"
-                         Text="이름을 고칠 때는 입력칸이 줄 전체로 늘어나고 내용에 맞춰 줄을 바꿉니다. 길게 적어 둔 것도 다 보면서 고칠 수 있고, 가운데를 손보려면 그 자리를 바로 누르면 됩니다. Enter 로 확정, Esc 로 되돌립니다." />
-              <TextBlock Classes="helpbody"
-                         Text="맨 위 − 는 트레이로 숨기기, X 는 완전 종료입니다." />
-              <TextBlock Classes="helpbody"
-                         Text="불러오는 조합은 설정 · 앱에서 바꿀 수 있습니다. 다른 프로그램이 이미 쓰고 있는 조합이면 그 자리에서 알려 줍니다." />
-            </StackPanel>
-
-            <StackPanel Spacing="7">
-              <TextBlock Classes="helpsection" Text="3 · 하루가 바뀌면" />
-              <TextBlock Classes="helpbody"
-                         Text="새벽 4시에 날짜가 넘어가면서 반복 루틴 체크가 자동으로 풀립니다. 자정이 아니라 4시인 건, 늦게까지 일한 날 기록이 억울하게 끊기지 않게 하려는 것입니다." />
-              <TextBlock Classes="helpbody"
-                         Text="못 끝낸 할 일은 오늘로 넘어오면서 밀린 일수가 붙습니다. 컴퓨터를 며칠 꺼놨어도 켜는 순간 그동안의 기록을 한 번에 정리합니다." />
-              <TextBlock Classes="helpbody"
-                         Text="루틴을 연달아 해내면 옆에 불꽃과 함께 며칠째인지 나옵니다. 예정된 날을 빠뜨리면 처음부터 다시 셉니다." />
-              <TextBlock Classes="helpbody"
-                         Text="매월 · 격주처럼 가끔 하는 루틴은 지나가지 않습니다. 못 하면 체크할 때까지 오늘에 남고, 불꽃 대신 루틴 탭에 다음 차례가 보입니다. 반복 창의 '못 하면 할 때까지 남기기' 로 항목마다 바꿀 수 있습니다." />
-            </StackPanel>
-
-            <StackPanel Spacing="7">
-              <TextBlock Classes="helpsection" Text="4 · 컴팩트 모드" />
-              <TextBlock Classes="helpbody"
-                         Text="Ctrl+Shift+C 를 누르면 날짜 한 줄과 목록만 남습니다. 창을 400px보다 낮게 줄여도 저절로 켜집니다." />
-              <TextBlock Classes="helpbody"
-                         Text="접힌 것들은 사라진 게 아닙니다. 위쪽 버튼은 마우스를 창 위에 올리면 나타납니다. 머리말에 비워 둔 자리에 뜨므로 목록을 가리지 않습니다." />
-              <TextBlock Classes="helpbody"
-                         Text="탭과 입력칸은 창 맨 아래에 마우스를 가져가야 올라옵니다. 목록 위에서 떠 버리면 누르려던 항목을 덮어 체크를 막기 때문입니다. 아래쪽 가운데 짧은 선이 그 자리를 알려 줍니다." />
-              <TextBlock Classes="helpbody"
-                         Text="올라와 있는 동안에도 목록은 움직이지 않습니다. 마우스를 위로 올리면 곧 내려가고, 적는 중에는 마우스를 치워도 입력칸이 남아 있습니다." />
-              <TextBlock Classes="helpbody"
-                         Text="탭은 Ctrl+1 오늘, Ctrl+2 루틴, Ctrl+3 예정, Ctrl+4 메모로도 넘길 수 있습니다. 삭제는 컴팩트에서도 항목을 오른쪽 클릭하면 나옵니다." />
-            </StackPanel>
-
-            <StackPanel Spacing="7">
-              <TextBlock Classes="helpsection" Text="5 · 알림" />
-              <TextBlock Classes="helpbody"
-                         Text="시각이 되면 그 줄이 물들고 오른쪽에 '지금'이 뜹니다. 머리말에도 한 줄 남습니다. 소리도, 팝업도, 포커스를 뺏는 일도 없습니다." />
-              <TextBlock Classes="helpbody"
-                         Text="처리할 때까지 물든 채로 남아 있습니다. 그래서 자리를 비웠거나 게임 중이었어도 놓치지 않습니다 — 돌아오면 그대로 있습니다. 줄을 클릭해 완료하면 물이 빠집니다." />
-              <TextBlock Classes="helpbody"
-                         Text="줄을 오른쪽 클릭하면 '10분 뒤에 다시'와 '알림 끄기'가 나옵니다. 끄더라도 시각은 남아 언제였는지는 계속 보입니다." />
-              <TextBlock Classes="helpbody"
-                         Text="루틴에도 시각을 걸 수 있습니다. '매일 오전 9시 약 먹기' 처럼 적으면 됩니다. 요일을 정한 루틴은 그 요일에만 울립니다." />
-              <TextBlock Classes="helpbody"
-                         Text="창을 트레이에 숨겨 둔 동안에만 Windows 알림으로 알립니다. 화면에 창이 보이면 목록이 이미 말하고 있으니 두 번 알리지 않습니다. 게임·발표 중이거나 집중 지원이 켜져 있으면 방해하지 않습니다." />
-              <TextBlock Classes="helpbody"
-                         Text="한참 지난 알림은 울리지 않습니다(기본 1시간). 며칠 꺼 뒀다 켜도 밀린 알림이 쏟아지지 않습니다." />
-            </StackPanel>
-
-            <StackPanel Spacing="7">
-              <TextBlock Classes="helpsection" Text="6 · 여러 PC에서 쓰기" />
-              <TextBlock Classes="helpbody"
-                         Text="설정 › 데이터 저장 위치 › 폴더 바꾸기 에서 구글 드라이브나 OneDrive 폴더를 고르면, 그 폴더를 함께 보는 다른 PC와 같은 내용을 쓰게 됩니다. 고르고 나면 앱이 한 번 다시 켜집니다." />
-              <TextBlock Classes="helpbody"
-                         Text="두 번째 PC에서는 같은 폴더를 고르기만 하면 됩니다. 그 폴더에 이미 내용이 있으면 그것을 그대로 이어받습니다. 이쪽 내용으로 덮어쓰지 않습니다." />
-              <TextBlock Classes="helpbody"
-                         Text="창 위치와 크기, 컴팩트 모드, 부팅 시 자동 시작은 따라가지 않습니다. 모니터가 다르면 창이 화면 밖으로 나가기 때문입니다. 알림이 울렸다는 표시도 PC마다 따로 세므로 각 PC에서 다 울립니다." />
-              <TextBlock Classes="helpbody"
-                         Text="다른 PC의 변경은 1분 안에, 창을 다시 볼 때는 바로 반영됩니다. 반영하기 직전의 내용은 자동으로 백업되니 '백업에서 되돌리기'로 살릴 수 있습니다." />
-              <TextBlock Classes="helpbody"
-                         Text="클라우드가 아직 안 켜져 저장 폴더가 안 보이면, 아무것도 저장하지 않고 기다립니다. 그 사이에 적은 내용은 폴더가 붙기 전까지 저장되지 않으니 주의하세요." />
-            </StackPanel>
-
-            <StackPanel Spacing="7">
-              <TextBlock Classes="helpsection" Text="7 · 메모" />
-              <TextBlock Classes="helpbody"
-                         Text="메모 탭 맨 아래 칸에 적고 Enter 를 누르면 새 메모가 열립니다(메모 창 왼쪽 위 + 로도 만듭니다). 첫 줄이 제목입니다. 업무 절차처럼 긴 글을 적어 두는 곳입니다." />
-              <TextBlock Classes="helpbody"
-                         Text="메모 창은 읽기 모드로 열립니다. 고치기 단추나 Ctrl+E 로 쓰기, Esc 로 읽기로 돌아옵니다. 저장은 알아서 합니다. [ ] 와 [x] 는 읽기 모드에서 눌러 체크합니다." />
-              <TextBlock Classes="helpbody"
-                         Text="본문 위 단추(큰 소제목 · 소제목 · 번호 · 점 · 체크)로 커서 줄에 기호를 붙이고 뗍니다. 읽기 모드에서 누르면 끝에 새 줄이 생깁니다. 체크 · 번호 · 점 줄에서 Enter 를 치면 다음 줄에 같은 기호가 붙고, 빈 항목에서 Enter 를 치면 목록이 끝납니다. Shift+Enter 는 그냥 줄바꿈." />
-              <TextBlock Classes="helpbody"
-                         Text="#태그 로 묶고, 검색칸이나 태그 칩으로 찾고, 📌 로 맨 위에 고정합니다. 제목 아래 '+ 태그 추가' 에 적고 Enter 하면 본문을 고치지 않고 태그가 붙고, 칩의 ✕ 로 뗍니다. 지우면 휴지통에 30일 있다가 사라집니다." />
-              <TextBlock Classes="helpbody"
-                         Text="할 일·루틴을 오른쪽 클릭 → 메모 연결 로 메모를 붙이면 줄 오른쪽에 📝 가 생기고, 누르면 그 메모가 바로 열립니다. 메모 창의 ↻ 를 켜 두면 하루가 바뀔 때 체크가 풀리고, '모두 풀기'는 지금 바로 풉니다." />
-              <TextBlock Classes="helpbody"
-                         Text="휴대폰 Flow 화면 위 '메모' 탭에서 PC 메모를 찾아 읽고, 체크하고, + 로 새로 쓰고, '고치기'로 고칠 수 있습니다. … 에서 고정 · 매일 초기화 · 모두 풀기 · 삭제, 오늘 화면에서 길게 누르면 메모 연결. PC 가 1분 안에 받아 넣습니다 — PC에서 그 메모를 쓰는 중이면(쓰기 모드) 쓰기를 마치면(Esc) 들어가고, 같은 메모를 PC에서도 고쳤으면 휴대폰 글은 '(휴대폰 충돌 사본)' 새 메모로 남습니다." />
-              <TextBlock Classes="helpbody"
-                         Text="메모는 데이터 폴더의 memos 에 .md 파일로 저장되어 메모장으로도 열립니다. 자세한 것은 사용법.txt 를 보세요." />
-            </StackPanel>
-
-          </StackPanel>
-        </ScrollViewer>
-
-      </DockPanel>
+      <v:HelpView />
     </Border>
 
     <!-- ════════ 백업에서 되돌리기 ════════ -->
     <Border IsVisible="{Binding IsRestoreOpen}"
             CornerRadius="6"
+            ClipToBounds="True"
             Background="{DynamicResource DialogBrush}"
             BorderThickness="1"
             BorderBrush="{DynamicResource BorderBrush}">
-      <DockPanel LastChildFill="True" Margin="16,14,16,14">
+      <DockPanel LastChildFill="True">
 
-        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,14">
-          <StackPanel Spacing="2">
-            <TextBlock Text="백업에서 되돌리기" FontFamily="{StaticResource TitleFont}" FontSize="19"
-                       Foreground="{DynamicResource TextPrimaryBrush}" />
-            <TextBlock Text="고른 시점의 내용으로 바꿉니다" FontSize="11"
-                       Foreground="{DynamicResource TextMutedBrush}" />
+        <Border DockPanel.Dock="Top" Classes="strap sheettop" />
+        <Grid DockPanel.Dock="Top" Classes="sheettitle" ColumnDefinitions="*,Auto">
+          <StackPanel>
+            <TextBlock Classes="pagename" Text="되돌리기" />
+            <TextBlock Classes="sheetsub" Text="고른 때의 내용으로 바꿔요. 바꾸기 직전도 저절로 백업되니 잘못 골라도 다시 돌아올 수 있어요." />
           </StackPanel>
-          <Button Grid.Column="1" Classes="icon" Command="{Binding ToggleRestoreCommand}" VerticalAlignment="Top">
-            <Path Data="{StaticResource CloseIcon}" Width="11" Height="11" Stretch="Uniform" />
-          </Button>
+          <Button Grid.Column="1" Classes="chip plain" Content="닫기" Command="{Binding ToggleRestoreCommand}" VerticalAlignment="Top" />
         </Grid>
 
-        <TextBlock DockPanel.Dock="Bottom" Classes="settinghint" Margin="0,12,0,0"
-                   Text="되돌리기 직전 상태도 자동으로 백업되니, 잘못 골라도 다시 돌아올 수 있습니다." />
-
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-          <StackPanel>
+        <ScrollViewer Classes="sheet" HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Classes="sheetbody">
             <ItemsControl ItemsSource="{Binding Backups}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate DataType="vm:BackupRow">
-                  <Border Classes="group" Padding="12,10" Margin="0,0,0,8">
-                    <StackPanel Spacing="9">
+                  <Border Classes="setrow">
+                    <StackPanel Spacing="8">
 
                       <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Spacing="3">
+                        <StackPanel Spacing="1">
                           <StackPanel Orientation="Horizontal" Spacing="7">
                             <TextBlock Text="{Binding WhenText}" Classes="settinglabel" />
-                            <Border Classes="badge" IsVisible="{Binding HasTag}">
-                              <TextBlock Text="{Binding TagText}" FontSize="10"
-                                         Foreground="{DynamicResource TextSecondaryBrush}" />
-                            </Border>
+                            <TextBlock Text="{Binding TagText}" Classes="settingvalue" IsVisible="{Binding HasTag}" />
                           </StackPanel>
                           <TextBlock Text="{Binding DetailText}" Classes="settinghint" />
                         </StackPanel>
-                        <Button Grid.Column="1" Classes="chip" Content="되돌리기"
+                        <Button Grid.Column="1" Classes="chip plain" Content="되돌리기"
                                 Command="{Binding AskCommand}"
                                 IsVisible="{Binding !IsConfirming}"
-                                Padding="11,6" VerticalAlignment="Center" />
+                                VerticalAlignment="Center" />
                       </Grid>
 
                       <StackPanel Spacing="8" IsVisible="{Binding IsConfirming}">
                         <TextBlock Classes="settinghint"
-                                   Text="지금 적혀 있는 내용을 이 시점의 것으로 덮어씁니다." />
+                                   Text="지금 적혀 있는 내용을 이때의 것으로 덮어써요. 계속할까요?" />
                         <StackPanel Orientation="Horizontal" Spacing="7">
-                          <Button Classes="chip danger" Content="되돌리기"
-                                  Command="{Binding ConfirmCommand}" Padding="11,6" />
-                          <Button Classes="chip" Content="취소"
-                                  Command="{Binding CancelCommand}" Padding="11,6" />
+                          <Button Classes="chip plain danger" Content="되돌리기" Command="{Binding ConfirmCommand}" />
+                          <Button Classes="chip plain" Content="취소" Command="{Binding CancelCommand}" />
                         </StackPanel>
                       </StackPanel>
 
@@ -840,7 +636,7 @@
             </ItemsControl>
 
             <TextBlock Classes="empty" IsVisible="{Binding !HasBackups}"
-                       Text="아직 백업이 없습니다" />
+                       Text="아직 백업이 없어요" />
           </StackPanel>
         </ScrollViewer>
 
@@ -850,40 +646,38 @@
     <!-- ════════ 반복 ════════ -->
     <Border IsVisible="{Binding IsRepeatOpen}"
             CornerRadius="6"
+            ClipToBounds="True"
             Background="{DynamicResource DialogBrush}"
             BorderThickness="1"
             BorderBrush="{DynamicResource BorderBrush}">
-      <DockPanel LastChildFill="True" Margin="16,14,16,14"
+      <DockPanel LastChildFill="True"
                  DataContext="{Binding RepeatEditor}" x:DataType="vm:RepeatEditorViewModel">
 
-        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
-          <StackPanel Spacing="2">
-            <TextBlock Text="반복" FontFamily="{StaticResource TitleFont}" FontSize="19"
-                       Foreground="{DynamicResource TextPrimaryBrush}" />
-            <TextBlock Text="{Binding Title}" FontSize="11" MaxLines="1" TextTrimming="CharacterEllipsis"
-                       Foreground="{DynamicResource TextMutedBrush}" />
+        <Border DockPanel.Dock="Top" Classes="strap sheettop" />
+        <Grid DockPanel.Dock="Top" Classes="sheettitle" ColumnDefinitions="*,Auto">
+          <StackPanel>
+            <TextBlock Classes="pagename" Text="반복" />
+            <TextBlock Classes="sheetsub" Text="{Binding Title}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
           </StackPanel>
-          <Button Grid.Column="1" Classes="icon" Command="{Binding CancelCommand}" VerticalAlignment="Top">
-            <Path Data="{StaticResource CloseIcon}" Width="11" Height="11" Stretch="Uniform" />
-          </Button>
+          <Button Grid.Column="1" Classes="chip plain" Content="닫기" Command="{Binding CancelCommand}" VerticalAlignment="Top" />
         </Grid>
 
         <!-- 아래: 고른 반복 한 줄 + 취소 · 저장 -->
-        <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto,Auto" Margin="0,12,0,0">
-          <TextBlock Text="{Binding Summary}" FontSize="12" VerticalAlignment="Center"
-                     MaxLines="1" TextTrimming="CharacterEllipsis"
-                     Foreground="{DynamicResource AccentBrush}" />
-          <Button Grid.Column="1" Classes="chip" Content="취소" Command="{Binding CancelCommand}"
-                  Padding="14,7" Margin="8,0,0,0" />
-          <Button Grid.Column="2" Classes="chip accent" Content="저장" Command="{Binding SaveCommand}"
-                  IsEnabled="{Binding CanSave}" Padding="16,7" Margin="7,0,0,0" />
+        <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto,Auto" Margin="20,10,20,16">
+          <TextBlock Text="{Binding Summary}" FontSize="15" FontWeight="Bold" VerticalAlignment="Center"
+                     MaxLines="2" TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
+                     Foreground="{DynamicResource TextPrimaryBrush}" />
+          <Button Grid.Column="1" Classes="chip plain" Content="취소" Command="{Binding CancelCommand}"
+                  Margin="8,0,0,0" />
+          <Button Grid.Column="2" Classes="chip plain accent" Content="저장" Command="{Binding SaveCommand}"
+                  IsEnabled="{Binding CanSave}" Margin="7,0,0,0" />
         </Grid>
 
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-          <StackPanel Spacing="10">
+        <ScrollViewer Classes="sheet" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+          <StackPanel Classes="sheetbody" Spacing="14">
 
             <!-- 종류 -->
-            <Border Background="{DynamicResource PanelBrush}" CornerRadius="8" Padding="3">
+            <Border Classes="segments">
               <UniformGrid Columns="5">
                 <Button Classes="chip" Classes.active="{Binding IsDailyTab}" Content="매일"
                         Command="{Binding SelectTabCommand}" CommandParameter="0" />
@@ -893,22 +687,22 @@
                         Command="{Binding SelectTabCommand}" CommandParameter="2" />
                 <Button Classes="chip" Classes.active="{Binding IsYearlyTab}" Content="매년"
                         Command="{Binding SelectTabCommand}" CommandParameter="3" />
-                <Button Classes="chip" Classes.active="{Binding IsEveryDaysTab}" Content="n일마다"
+                <Button Classes="chip" Classes.active="{Binding IsEveryDaysTab}" Content="며칠마다"
                         Command="{Binding SelectTabCommand}" CommandParameter="4" />
               </UniformGrid>
             </Border>
 
-            <Border Classes="group">
+            <Border Classes="part">
               <StackPanel Spacing="10">
 
                 <!-- 매일 -->
                 <TextBlock Classes="settinghint" IsVisible="{Binding IsDailyTab}"
-                           Text="날마다 옵니다. 못 한 날은 지나가고 연속 기록만 끊깁니다." />
+                           Text="날마다 와요. 못 한 날은 그냥 지나가고 연속 기록만 끊겨요." />
 
                 <!-- 간격: ( 2 )주마다 · ( 3 )개월마다 · ( 3 )일마다 -->
                 <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding HasEvery}">
                   <Button Classes="step" Content="−" Command="{Binding EveryDownCommand}" />
-                  <TextBlock Text="{Binding Every}" FontSize="14" MinWidth="24" TextAlignment="Center"
+                  <TextBlock Text="{Binding Every}" FontSize="15" MinWidth="24" TextAlignment="Center"
                              VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
                   <Button Classes="step" Content="+" Command="{Binding EveryUpCommand}" />
                   <TextBlock Text="{Binding EveryUnit}" Classes="settinglabel" VerticalAlignment="Center" Margin="3,0,0,0" />
@@ -928,13 +722,13 @@
                     </ItemsControl.ItemTemplate>
                   </ItemsControl>
                   <StackPanel Orientation="Horizontal" Spacing="6" Margin="2,0,0,0">
-                    <Button Classes="chip quiet" Content="평일" Command="{Binding WeekdaysCommand}" Padding="11,5" />
-                    <Button Classes="chip quiet" Content="주말" Command="{Binding WeekendCommand}" Padding="11,5" />
+                    <Button Classes="chip plain" Content="평일" Command="{Binding WeekdaysCommand}" />
+                    <Button Classes="chip plain" Content="주말" Command="{Binding WeekendCommand}" />
                   </StackPanel>
                 </StackPanel>
 
                 <!-- 매월: 날짜로 / 요일로 -->
-                <Border Background="{DynamicResource PanelBrush}" CornerRadius="8" Padding="3"
+                <Border Classes="segments"
                         IsVisible="{Binding IsMonthlyTab}">
                   <UniformGrid Columns="2">
                     <Button Classes="chip" Classes.active="{Binding ByDate}" Content="날짜"
@@ -951,7 +745,7 @@
                   <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="vm:RepeatChoice">
                       <Button Classes="chip pick" Classes.active="{Binding IsOn}" Content="{Binding Label}"
-                              Command="{Binding PickCommand}" Margin="2" Padding="0,5" FontSize="11" />
+                              Command="{Binding PickCommand}" Margin="2" Padding="0,5" />
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
@@ -964,7 +758,7 @@
                     <ItemsControl.ItemTemplate>
                       <DataTemplate DataType="vm:RepeatChoice">
                         <Button Classes="chip pick" Classes.active="{Binding IsOn}" Content="{Binding Label}"
-                                Command="{Binding PickCommand}" Margin="2" Padding="0,6" FontSize="11" />
+                                Command="{Binding PickCommand}" Margin="2" Padding="0,6" />
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>
                   </ItemsControl>
@@ -984,11 +778,11 @@
                 <!-- 매년: 월 · 일 -->
                 <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsYearlyTab}">
                   <Button Classes="step" Content="−" Command="{Binding MonthDownCommand}" />
-                  <TextBlock Text="{Binding MonthText}" FontSize="14" MinWidth="38" TextAlignment="Center"
+                  <TextBlock Text="{Binding MonthText}" FontSize="15" MinWidth="38" TextAlignment="Center"
                              VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
                   <Button Classes="step" Content="+" Command="{Binding MonthUpCommand}" />
                   <Button Classes="step" Content="−" Command="{Binding DayDownCommand}" Margin="12,0,0,0" />
-                  <TextBlock Text="{Binding DayText}" FontSize="14" MinWidth="38" TextAlignment="Center"
+                  <TextBlock Text="{Binding DayText}" FontSize="15" MinWidth="38" TextAlignment="Center"
                              VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
                   <Button Classes="step" Content="+" Command="{Binding DayUpCommand}" />
                 </StackPanel>
@@ -997,13 +791,13 @@
             </Border>
 
             <!-- 못 했을 때 · 첫 차례 -->
-            <Border Classes="group" IsVisible="{Binding ShowSticky}">
+            <Border Classes="part" IsVisible="{Binding ShowSticky}">
               <StackPanel Spacing="10">
                 <Grid ColumnDefinitions="*,Auto">
                   <StackPanel Spacing="3">
                     <TextBlock Classes="settinglabel" Text="못 하면 할 때까지 남기기" />
                     <TextBlock Classes="settinghint"
-                               Text="켜면 체크할 때까지 오늘에 '밀림 n일'로 남습니다. 끄면 그날이 지나면 사라집니다." />
+                               Text="켜면 끝낼 때까지 오늘에 &quot;사흘 밀림&quot;처럼 남아요. 끄면 그날이 지나면 사라져요." />
                   </StackPanel>
                   <ToggleButton Grid.Column="1" Classes="switch" IsChecked="{Binding Sticky}"
                                 VerticalAlignment="Center" Margin="10,0,0,0" />
@@ -1012,13 +806,13 @@
                 <Border Classes="groupline" IsVisible="{Binding ShowFirst}" />
 
                 <Grid ColumnDefinitions="*,Auto" IsVisible="{Binding ShowFirst}">
-                  <TextBlock Classes="settinglabel" Text="첫 차례:" VerticalAlignment="Center" />
+                  <TextBlock Classes="settinglabel" Text="첫 차례" VerticalAlignment="Center" />
                   <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                    <Button Classes="step" Content="◀" FontSize="10" Command="{Binding ShiftBackCommand}"
+                    <Button Classes="step" Content="‹" Command="{Binding ShiftBackCommand}"
                             IsEnabled="{Binding CanShiftBack}" ToolTip.Tip="한 차례 앞으로" />
-                    <TextBlock Text="{Binding FirstText}" FontSize="13" MinWidth="104" TextAlignment="Center"
+                    <TextBlock Text="{Binding FirstText}" FontSize="14" MinWidth="104" TextAlignment="Center"
                                VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
-                    <Button Classes="step" Content="▶" FontSize="10" Command="{Binding ShiftForwardCommand}"
+                    <Button Classes="step" Content="›" Command="{Binding ShiftForwardCommand}"
                             IsEnabled="{Binding CanShiftForward}" ToolTip.Tip="한 차례 뒤로" />
                   </StackPanel>
                 </Grid>
@@ -1031,332 +825,263 @@
       </DockPanel>
     </Border>
 
-    <!-- ════════ 설정 ════════ -->
+    <!-- ════════ 설정 ════════
+         접어 두는 묶음 없이 모두 한 줄씩. 무엇이 있는지 굴리기만 하면 다 보인다. -->
     <Border IsVisible="{Binding IsSettingsOpen}"
             CornerRadius="6"
+            ClipToBounds="True"
             Background="{DynamicResource DialogBrush}"
             BorderThickness="1"
             BorderBrush="{DynamicResource BorderBrush}">
-      <DockPanel LastChildFill="True" Margin="16,14,16,14">
+      <DockPanel LastChildFill="True">
 
-        <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,16">
-          <TextBlock Text="설정" FontFamily="{StaticResource TitleFont}" FontSize="19"
-                     Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
-          <Button Grid.Column="1" Classes="icon" Command="{Binding ToggleSettingsCommand}">
-            <Path Data="{StaticResource CloseIcon}" Width="11" Height="11" Stretch="Uniform" />
-          </Button>
-        </Grid>
-
-        <StackPanel DockPanel.Dock="Bottom" Spacing="5" Margin="0,16,0,0">
-        <Grid ColumnDefinitions="*,Auto">
-          <TextBlock Classes="settinghint" Text="데이터 저장 위치" VerticalAlignment="Center" />
-          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
-            <Button Name="ChangeFolderButton" Classes="chip" Content="폴더 바꾸기" Padding="11,6" />
-            <Button Classes="chip" Content="열기"
-                    Command="{Binding OpenDataFolderCommand}" Padding="11,6" />
+        <Border DockPanel.Dock="Top" Classes="strap sheettop" />
+        <Grid DockPanel.Dock="Top" Classes="sheettitle" ColumnDefinitions="*,Auto">
+          <StackPanel>
+            <TextBlock Classes="pagename" Text="설정" />
           </StackPanel>
+          <Button Grid.Column="1" Classes="chip plain" Content="닫기" Command="{Binding ToggleSettingsCommand}" VerticalAlignment="Top" />
         </Grid>
-        <TextBlock Classes="settinghint" Text="{Binding DataPath}"
-                   IsVisible="{Binding UsesCustomFolder}"
-                   FontSize="10" TextWrapping="Wrap"
-                   Foreground="{DynamicResource TextDisabledBrush}" />
-        </StackPanel>
 
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-          <StackPanel Spacing="16">
+        <ScrollViewer Name="SettingsScroll" Classes="sheet" HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Classes="sheetbody">
 
-            <!-- ─ 종이 색 ─ 늘 펴 둔다. 가장 자주 찾을 설정이라 묶음 안에 숨기지 않는다. -->
-            <StackPanel Spacing="7">
-              <TextBlock Classes="settinglabel" Text="종이 색" />
-              <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="8" Padding="3">
-                <UniformGrid Columns="3">
-                  <Button Classes="chip" Classes.active="{Binding IsPaperLight}" Content="흰 종이"
-                          Command="{Binding SetPaperModeCommand}" CommandParameter="1" />
-                  <Button Classes="chip" Classes.active="{Binding IsPaperDark}" Content="어두운 종이"
-                          Command="{Binding SetPaperModeCommand}" CommandParameter="2" />
-                  <Button Classes="chip" Classes.active="{Binding IsPaperNight}" Content="밤만 어둡게"
-                          Command="{Binding SetPaperModeCommand}" CommandParameter="0" />
+            <TextBlock Classes="setgroup first" Text="종이 색" />
+            <UniformGrid Columns="3" Margin="-4,2,-4,0">
+                <Button Classes="paper light" Classes.active="{Binding IsPaperLight}" Command="{Binding SetPaperModeCommand}" CommandParameter="1">
+                  <Panel>
+                    <StackPanel Margin="10,7" Spacing="1">
+                      <TextBlock Classes="papernumber" Text="{Binding DayText}" />
+                      <TextBlock Classes="papername" Text="흰 종이" />
+                    </StackPanel>
+                  </Panel>
+                </Button>
+                <Button Classes="paper dark" Classes.active="{Binding IsPaperDark}" Command="{Binding SetPaperModeCommand}" CommandParameter="2">
+                  <Panel>
+                    <StackPanel Margin="10,7" Spacing="1">
+                      <TextBlock Classes="papernumber" Text="{Binding DayText}" />
+                      <TextBlock Classes="papername" Text="어두운 종이" />
+                    </StackPanel>
+                  </Panel>
+                </Button>
+                <Button Classes="paper night" Classes.active="{Binding IsPaperNight}" Command="{Binding SetPaperModeCommand}" CommandParameter="0">
+                  <Panel><Path Classes="nightcorner" Data="M 0,0 L 10,0 L 10,10 Z" Stretch="Fill" />
+                    <StackPanel Margin="10,7" Spacing="1">
+                      <TextBlock Classes="papernumber" Text="{Binding DayText}" />
+                      <TextBlock Classes="papername" Text="밤만 어둡게" />
+                    </StackPanel>
+                  </Panel>
+                </Button>
+            </UniformGrid>
+            <TextBlock Classes="settinghint" Margin="0,8,0,0" IsVisible="{Binding IsPaperNight}"
+                       Text="저녁 7시부터 아침 7시까지 어두운 종이로 바뀌어요." />
+
+            <TextBlock Classes="setgroup" Text="하루" />
+            <Border Classes="setrow">
+              <StackPanel Spacing="8">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="1" VerticalAlignment="Center">
+                  <TextBlock Classes="settinglabel" Text="하루 시작 시각" />
+                  <TextBlock Classes="settinghint" Text="이때 날짜가 넘어가고 루틴 체크가 풀려요." />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" Margin="12,0,0,0">
+                  <Button Classes="step" Content="−" Command="{Binding StepDayStartHourCommand}" CommandParameter="-1" />
+                  <TextBlock Classes="settingvalue strong" Text="{Binding DayStartHourText}" MinWidth="62" TextAlignment="Center" />
+                  <Button Classes="step" Content="+" Command="{Binding StepDayStartHourCommand}" CommandParameter="1" />
+                </StackPanel>
+              </Grid>
+              </StackPanel>
+            </Border>
+            <Border Classes="setrow">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="1" VerticalAlignment="Center">
+                  <TextBlock Classes="settinglabel" Text="시각 알림" />
+                  <TextBlock Classes="settinghint" Text="{Binding NextReminderText}" IsVisible="{Binding NextReminderText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </StackPanel>
+                <ToggleButton Grid.Column="1" Classes="switch" IsChecked="{Binding RemindersEnabled}" VerticalAlignment="Center" Margin="12,0,0,0" />
+              </Grid>
+            </Border>
+            <Border Classes="setrow">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="1" VerticalAlignment="Center">
+                  <TextBlock Classes="settinglabel" Text="창이 안 보일 때 소리" />
+                  <TextBlock Classes="settinghint" Text="창이 보이는 동안에는 소리 없이 줄만 물들어요." />
+                </StackPanel>
+                <ToggleButton Grid.Column="1" Classes="switch" IsChecked="{Binding ReminderSound}" VerticalAlignment="Center" Margin="12,0,0,0" />
+              </Grid>
+            </Border>
+            <Border Classes="setrow">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="1" VerticalAlignment="Center">
+                  <TextBlock Classes="settinglabel" Text="못 끝낸 일 다음 날로 넘기기" />
+                  <TextBlock Classes="settinghint" Text="넘어온 일에는 &quot;사흘 밀림&quot;처럼 며칠 밀렸는지 붙어요." />
+                </StackPanel>
+                <ToggleButton Grid.Column="1" Classes="switch" IsChecked="{Binding CarryOverIncomplete}" VerticalAlignment="Center" Margin="12,0,0,0" />
+              </Grid>
+            </Border>
+
+            <TextBlock Classes="setgroup" Text="창" />
+            <Border Classes="setrow">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="1" VerticalAlignment="Center">
+                  <TextBlock Classes="settinglabel" Text="항상 위에 표시" />
+                </StackPanel>
+                <ToggleButton Grid.Column="1" Classes="switch" IsChecked="{Binding AlwaysOnTop}" VerticalAlignment="Center" Margin="12,0,0,0" />
+              </Grid>
+            </Border>
+            <Border Classes="setrow">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="1" VerticalAlignment="Center">
+                  <TextBlock Classes="settinglabel" Text="컴팩트 모드" />
+                  <TextBlock Classes="settinghint" Text="날짜와 목록만 남긴 작은 창이에요. Ctrl+Shift+C" />
+                </StackPanel>
+                <ToggleButton Grid.Column="1" Classes="switch" IsChecked="{Binding CompactMode}" VerticalAlignment="Center" Margin="12,0,0,0" />
+              </Grid>
+            </Border>
+            <Border Classes="setrow">
+              <StackPanel Spacing="8">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="1" VerticalAlignment="Center">
+                  <TextBlock Classes="settinglabel" Text="마우스를 뗐을 때 투명도" />
+                </StackPanel>
+                
+              </Grid>
+              <Border Classes="segments">
+                <UniformGrid Columns="4">
+                  <Button Classes="chip" Classes.active="{Binding IsOpacityFull}" Content="100%"
+                          Command="{Binding SetIdleOpacityCommand}" CommandParameter="1.0" />
+                  <Button Classes="chip" Classes.active="{Binding IsOpacityHigh}" Content="92%"
+                          Command="{Binding SetIdleOpacityCommand}" CommandParameter="0.92" />
+                  <Button Classes="chip" Classes.active="{Binding IsOpacityMid}" Content="80%"
+                          Command="{Binding SetIdleOpacityCommand}" CommandParameter="0.80" />
+                  <Button Classes="chip" Classes.active="{Binding IsOpacityLow}" Content="65%"
+                          Command="{Binding SetIdleOpacityCommand}" CommandParameter="0.65" />
                 </UniformGrid>
               </Border>
-              <TextBlock Classes="settinghint" IsVisible="{Binding IsPaperNight}"
-                         Text="저녁 7시부터 아침 7시까지 어두운 종이로 바뀌어요." />
-            </StackPanel>
-
-            <!-- ─ 하루 ─ -->
-            <StackPanel>
-              <Button Classes="link" Classes.open="{Binding IsDayGroupOpen}"
-                      Command="{Binding ToggleSettingsGroupCommand}" CommandParameter="0"
-                      Margin="-6,0,-6,4" HorizontalContentAlignment="Stretch">
-                <StackPanel Orientation="Horizontal" Spacing="7">
-                  <Path Classes="chev" Data="{StaticResource ChevronIcon}"
-                        Width="10" Height="10" Stretch="Uniform" VerticalAlignment="Center" />
-                  <TextBlock Text="하루" FontSize="11"
-                             Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Border>
+            <Border Classes="setrow">
+              <StackPanel Spacing="8">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="1" VerticalAlignment="Center">
+                  <TextBlock Classes="settinglabel" Text="창 크기" />
+                  <TextBlock Classes="settinghint" Text="오른쪽 아래 모서리를 끌면 바뀌어요. 아주 낮게 줄이면 컴팩트 모드가 저절로 켜져요." />
                 </StackPanel>
-              </Button>
-              <Border Classes="group" IsVisible="{Binding IsDayGroupOpen}">
-                <StackPanel Spacing="10">
+                <Button Grid.Column="1" Margin="12,0,0,0" Name="ResetSizeButton" Classes="chip plain" Content="처음 크기로" VerticalAlignment="Center" />
+              </Grid>
+              </StackPanel>
+            </Border>
 
-                  <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Classes="settinglabel" Text="하루 시작 시각" />
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                      <Button Classes="step" Content="−" Command="{Binding StepDayStartHourCommand}" CommandParameter="-1" />
-                      <TextBlock Text="{Binding DayStartHourText}"
-                                 FontSize="14"
-                                 MinWidth="46"
-                                 TextAlignment="Center"
-                                 VerticalAlignment="Center"
-                                 Foreground="{DynamicResource TextPrimaryBrush}" />
-                      <Button Classes="step" Content="+" Command="{Binding StepDayStartHourCommand}" CommandParameter="1" />
-                    </StackPanel>
-                  </Grid>
-                  <TextBlock Classes="settinghint"
-                             Text="이 시각에 루틴 체크가 풀리고 날짜가 넘어갑니다. 04시로 두면 새벽 작업이 전날로 집계됩니다." />
-
-                  <Border Classes="groupline" />
-
-                  <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Spacing="3">
-                      <TextBlock Classes="settinglabel" Text="시각 알림" />
-                      <TextBlock Classes="settinghint" Text="{Binding NextReminderText}" />
-                    </StackPanel>
-                    <ToggleButton Grid.Column="1" Classes="switch" IsChecked="{Binding RemindersEnabled}"
-                                  VerticalAlignment="Center" Margin="10,0,0,0" />
-                  </Grid>
-
-                  <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Spacing="3">
-                      <TextBlock Classes="settinglabel" Text="창이 안 보일 때 소리" />
-                      <TextBlock Classes="settinghint"
-                                 Text="창이 보이는 동안에는 소리 없이 목록에서만 알립니다." />
-                    </StackPanel>
-                    <ToggleButton Grid.Column="1" Classes="switch" IsChecked="{Binding ReminderSound}"
-                                  VerticalAlignment="Center" Margin="10,0,0,0" />
-                  </Grid>
-
-                  <Border Classes="groupline" />
-
-                  <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Classes="settinglabel" Text="미완료 할 일 자동 이월" />
-                    <ToggleButton Grid.Column="1" Classes="switch" IsChecked="{Binding CarryOverIncomplete}" />
-                  </Grid>
-                  <TextBlock Classes="settinghint" Text="끝내지 못한 할 일을 다음 날로 옮기고 밀린 일수를 표시합니다." />
-
+            <TextBlock Classes="setgroup" Text="앱" />
+            <Border Classes="setrow">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="1" VerticalAlignment="Center">
+                  <TextBlock Classes="settinglabel" Text="컴퓨터를 켜면 같이 켜기" />
                 </StackPanel>
-              </Border>
-            </StackPanel>
-
-            <!-- ─ 창 ─ -->
-            <StackPanel>
-              <Button Classes="link" Classes.open="{Binding IsWindowGroupOpen}"
-                      Command="{Binding ToggleSettingsGroupCommand}" CommandParameter="1"
-                      Margin="-6,0,-6,4" HorizontalContentAlignment="Stretch">
-                <StackPanel Orientation="Horizontal" Spacing="7">
-                  <Path Classes="chev" Data="{StaticResource ChevronIcon}"
-                        Width="10" Height="10" Stretch="Uniform" VerticalAlignment="Center" />
-                  <TextBlock Text="창" FontSize="11"
-                             Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
+                <ToggleButton Grid.Column="1" Classes="switch" IsChecked="{Binding RunAtStartup}" VerticalAlignment="Center" Margin="12,0,0,0" />
+              </Grid>
+            </Border>
+            <Border Classes="setrow">
+              <StackPanel Spacing="8">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="1" VerticalAlignment="Center">
+                  <TextBlock Classes="settinglabel" Text="어디서나 부르기" />
+                  <TextBlock Classes="settinghint" Text="{Binding HotKeyStatus}" IsVisible="{Binding HotKeyStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 </StackPanel>
-              </Button>
-              <Border Classes="group" IsVisible="{Binding IsWindowGroupOpen}">
-                <StackPanel Spacing="10">
-
-                  <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Classes="settinglabel" Text="항상 위에 표시" />
-                    <ToggleButton Grid.Column="1" Classes="switch" IsChecked="{Binding AlwaysOnTop}" />
-                  </Grid>
-
-                  <Border Classes="groupline" />
-
-                  <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Spacing="3">
-                      <TextBlock Classes="settinglabel" Text="컴팩트 모드" />
-                      <TextBlock Classes="settinghint"
-                                 Text="내용만 남깁니다. 위쪽 버튼은 마우스를 올리면, 탭과 입력칸은 창 맨 아래로 가면 올라옵니다.  Ctrl+Shift+C" />
-                    </StackPanel>
-                    <ToggleButton Grid.Column="1" Classes="switch" IsChecked="{Binding CompactMode}"
-                                  VerticalAlignment="Center" Margin="10,0,0,0" />
-                  </Grid>
-
-                  <Border Classes="groupline" />
-
-                  <TextBlock Classes="settinglabel" Text="마우스를 뗐을 때 투명도" />
-                  <Border Background="{DynamicResource PanelBrush}" CornerRadius="8" Padding="3">
-                    <UniformGrid Columns="4">
-                      <Button Classes="chip" Classes.active="{Binding IsOpacityFull}" Content="100%"
-                              Command="{Binding SetIdleOpacityCommand}" CommandParameter="1.0" />
-                      <Button Classes="chip" Classes.active="{Binding IsOpacityHigh}" Content="92%"
-                              Command="{Binding SetIdleOpacityCommand}" CommandParameter="0.92" />
-                      <Button Classes="chip" Classes.active="{Binding IsOpacityMid}" Content="80%"
-                              Command="{Binding SetIdleOpacityCommand}" CommandParameter="0.80" />
-                      <Button Classes="chip" Classes.active="{Binding IsOpacityLow}" Content="65%"
-                              Command="{Binding SetIdleOpacityCommand}" CommandParameter="0.65" />
-                    </UniformGrid>
-                  </Border>
-
-                  <Border Classes="groupline" />
-
-                  <TextBlock Classes="settinglabel" Text="크기" />
-                  <TextBlock Classes="settinghint"
-                             Text="오른쪽 아래 모서리를 끌면 조절됩니다. 두 번 클릭하면 처음 크기로 돌아갑니다. 400px보다 낮게 줄이면 컴팩트 모드가 저절로 켜집니다." />
-                  <Button Name="ResetSizeButton" Classes="chip" Content="처음 크기로 되돌리기"
-                          HorizontalAlignment="Left" Padding="11,6" />
-
+                <TextBlock Grid.Column="1" Classes="settingvalue" Text="{Binding HotKeyText}" Margin="12,0,0,0" />
+              </Grid>
+              <StackPanel Orientation="Horizontal" Spacing="7">
+                <Button Classes="chip plain" Content="{Binding HotKeyButtonText}" Command="{Binding CaptureHotKeyCommand}" />
+                <Button Classes="chip plain" Content="기본값" Command="{Binding ResetHotKeyCommand}" VerticalAlignment="Center" />
+                <Button Classes="chip plain" Content="끄기" Command="{Binding ClearHotKeyCommand}" VerticalAlignment="Center" />
+              </StackPanel>
+              </StackPanel>
+            </Border>
+            <Border Classes="setrow">
+              <StackPanel Spacing="8">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="1" VerticalAlignment="Center">
+                  <TextBlock Classes="settinglabel" Text="휴대폰 연동" />
+                  <TextBlock Classes="settinghint" Text="{Binding PhoneLinkStatus}" IsVisible="{Binding PhoneLinkStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 </StackPanel>
-              </Border>
-            </StackPanel>
-
-            <!-- ─ 앱 ─ -->
-            <StackPanel>
-              <Button Classes="link" Classes.open="{Binding IsAppGroupOpen}"
-                      Command="{Binding ToggleSettingsGroupCommand}" CommandParameter="2"
-                      Margin="-6,0,-6,4" HorizontalContentAlignment="Stretch">
-                <StackPanel Orientation="Horizontal" Spacing="7">
-                  <Path Classes="chev" Data="{StaticResource ChevronIcon}"
-                        Width="10" Height="10" Stretch="Uniform" VerticalAlignment="Center" />
-                  <TextBlock Text="앱" FontSize="11"
-                             Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Classes="settingvalue" Text="{Binding PhoneLinkHeadline}" Margin="12,0,0,0" />
+              </Grid>
+              </StackPanel>
+            </Border>
+            <Border Classes="setrow">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="1" VerticalAlignment="Center">
+                  <TextBlock Classes="settinglabel" Text="자동 업데이트" />
+                  <TextBlock Classes="settinghint" Text="켤 때와 30분마다 새 버전이 있는지 봐요. 끄면 인터넷을 쓰지 않아요." />
                 </StackPanel>
-              </Button>
-              <Border Classes="group" IsVisible="{Binding IsAppGroupOpen}">
-                <StackPanel Spacing="10">
-
-                  <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Classes="settinglabel" Text="부팅 시 자동 시작" />
-                    <ToggleButton Grid.Column="1" Classes="switch" IsChecked="{Binding RunAtStartup}" />
-                  </Grid>
-
-                  <Border Classes="groupline" />
-
-                  <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Classes="settinglabel" Text="어디서나 부르기" VerticalAlignment="Center" />
-                    <Border Grid.Column="1" Classes="badge">
-                      <TextBlock Text="{Binding HotKeyText}" FontSize="11"
-                                 Foreground="{DynamicResource TextSecondaryBrush}" />
-                    </Border>
-                  </Grid>
-                  <StackPanel Orientation="Horizontal" Spacing="7">
-                    <Button Classes="chip" Content="{Binding HotKeyButtonText}"
-                            Command="{Binding CaptureHotKeyCommand}" Padding="11,6" />
-                    <Button Classes="chip" Content="기본값"
-                            Command="{Binding ResetHotKeyCommand}" Padding="11,6" />
-                    <Button Classes="chip" Content="끄기"
-                            Command="{Binding ClearHotKeyCommand}" Padding="11,6" />
-                  </StackPanel>
-                  <TextBlock Classes="settinghint" Text="{Binding HotKeyStatus}"
-                             IsVisible="{Binding HotKeyStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-
-                  <Border Classes="groupline" />
-
-                  <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Classes="settinglabel" Text="휴대폰 연동" VerticalAlignment="Center" />
-                    <Border Grid.Column="1" Classes="badge">
-                      <TextBlock Text="{Binding PhoneLinkHeadline}" FontSize="11"
-                                 Foreground="{DynamicResource TextSecondaryBrush}" />
-                    </Border>
-                  </Grid>
-                  <TextBlock Classes="settinghint" Text="{Binding PhoneLinkStatus}" />
-
-                  <Border Classes="groupline" />
-
-                  <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Classes="settinglabel" Text="자동 업데이트" />
-                    <ToggleButton Grid.Column="1" Classes="switch" IsChecked="{Binding AutoUpdate}" />
-                  </Grid>
-                  <TextBlock Classes="settinghint"
-                             Text="앱을 켤 때, 그리고 켜 두는 동안 30분마다 GitHub에서 새 버전을 확인합니다. 끄면 인터넷을 전혀 쓰지 않습니다." />
-                  <Grid ColumnDefinitions="Auto,*,Auto">
-                    <TextBlock Classes="settinghint" Text="{Binding AppVersionText}" VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="1" Classes="settinghint" Text="{Binding UpdateStatus}"
-                               Margin="8,0,8,0" VerticalAlignment="Center"
-                               Foreground="{DynamicResource TextMutedBrush}" />
-                    <Button Grid.Column="2" Classes="chip" Content="지금 확인"
-                            Command="{Binding CheckForUpdatesCommand}" Padding="11,6" />
-                  </Grid>
-
+                <ToggleButton Grid.Column="1" Classes="switch" IsChecked="{Binding AutoUpdate}" VerticalAlignment="Center" Margin="12,0,0,0" />
+              </Grid>
+            </Border>
+            <Border Classes="setrow">
+              <StackPanel Spacing="8">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="1" VerticalAlignment="Center">
+                  <TextBlock Classes="settinglabel" Text="{Binding AppVersionText}" />
+                  <TextBlock Classes="settinghint" Text="{Binding UpdateStatus}" IsVisible="{Binding UpdateStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 </StackPanel>
-              </Border>
-            </StackPanel>
+                <Button Grid.Column="1" Margin="12,0,0,0" Classes="chip plain" Content="지금 확인" Command="{Binding CheckForUpdatesCommand}" VerticalAlignment="Center" />
+              </Grid>
+              </StackPanel>
+            </Border>
 
-            <!-- ─ 백업 ─ -->
-            <StackPanel>
-              <Button Classes="link" Classes.open="{Binding IsBackupGroupOpen}"
-                      Command="{Binding ToggleSettingsGroupCommand}" CommandParameter="3"
-                      Margin="-6,0,-6,4" HorizontalContentAlignment="Stretch">
-                <StackPanel Orientation="Horizontal" Spacing="7">
-                  <Path Classes="chev" Data="{StaticResource ChevronIcon}"
-                        Width="10" Height="10" Stretch="Uniform" VerticalAlignment="Center" />
-                  <TextBlock Text="백업" FontSize="11"
-                             Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
+            <TextBlock Classes="setgroup" Text="저장과 백업" />
+            <Border Classes="setrow">
+              <StackPanel Spacing="8">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="1" VerticalAlignment="Center">
+                  <TextBlock Classes="settinglabel" Text="저장 위치" />
+                  <TextBlock Classes="settinghint" Text="{Binding DataPath}" IsVisible="{Binding DataPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 </StackPanel>
-              </Button>
-              <Border Classes="group" IsVisible="{Binding IsBackupGroupOpen}">
-                <StackPanel Spacing="10">
-
-                  <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Classes="settinglabel" Text="자동 백업" />
-                    <ToggleButton Grid.Column="1" Classes="switch" IsChecked="{Binding AutoBackup}" />
-                  </Grid>
-                  <TextBlock Classes="settinghint"
-                             Text="하루에 한 번, 그리고 업데이트 직전에 복사본을 남깁니다. 최근 20개를 보관합니다." />
-
-                  <Border Classes="groupline" />
-
-                  <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Classes="settinghint" Text="{Binding BackupSummary}" VerticalAlignment="Center" />
-                    <Button Grid.Column="1" Classes="chip" Content="지금 백업"
-                            Command="{Binding BackUpNowCommand}" Padding="11,6" />
-                  </Grid>
-                  <StackPanel Orientation="Horizontal" Spacing="7">
-                    <Button Classes="chip" Content="백업에서 되돌리기"
-                            Command="{Binding ToggleRestoreCommand}" Padding="11,6" />
-                    <Button Classes="chip" Content="폴더 열기"
-                            Command="{Binding OpenBackupFolderCommand}" Padding="11,6" />
-                  </StackPanel>
-
+                
+              </Grid>
+              <StackPanel Orientation="Horizontal" Spacing="7">
+                <Button Name="ChangeFolderButton" Classes="chip plain" Content="폴더 바꾸기" VerticalAlignment="Center" />
+                <Button Classes="chip plain" Content="폴더 열기" Command="{Binding OpenDataFolderCommand}" VerticalAlignment="Center" />
+              </StackPanel>
+              </StackPanel>
+            </Border>
+            <Border Classes="setrow">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="1" VerticalAlignment="Center">
+                  <TextBlock Classes="settinglabel" Text="자동 백업" />
+                  <TextBlock Classes="settinghint" Text="하루에 한 번, 그리고 업데이트 직전에. 최근 20개를 남겨요." />
                 </StackPanel>
-              </Border>
-            </StackPanel>
-
-            <!-- ─ 도움말 ─ -->
-            <StackPanel>
-              <Button Classes="link" Classes.open="{Binding IsHelpGroupOpen}"
-                      Command="{Binding ToggleSettingsGroupCommand}" CommandParameter="4"
-                      Margin="-6,0,-6,4" HorizontalContentAlignment="Stretch">
-                <StackPanel Orientation="Horizontal" Spacing="7">
-                  <Path Classes="chev" Data="{StaticResource ChevronIcon}"
-                        Width="10" Height="10" Stretch="Uniform" VerticalAlignment="Center" />
-                  <TextBlock Text="도움말" FontSize="11"
-                             Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
+                <ToggleButton Grid.Column="1" Classes="switch" IsChecked="{Binding AutoBackup}" VerticalAlignment="Center" Margin="12,0,0,0" />
+              </Grid>
+            </Border>
+            <Border Classes="setrow">
+              <StackPanel Spacing="8">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="1" VerticalAlignment="Center">
+                  <TextBlock Classes="settinglabel" Text="백업" />
+                  <TextBlock Classes="settinghint" Text="{Binding BackupSummary}" IsVisible="{Binding BackupSummary, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 </StackPanel>
-              </Button>
-              <Border Classes="group" IsVisible="{Binding IsHelpGroupOpen}">
-                <StackPanel Spacing="10">
+                
+              </Grid>
+              <StackPanel Orientation="Horizontal" Spacing="7">
+                <Button Classes="chip plain" Content="지금 백업" Command="{Binding BackUpNowCommand}" VerticalAlignment="Center" />
+                <Button Classes="chip plain" Content="백업에서 되돌리기" Command="{Binding ToggleRestoreCommand}" VerticalAlignment="Center" />
+                <Button Classes="chip plain" Content="폴더 열기" Command="{Binding OpenBackupFolderCommand}" VerticalAlignment="Center" />
+              </StackPanel>
+              </StackPanel>
+            </Border>
 
-                  <Button Classes="chip" Content="사용법 다시 보기"
-                          Command="{Binding ToggleHelpCommand}"
-                          HorizontalAlignment="Left" Padding="11,6" />
-
-                  <Border Classes="groupline" />
-
-                  <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Classes="settinghint" Text="어디서나 불러오기" VerticalAlignment="Center" />
-                    <Border Grid.Column="1" Classes="badge">
-                      <TextBlock Text="{Binding HotKeyText}" FontSize="11"
-                                 Foreground="{DynamicResource TextSecondaryBrush}" />
-                    </Border>
-                  </Grid>
-                  <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Classes="settinghint" Text="이름 바꾸기 · 삭제" VerticalAlignment="Center" />
-                    <Border Grid.Column="1" Classes="badge">
-                      <TextBlock Text="항목 위에서 오른쪽 클릭" FontSize="11"
-                                 Foreground="{DynamicResource TextSecondaryBrush}" />
-                    </Border>
-                  </Grid>
-
+            <TextBlock Classes="setgroup" Text="도움말" />
+            <Border Classes="setrow">
+              <StackPanel Spacing="8">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="1" VerticalAlignment="Center">
+                  <TextBlock Classes="settinglabel" Text="사용법" />
                 </StackPanel>
-              </Border>
-            </StackPanel>
+                <Button Grid.Column="1" Margin="12,0,0,0" Classes="chip plain" Content="다시 보기" Command="{Binding ToggleHelpCommand}" VerticalAlignment="Center" />
+              </Grid>
+              </StackPanel>
+            </Border>
 
           </StackPanel>
         </ScrollViewer>

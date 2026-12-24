@@ -39,6 +39,8 @@
     <Compile Include="PaletteTests.cs" />
     <Compile Include="PaperTests.cs" />
     <Compile Include="RowWordsTests.cs" />
+    <Compile Include="OtherScreensTests.cs" />
+    <Compile Include="../../Flow/Services/RoutineCalendar.cs" />
     <Compile Include="../../Flow/Services/RowWords.cs" />
     <Compile Include="MemoStepsTests.cs" />
     <Compile Include="../../Flow/Services/MemoSteps.cs" />

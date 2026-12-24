@@ -36,9 +36,9 @@ public static class MemoLinks
     {
         var result = new List<string>();
         foreach (var routine in data.Routines.Where(r => r.MemoId == memoId).OrderBy(r => r.Order))
-            result.Add("루틴 · " + routine.Title);
+            result.Add($"루틴 \"{routine.Title}\"");
         foreach (var task in data.Tasks.Where(t => t.MemoId == memoId).OrderBy(t => t.Order))
-            result.Add("할 일 · " + task.Title);
+            result.Add($"할 일 \"{task.Title}\"");
         return result;
     }
 

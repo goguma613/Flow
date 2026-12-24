@@ -12,30 +12,6 @@ using Flow.Services;
 
 namespace Flow.ViewModels;
 
-public sealed partial class HeatCell(DateOnly date, double rate, bool isToday) : ObservableObject
-{
-    public DateOnly Date { get; } = date;
-    public double Rate { get; } = rate;
-    public bool IsToday { get; } = isToday;
-
-    public int Level => Rate switch
-    {
-        <= 0 => 0,
-        < 0.34 => 1,
-        < 0.67 => 2,
-        < 1 => 3,
-        _ => 4
-    };
-
-    public bool Level0 => Level == 0;
-    public bool Level1 => Level == 1;
-    public bool Level2 => Level == 2;
-    public bool Level3 => Level == 3;
-    public bool Level4 => Level == 4;
-
-    public string Tooltip => $"{Date.Month}/{Date.Day} · 달성 {Math.Round(Rate * 100)}%";
-}
-
 public sealed partial class MainViewModel : ObservableObject, IDisposable
 {
     /// <summary>
@@ -47,7 +23,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>이만큼 기다려도 저장 폴더가 안 오면 알린다. 부팅 직후의 몇 초 지연은 넘긴다.</summary>
     private static readonly TimeSpan FolderWarnAfter = TimeSpan.FromSeconds(25);
 
-    private const int HeatmapDays = 28;
 
     /// <summary>켜 둔 동안 다시 확인하는 주기. 시작할 때는 이와 무관하게 한 번 본다.</summary>
     private static readonly TimeSpan UpdateCheckInterval = TimeSpan.FromMinutes(30);
@@ -110,6 +85,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HeaderNote))]
     [NotifyPropertyChangedFor(nameof(ShowCount))]
+    [NotifyPropertyChangedFor(nameof(ShowCompactNote))]
     private bool _hasStatus;
 
     /// <summary>"지금 · 약 먹기". 처리할 때까지 남는다. 오늘 탭에서는 물든 줄이 대신한다.</summary>
@@ -124,12 +100,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [NotifyPropertyChangedFor(nameof(LeftCountText))]
     [NotifyPropertyChangedFor(nameof(LeftWord))]
     [NotifyPropertyChangedFor(nameof(CompactHeadline))]
+    [NotifyPropertyChangedFor(nameof(CompactCount))]
     private int _leftCount;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowCount))]
     [NotifyPropertyChangedFor(nameof(LeftWord))]
     [NotifyPropertyChangedFor(nameof(CompactHeadline))]
+    [NotifyPropertyChangedFor(nameof(CompactCount))]
     private bool _hasTodayItems;
 
     /// <summary>오늘 것을 다 끝냈고, 끝낸 줄도 접혔다. "참 잘했어요" 도장을 찍을 때다.</summary>
@@ -167,20 +145,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     [ObservableProperty] private bool _memosEmpty;
     [ObservableProperty] private string _memosEmptyText = "";
-    /// <summary>
-    /// 설정에서 펼쳐 둔 묶음. -1이면 전부 접힘.
-    ///
-    /// 한 번에 하나만 펴 둔다. 다섯 묶음을 모두 펴면 세로로 길어져
-    /// 1080 높이 화면에서도 한참을 굴려야 한다.
-    /// </summary>
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsDayGroupOpen))]
-    [NotifyPropertyChangedFor(nameof(IsWindowGroupOpen))]
-    [NotifyPropertyChangedFor(nameof(IsAppGroupOpen))]
-    [NotifyPropertyChangedFor(nameof(IsBackupGroupOpen))]
-    [NotifyPropertyChangedFor(nameof(IsHelpGroupOpen))]
-    private int _openSettingsGroup = -1;
-
     [ObservableProperty] private bool _isSettingsOpen;
     [ObservableProperty] private bool _isHelpOpen;
 
@@ -198,8 +162,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [NotifyPropertyChangedFor(nameof(BottomSheetVisible))]
     [NotifyPropertyChangedFor(nameof(ShowRoutineLabel))]
     [NotifyPropertyChangedFor(nameof(ShowTaskLabel))]
-    [NotifyPropertyChangedFor(nameof(ShowAllRoutineLabel))]
-    [NotifyPropertyChangedFor(nameof(ShowUpcomingLabel))]
+    [NotifyPropertyChangedFor(nameof(ShowSideStrap))]
+    [NotifyPropertyChangedFor(nameof(ShowCompactNote))]
     private bool _isCompact;
 
     /// <summary>창이 낮아 큰 날짜를 그리면 목록이 안 남을 때. 날짜를 한 줄로 줄인다.</summary>
@@ -208,6 +172,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [NotifyPropertyChangedFor(nameof(ShowLineDate))]
     [NotifyPropertyChangedFor(nameof(ShowPraise))]
     private bool _isShort;
+
+    /// <summary>창이 좁아 컴팩트에서 왼쪽 띠를 놓을 자리가 없는지.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowSideStrap))]
+    private bool _isNarrow;
 
     /// <summary>컴팩트일 때 마우스가 창 위에 있거나 입력칸에 커서가 놓인 상태.</summary>
     [ObservableProperty]
@@ -260,7 +229,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _upcomingHeader = "";
     [ObservableProperty] private string _upcomingTip = "";
     [ObservableProperty] private bool _todayIsEmpty;
-    [ObservableProperty] private string _streakSummary = "";
+    [ObservableProperty] private string _upcomingEmptyText = "";
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HeaderNote))]
+    private string _streakSummary = "";
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HeaderNote))]
+    private string _memoCountText = "";
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowRoutineLabel))]
     private bool _hasTodayRoutines;
@@ -268,11 +243,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [NotifyPropertyChangedFor(nameof(ShowTaskLabel))]
     private bool _hasTodayTasks;
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowUpcomingLabel))]
     [NotifyPropertyChangedFor(nameof(HasTail))]
     private bool _hasUpcoming;
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ShowAllRoutineLabel))]
     private bool _hasRoutines;
     [ObservableProperty] private bool _upcomingIsEmpty;
 
@@ -369,6 +342,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             FireDueReminders(DateTime.Now);
             // "지금"이 "10분 지남"으로 넘어간다.
             if (HasRinging) RefreshRinging();
+            // "방금"이 "1분 전"으로 넘어간다.
+            if (IsMemoTab) foreach (var row in MemoRows) row.Touch();
         };
 
         RefreshPaper(DateTime.Now);
@@ -411,8 +386,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         RebuildAll();
         RefreshMemos();
         if (result.Changed) Announce(result.DaysElapsed == 1
-            ? "새 하루 시작 · 루틴을 초기화했습니다"
-            : $"{result.DaysElapsed}일치를 정산하고 초기화했습니다");
+            ? "새 하루 시작 · 루틴을 초기화했어요"
+            : $"{result.DaysElapsed}일치를 정산하고 초기화했어요");
         else if (fromPhone.Changed > 0) Announce(PhoneLinkEngine.Describe(fromPhone));
         AnnounceUnsavedMemos();
 
@@ -433,7 +408,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             return;
         }
 
-        if (count > 0) Announce($"저장하지 못한 메모 {count}개를 따로 남겨 두었습니다 · {folder} 의 파일을 데이터 폴더의 memos 로 옮기면 다시 보입니다");
+        if (count > 0) Announce($"저장하지 못한 메모 {count}개를 따로 남겨 두었어요 · {folder} 의 파일을 데이터 폴더의 memos 로 옮기면 다시 보여요");
     }
 
     public ObservableCollection<RoutineRow> TodayRoutines { get; } = [];
@@ -442,7 +417,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>오늘 끝낸 루틴과 할 일. 목록 맨 아래 "끝낸 일 n개" 밑에 접혀 있다.</summary>
     public ObservableCollection<RowBase> CompletedRows { get; } = [];
     public ObservableCollection<TaskRow> UpcomingTasks { get; } = [];
-    public ObservableCollection<HeatCell> Heatmap { get; } = [];
+    /// <summary>루틴 탭의 달력. 최근 네 주, 월요일부터.</summary>
+    [ObservableProperty] private IReadOnlyList<CalendarDay> _calendar = [];
+
+    /// <summary>예정 탭. UpcomingTasks 와 같은 줄을 날짜로 묶은 것.</summary>
+    public ObservableCollection<UpcomingDay> UpcomingDays { get; } = [];
     public ObservableCollection<BackupRow> Backups { get; } = [];
     public ObservableCollection<MemoRow> MemoRows { get; } = [];
 
@@ -558,19 +537,27 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(ShowPageTitle));
         OnPropertyChanged(nameof(ShowPraise));
         OnPropertyChanged(nameof(PageTitle));
+        OnPropertyChanged(nameof(HeaderNote));
 
-        QuickAddPlaceholder = value switch
-        {
-            1 => "루틴 추가 — 월수금 운동 30분",
-            2 => "예정 추가 — 9/15 정산 마감",
-            3 => "새 메모 제목",
-            _ => TodayPlaceholder
-        };
+        RefreshExamples();
 
         if (value == 3) RefreshMemos();
 
         // 탭이 바뀌면 같은 문장도 다르게 해석되므로 미리보기를 다시 만든다.
         UpdateQuickAddHint(QuickAddText);
+    }
+
+    /// <summary>입력칸의 예시. 날짜가 들어가 있어 날이 바뀌면 다시 만든다.</summary>
+    private void RefreshExamples()
+    {
+        UpcomingEmptyText = $"예정된 할 일이 없어요\n\"{RowWords.ExampleDate(_today)} 세금 신고\"처럼 적어 보세요";
+        QuickAddPlaceholder = SelectedTab switch
+        {
+            1 => "루틴 추가 — 매주 월요일 회의",
+            2 => $"예정 추가 — {RowWords.ExampleDate(_today)} 세금 신고",
+            3 => "새 메모 제목",
+            _ => TodayPlaceholder
+        };
     }
 
     /// <summary>
@@ -596,14 +583,29 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public bool ShowPageTitle => !IsTodayTab && !IsCompact;
     public string PageTitle => SelectedTab switch { 1 => "루틴", 2 => "예정", 3 => "메모", _ => "" };
 
-    /// <summary>다른 탭의 제목 오른쪽 글. 잠깐 뜨는 말이 먼저, 없으면 울리는 알림.</summary>
-    public string HeaderNote => HasStatus ? StatusText : RingingText;
+    /// <summary>다른 탭의 제목 오른쪽 글. 잠깐 뜨는 말이 먼저, 다음이 울리는 알림, 보통 때는 그 탭의 수.</summary>
+    public string HeaderNote => HasStatus ? StatusText : RingingText.Length > 0 ? RingingText : SelectedTab switch
+    {
+        1 => StreakSummary,
+        2 => UpcomingTasks.Count > 0 ? $"할 일 {UpcomingTasks.Count}개" : "",
+        3 => MemoCountText,
+        _ => ""
+    };
 
     /// <summary>"8개 남았어요" 줄. 상태 글이 뜨면 그동안 자리를 내준다.</summary>
     public bool ShowCount => HasTodayItems && !HasStatus;
     public bool ShowPraise => AllDone && ShowBigDate;
     public string LeftCountText => LeftCount > 0 ? $"{LeftCount}개" : "";
     public string LeftWord => !HasTodayItems ? "" : LeftCount > 0 ? "남았어요" : "오늘 할 일을 다 했어요";
+    /// <summary>컴팩트의 날짜 띠를 왼쪽에 세울지.</summary>
+    public bool ShowSideStrap => IsCompact && !IsNarrow;
+
+    /// <summary>컴팩트에서 잠깐 뜨는 말. 지운 뒤의 "되돌리기" 띠와 같은 자리라 그때는 비켜 준다.</summary>
+    public bool ShowCompactNote => IsCompact && HasStatus && !HasDeleted;
+
+    /// <summary>왼쪽 띠의 "8개 남음".</summary>
+    public string CompactCount => !HasTodayItems ? "" : LeftCount > 0 ? $"{LeftCount}개 남음" : "다 했어요";
+
     public string CompactHeadline => !HasTodayItems ? $"{DayText} {WeekdayText}"
         : LeftCount > 0 ? $"{DayText} {WeekdayText} · {LeftCount}개 남음"
         : $"{DayText} {WeekdayText} · 다 했어요";
@@ -641,8 +643,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     public bool ShowRoutineLabel => HasTodayRoutines && !IsCompact;
     public bool ShowTaskLabel => HasTodayTasks && !IsCompact;
-    public bool ShowAllRoutineLabel => HasRoutines && !IsCompact;
-    public bool ShowUpcomingLabel => HasUpcoming && !IsCompact;
 
     /// <summary>설정에 저장되는 컴팩트 모드. 창을 작게 줄여 자동으로 걸린 것과는 별개다.</summary>
     public bool CompactMode
@@ -732,7 +732,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         get
         {
             if (!_data.Settings.RemindersEnabled) return "꺼짐";
-            if (ReminderEngine.NextAt(_data, DateTime.Now) is not { } next) return "예정된 알림 없음";
+            if (ReminderEngine.NextAt(_data, DateTime.Now) is not { } next) return "예정된 알림이 없어요";
 
             var days = DateOnly.FromDateTime(next).DayNumber - DateOnly.FromDateTime(DateTime.Now).DayNumber;
             var when = days switch
@@ -742,7 +742,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 _ => $"{next.Month}/{next.Day}"
             };
 
-            return $"다음 {when} {next:HH:mm}";
+            return $"다음은 {when} {RowWords.Clock(TimeOnly.FromDateTime(next))}";
         }
     }
 
@@ -876,7 +876,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(HotKeyText));
         OnPropertyChanged(nameof(MinimizeHint));
 
-        HotKeyStatus = combo is null ? "이제 트레이 아이콘으로만 불러올 수 있습니다." : "";
+        HotKeyStatus = combo is null ? "이제 트레이 아이콘으로만 불러올 수 있어요." : "";
 
         PersistDevice();
         HotKeyChanged?.Invoke(combo);
@@ -892,12 +892,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (IsCapturingHotKey) return;
         if (ok) return;
 
-        HotKeyStatus = $"{combo?.Text} 은(는) 다른 프로그램이 쓰고 있습니다. 다른 조합으로 잡아 보세요.";
+        HotKeyStatus = $"{combo?.Text} 은(는) 다른 프로그램이 쓰고 있어요. 다른 조합으로 잡아 보세요.";
 
         // 머리말에도 한 번 띄운다. 설정을 열어 볼 생각을 못 하면
         // "눌러도 안 뜨네" 하고 앱이 고장 난 줄로만 안다.
         // 조합 이름까지 넣으면 머리말 폭을 넘어 잘리므로, 자세한 것은 설정에만 적는다.
-        Announce("단축키가 겹칩니다 · 설정에서 바꾸세요");
+        Announce("단축키가 겹쳐요 · 설정에서 바꾸세요");
     }
 
     public double IdleOpacity
@@ -932,7 +932,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    public string DayStartHourText => $"{_data.Settings.DayStartHour:00}:00";
+    public string DayStartHourText => _data.Settings.DayStartHour == 0 ? "자정"
+        : RowWords.Clock(new TimeOnly(_data.Settings.DayStartHour, 0));
 
     private static readonly double[] OpacityPresets = [1.00, 0.92, 0.80, 0.65];
 
@@ -1017,8 +1018,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (result.Changed)
         {
             Announce(result.DaysElapsed == 1
-                ? "새 하루 시작 · 루틴을 초기화했습니다"
-                : $"{result.DaysElapsed}일치를 정산하고 초기화했습니다");
+                ? "새 하루 시작 · 루틴을 초기화했어요"
+                : $"{result.DaysElapsed}일치를 정산하고 초기화했어요");
         }
     }
 
@@ -1049,7 +1050,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         // 기다리는 동안은 메모를 훑지도 풀지도 못했다. 이제 훑어 연결(메모 아이콘)도 맞추고 오늘 몫을 푼다.
         ResetDailyMemos(rescan: true);
         PurgeMemoTrash();
-        Announce("저장 폴더를 찾았습니다");
+        Announce("저장 폴더를 찾았어요");
     }
 
     /// <summary>휴지통에서 30일 지난 메모를 비운다. 켤 때만 하면 며칠씩 켜 두는 PC 에서는 안 비워진다.</summary>
@@ -1086,7 +1087,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         RaiseSettingsChanged();
         RebuildAll();
         RefreshBackupSummary();
-        Announce("다른 기기의 변경을 가져왔습니다");
+        Announce("다른 기기의 변경을 가져왔어요");
     }
 
     private void StopWaiting()
@@ -1190,7 +1191,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         StopRinging(id);
         PersistDevice();
-        Announce($"{_data.Settings.SnoozeMinutes}분 뒤에 다시 알립니다");
+        Announce($"{_data.Settings.SnoozeMinutes}분 뒤에 다시 알려요");
     }
 
     /// <summary>이 항목의 알림을 끈다. 시각은 남겨 두어 언제였는지는 계속 보인다.</summary>
@@ -1214,7 +1215,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         StopRinging(id);
         Persist();
         RebuildAll();
-        Announce("알림을 껐습니다");
+        Announce("알림을 껐어요");
     }
 
     // ───────────────────────── 업데이트
@@ -1306,23 +1307,23 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             _periodicUpdatePausedUntil = UpdatePolicy.PauseAfter(periodic, _updates.LastDownloadFailed,
                 DateTime.Now, _periodicUpdatePausedUntil);
             IsUpdateBusy = false;
-            UpdateStatus = _updates.LastError is { Length: > 0 } ? "확인하지 못했습니다" : "최신 버전입니다";
+            UpdateStatus = _updates.LastError is { Length: > 0 } ? "확인하지 못했어요" : "최신 버전이에요";
             return;
         }
 
         if (_updates.LastError is { Length: > 0 })
         {
-            UpdateStatus = "확인하지 못했습니다";
-            UpdateBusyText = "업데이트를 확인하지 못했습니다";
+            UpdateStatus = "확인하지 못했어요";
+            UpdateBusyText = "업데이트를 확인하지 못했어요";
             _busyTimer.Start();
-            if (manual) Announce("업데이트를 확인하지 못했습니다");
+            if (manual) Announce("업데이트를 확인하지 못했어요");
             return;
         }
 
-        UpdateStatus = "최신 버전입니다";
-        UpdateBusyText = "최신 버전입니다";
+        UpdateStatus = "최신 버전이에요";
+        UpdateBusyText = "최신 버전이에요";
         _busyTimer.Start();
-        if (manual) Announce("최신 버전입니다");
+        if (manual) Announce("최신 버전이에요");
     }
 
     /// <summary>진행 표시가 눈에 남을 만큼은 유지한다.</summary>
@@ -1343,7 +1344,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (_data.Settings.AutoBackup) BackupService.Create("update");
 
         if (_updates.ApplyAndRestart()) RestartRequested?.Invoke();
-        else UpdateStatus = "적용하지 못했습니다 — 파일이 잠겨 있는지 확인하세요";
+        else UpdateStatus = "적용하지 못했어요 — 파일이 잠겨 있는지 확인하세요";
     }
 
     // ───────────────────────── 백업
@@ -1400,7 +1401,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         // 폴더를 기다리는 동안은 데이터도 메모도 쓰지 않는다.
         if (_store.WaitingForFolder)
         {
-            Announce("저장 폴더를 기다리는 중이라 되돌릴 수 없습니다");
+            Announce("저장 폴더를 기다리는 중이라 되돌릴 수 없어요");
             return;
         }
 
@@ -1409,7 +1410,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         var result = BackupService.RestoreDetailed(row.Entry.Path);
         if (result.Outcome == RestoreOutcome.Failed)
         {
-            Announce("되돌리지 못했습니다");
+            Announce("되돌리지 못했어요");
             return;
         }
 
@@ -1438,8 +1439,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         IsRestoreOpen = false;
         Announce(result.Outcome == RestoreOutcome.MemosPartial
-            ? $"되돌렸지만 메모 {result.FailedMemos}개는 되돌리지 못했습니다"
-            : $"{row.WhenText} 상태로 되돌렸습니다");
+            ? $"되돌렸지만 메모 {result.FailedMemos}개는 되돌리지 못했어요"
+            : $"{row.WhenText} 상태로 되돌렸어요");
     }
 
     /// <summary>설정 값들은 _data 를 직접 보므로, 데이터를 갈아끼우면 다시 읽으라고 알려야 한다.</summary>
@@ -1473,14 +1474,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         if (BackupService.Create("manual") is null)
         {
-            Announce("백업하지 못했습니다");
+            Announce("백업하지 못했어요");
             return;
         }
 
         _data.Settings.LastBackupDate = _today;
         PersistDevice();
         RefreshBackupSummary();
-        Announce("백업했습니다");
+        Announce("백업했어요");
     }
 
     [RelayCommand]
@@ -1505,7 +1506,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
         catch (Exception)
         {
-            Announce("폴더를 열지 못했습니다");
+            Announce("폴더를 열지 못했어요");
         }
     }
 
@@ -1544,7 +1545,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (_store.WaitingForFolder || _warnedRepeatSave) return;
 
         _warnedRepeatSave = true;
-        Announce("반복 정보를 저장하지 못했습니다 · 다시 시도합니다");
+        Announce("반복 정보를 저장하지 못했어요 · 다시 시도해요");
     }
 
     /// <summary>
@@ -1707,17 +1708,17 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (_store.WaitingForFolder)
         {
             PhoneLinkHeadline = "저장 폴더 기다리는 중";
-            PhoneLinkStatus = "저장 폴더가 붙으면 휴대폰과 다시 주고받습니다.";
+            PhoneLinkStatus = "저장 폴더가 붙으면 휴대폰과 다시 주고받아요.";
         }
         else if (_phone.FindFolder() is null)
         {
             PhoneLinkHeadline = "연결 안 됨";
-            PhoneLinkStatus = "휴대폰 Flow 에서 연결하면 데이터 폴더 옆에 'Flow 폰' 폴더가 생깁니다. 데이터 폴더가 구글 드라이브에 있을 때만 됩니다.";
+            PhoneLinkStatus = "휴대폰 Flow 에서 연결하면 데이터 폴더 옆에 'Flow 폰' 폴더가 생겨요. 데이터 폴더가 구글 드라이브에 있을 때만 돼요.";
         }
         else if (!_phone.HasView())
         {
             PhoneLinkHeadline = "연결 준비 중";
-            PhoneLinkStatus = "'Flow 폰' 폴더는 있는데 휴대폰이 아직 화면 파일을 만들지 않았습니다. 휴대폰에서 연결을 마쳐 주세요.";
+            PhoneLinkStatus = "'Flow 폰' 폴더는 있는데 휴대폰이 아직 화면 파일을 만들지 않았어요. 휴대폰에서 연결을 마쳐 주세요.";
         }
         else
         {
@@ -1726,7 +1727,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             PhoneLinkHeadline = _phone.ViewWriteFailed ? "화면 파일을 못 씀" : "연결됨";
             PhoneLinkStatus = $"휴대폰 일 받은 때 {When(_phone.InboxReadAt)} · 화면 보낸 때 {When(_phone.ViewWrittenAt)}"
                 + (waiting > 0 ? $" · 기다리는 일 {waiting}개" : "")
-                + (_phone.ViewWriteFailed ? "\n드라이브가 파일을 잡고 있는 것 같습니다 · 다시 해 봅니다." : "");
+                + (_phone.ViewWriteFailed ? "\n드라이브가 파일을 잡고 있는 것 같아요 · 다시 해 봐요." : "");
         }
     }
 
@@ -1843,7 +1844,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             RefreshRinging();
         }
         RefreshProgress();
-        RefreshHeatmap();
+        RefreshCalendar();
         RefreshStreakSummary();
     }
 
@@ -1919,7 +1920,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         if (!stays) RebuildTasks();
         RefreshProgress();
-        RefreshHeatmap();
+        RefreshCalendar();
     }
 
     public void SetPriority(TaskRow row, Priority priority)
@@ -1955,7 +1956,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>휴지통을 두 번 누르면 그새 밑에서 올라온 줄까지 지워진다. 되돌리기는 하나만 되므로 막는다.</summary>
     private bool IsSecondClick() => HasDeleted && (DateTime.UtcNow - _deletedAt).TotalMilliseconds is >= 0 and < 500;
 
-    [ObservableProperty] private bool _hasDeleted;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowCompactNote))]
+    private bool _hasDeleted;
     [ObservableProperty] private string _deletedText = "";
 
     /// <summary>
@@ -2018,7 +2021,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             if (_data.Tasks.FirstOrDefault(t => t.Id == id) is not { } task)
             {
                 // 그 사이 다른 PC · 폰에서 지웠다
-                Announce("그 할 일이 없어져 옮기지 못했습니다");
+                Announce("그 할 일이 없어져 옮기지 못했어요");
                 return;
             }
 
@@ -2029,7 +2032,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             DayEngine.SyncToday(_data, _today);
             Persist();
             RebuildAll();
-            Announce($"루틴으로 옮겼습니다 · {RepeatEngine.Describe(choice)}");
+            Announce($"루틴으로 옮겼어요 · {RepeatEngine.Describe(choice)}");
         });
     }
 
@@ -2047,7 +2050,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             // 창이 떠 있는 사이 데이터가 통째로 바뀌었을 수 있다(다른 PC 의 변경). Id 로 다시 찾는다.
             if (_data.Routines.FirstOrDefault(r => r.Id == id) is not { } routine)
             {
-                Announce("그 루틴이 없어져 반복을 바꾸지 못했습니다");
+                Announce("그 루틴이 없어져 반복을 바꾸지 못했어요");
                 return;
             }
 
@@ -2059,7 +2062,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             DayEngine.SyncToday(_data, _today);
             Persist();
             RebuildAll();
-            Announce($"반복을 바꿨습니다 · {RepeatEngine.Describe(choice)}");
+            Announce($"반복을 바꿨어요 · {RepeatEngine.Describe(choice)}");
         });
     }
 
@@ -2106,7 +2109,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [NotifyPropertyChangedFor(nameof(HasPendingRepeat))]
     private RepeatRule? _pendingRepeat;
 
-    public string RepeatChipText => $"반복: {(PendingRepeat is { } rule ? RepeatEngine.Describe(rule) : "매일")} ▾";
+    public string RepeatChipText => $"반복: {(PendingRepeat is { } rule ? RepeatEngine.Describe(rule) : "매일")}";
 
     /// <summary>칩이 '매일'이 아닌 값을 들고 있는지. 눈에 띄게 칠한다.</summary>
     public bool HasPendingRepeat => PendingRepeat is not null;
@@ -2139,7 +2142,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         DayEngine.SyncToday(_data, _today);
         Persist();
         RebuildAll();
-        Announce("할 일로 옮겼습니다");
+        Announce("할 일로 옮겼어요");
     }
 
     public void DeleteTask(TaskRow row)
@@ -2222,7 +2225,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         var file = Memos.Create(body);
         if (file is null)
         {
-            Announce("저장 폴더를 기다리는 중이라 메모를 만들 수 없습니다");
+            Announce("저장 폴더를 기다리는 중이라 메모를 만들 수 없어요");
             return null;
         }
 
@@ -2245,7 +2248,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>연결 메뉴에 놓을 메모들. 메모 탭과 같은 순서(고정 먼저, 그다음 최근).</summary>
     public IReadOnlyList<MemoChoice> MemoChoices => MemoLinks.Choices(Memos.Memos);
 
-    /// <summary>그 메모를 가리키는 루틴·할 일. "루틴 · 제목" / "할 일 · 제목".</summary>
+    /// <summary>그 메모를 가리키는 루틴·할 일. 루틴 "제목" / 할 일 "제목".</summary>
     public IReadOnlyList<string> LinkedItems(Guid memoId) => MemoLinks.LinkedItems(_data, memoId);
 
     /// <summary>연결이 있고 그 메모가 지금 목록에 있는지. 줄을 만들 때 메모 아이콘을 정한다.</summary>
@@ -2329,7 +2332,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (Memos.Load(id) is not { } memo)
         {
             RefreshMemos();
-            Announce(IsMemoAlive(id) ? MemoWriteFailure("체크하지") : "연결된 메모를 찾지 못했습니다");
+            Announce(IsMemoAlive(id) ? MemoWriteFailure("체크하지") : "연결된 메모를 찾지 못했어요");
             return;
         }
 
@@ -2415,7 +2418,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
 
         RefreshMemos();
-        Announce("연결된 메모를 찾지 못했습니다");
+        Announce("연결된 메모를 찾지 못했어요");
     }
 
     /// <summary>그 항목 제목으로 새 메모를 만들어 연결하고 연다.</summary>
@@ -2425,8 +2428,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (file is null)
         {
             Announce(_store.WaitingForFolder
-                ? "저장 폴더를 기다리는 중이라 메모를 만들 수 없습니다"
-                : "메모를 만들지 못했습니다");
+                ? "저장 폴더를 기다리는 중이라 메모를 만들 수 없어요"
+                : "메모를 만들지 못했어요");
             return;
         }
 
@@ -2442,14 +2445,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (row.MemoId == memoId) return;
         if (!Memos.Memos.Any(m => m.Id == memoId))
         {
-            Announce("연결된 메모를 찾지 못했습니다");
+            Announce("연결된 메모를 찾지 못했어요");
             return;
         }
 
         row.MemoId = memoId;
         Persist();
         RefreshMemoLinks();
-        Announce("메모를 연결했습니다");
+        Announce("메모를 연결했어요");
     }
 
     /// <summary>그 항목의 연결만 끊는다. 같은 메모를 가리키는 다른 항목과 메모 자체는 그대로.</summary>
@@ -2460,7 +2463,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         row.MemoId = null;
         Persist();
         RefreshMemoLinks();
-        Announce("메모 연결을 끊었습니다");
+        Announce("메모 연결을 끊었어요");
     }
 
     /// <summary>
@@ -2503,7 +2506,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     }
 
     public void ToggleMemoTag(string tag)
-        => MemoTag = string.Equals(MemoTag, tag, StringComparison.CurrentCultureIgnoreCase) ? null : tag;
+        => MemoTag = tag.Length == 0 || string.Equals(MemoTag, tag, StringComparison.CurrentCultureIgnoreCase) ? null : tag;
 
     private DispatcherTimer? _memoSearchTimer;
 
@@ -2603,7 +2606,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (MemoRows.Count == shown.Count && MemoRows.Select(r => r.Id).SequenceEqual(shown.Select(s => s.Id)))
         {
             for (var i = 0; i < shown.Count; i++)
+            {
                 if (!MemoRows[i].Shows(shown[i])) MemoRows[i] = new MemoRow(shown[i], this);
+                else MemoRows[i].Touch(shown[i].Updated);
+            }
         }
         else
         {
@@ -2612,24 +2618,23 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
 
         bool Active(string tag) => string.Equals(tag, MemoTag, StringComparison.CurrentCultureIgnoreCase);
-        var sameTags = MemoTagChips.Count == tags.Count
-            && MemoTagChips.Select(c => (c.Tag, c.IsActive)).SequenceEqual(tags.Select(t => (t, Active(t))));
+        var chips = tags.Select(t => (Tag: t, On: Active(t))).ToList();
+        if (chips.Count > 0) chips.Insert(0, ("", !HasMemoTag));
+        var sameTags = MemoTagChips.Select(c => (c.Tag, c.IsActive)).SequenceEqual(chips);
         if (!sameTags)
         {
             MemoTags.Clear();
             MemoTagChips.Clear();
-            foreach (var tag in tags)
-            {
-                MemoTags.Add(tag);
-                MemoTagChips.Add(new MemoTagChip(tag, Active(tag), this));
-            }
+            foreach (var tag in tags) MemoTags.Add(tag);
+            foreach (var chip in chips) MemoTagChips.Add(new MemoTagChip(chip.Tag, chip.On, this));
         }
         HasMemoTags = tags.Count > 0;
 
         MemosEmpty = MemoRows.Count == 0;
         MemosEmptyText = all.Count == 0
-            ? "아직 메모가 없습니다\n아래에 제목을 적고 Enter"
-            : "찾는 메모가 없습니다";
+            ? "아직 메모가 없어요\n아래에 제목을 적고 Enter를 눌러 보세요"
+            : "찾는 메모가 없어요";
+        MemoCountText = all.Count == 0 ? "" : MemoRows.Count == all.Count ? $"{all.Count}개" : $"{all.Count}개 중 {MemoRows.Count}개";
     }
 
     [RelayCommand]
@@ -2649,36 +2654,16 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void ToggleUpcomingOnToday() => ShowUpcomingOnToday = !ShowUpcomingOnToday;
 
-    public bool IsDayGroupOpen => OpenSettingsGroup == 0;
-    public bool IsWindowGroupOpen => OpenSettingsGroup == 1;
-    public bool IsAppGroupOpen => OpenSettingsGroup == 2;
-    public bool IsBackupGroupOpen => OpenSettingsGroup == 3;
-    public bool IsHelpGroupOpen => OpenSettingsGroup == 4;
-
-    /// <summary>묶음 머리를 누르면 펴고, 이미 펴져 있으면 접는다.</summary>
-    [RelayCommand]
-    private void ToggleSettingsGroup(string index)
-    {
-        if (!int.TryParse(index, out var wanted)) return;
-
-        CancelHotKeyCapture();
-        OpenSettingsGroup = OpenSettingsGroup == wanted ? -1 : wanted;
-        if (IsAppGroupOpen) RefreshPhoneLinkStatus();
-    }
-
     [RelayCommand]
     private void ToggleSettings()
     {
         IsSettingsOpen = !IsSettingsOpen;
         CancelHotKeyCapture();
 
-        if (!IsSettingsOpen)
-        {
-            OpenSettingsGroup = -1;
-            return;
-        }
+        if (!IsSettingsOpen) return;
 
         OnPropertyChanged(nameof(NextReminderText));
+        RefreshPhoneLinkStatus();
 
         IsHelpOpen = false;
         IsRestoreOpen = false;
@@ -2778,7 +2763,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         RebuildRoutines();
         RebuildTasks();
         RefreshProgress();
-        RefreshHeatmap();
+        RefreshCalendar();
     }
 
     private void RebuildHeader()
@@ -2792,6 +2777,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         IsSaturday = date.DayOfWeek == DayOfWeek.Saturday;
         IsSunday = date.DayOfWeek == DayOfWeek.Sunday;
         OnPropertyChanged(nameof(CompactHeadline));
+        RefreshExamples();
 
         // 날이 바뀌었으면 어제 끝낸 것을 오늘 목록에 머물게 하면 안 된다.
         if (_headerDay != _today) _lingering.Clear();
@@ -2882,6 +2868,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         HasUpcoming = UpcomingTasks.Count > 0;
         UpcomingIsEmpty = UpcomingTasks.Count == 0;
+        UpcomingDay.Sync(UpcomingDays, UpcomingTasks, _today);
+        OnPropertyChanged(nameof(HeaderNote));
         UpcomingHeader = $"예정 {UpcomingTasks.Count}개";
         UpcomingTip = UpcomingTasks.Min(r => r.Model.Due) is { } soonest ? $"가장 빠른 것은 {soonest.Month}월 {soonest.Day}일" : "";
 
@@ -2891,8 +2879,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private void RefreshStreakSummary()
     {
         // 남는 항목에는 연속 기록이 없다(옛 값이 남아 있을 수 있어 뺀다)
-        var best = _data.Routines.Where(r => !DayEngine.IsSticky(r)).Select(r => r.Streak).DefaultIfEmpty(0).Max();
-        StreakSummary = best > 1 ? $"최고 연속 {best}일 진행 중" : "연속 기록을 쌓아보세요";
+        var best = _data.Routines.Where(r => !DayEngine.IsSticky(r)).MaxBy(r => r.Streak);
+        StreakSummary = best is { Streak: > 1 }
+            ? "최고 " + RowWords.Streak(best.Streak, best.IsEveryDay && !DayEngine.HasRule(best)) : "";
     }
 
     private void RefreshProgress()
@@ -2908,12 +2897,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         AllDone = left == 0 && done > 0 && _lingering.Count == 0;
     }
 
-    private void RefreshHeatmap()
+    private void RefreshCalendar()
     {
-        var rates = DayEngine.RecentRates(_data, _today, HeatmapDays);
-
-        Heatmap.Clear();
-        foreach (var (date, rate) in rates) Heatmap.Add(new HeatCell(date, rate, date == _today));
+        var days = RoutineCalendar.Build(_data.History, _today);
+        if (!days.SequenceEqual(Calendar)) Calendar = days;
     }
 
     public void Announce(string message)

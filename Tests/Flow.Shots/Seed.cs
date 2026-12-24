@@ -50,6 +50,10 @@ internal static class Seed
         run.Days = [today.DayOfWeek];
         run.MemoId = stretch.Doc.Id;
         data.Routines.Add(run);
+        // 오래 이어 온 평일 루틴과 달마다 오는 것. 루틴 탭의 줄이 길 때와 밀렸을 때를 본다.
+        var closing = R("정산 마감", 0, 5);
+        closing.Repeat = new RepeatRule { Unit = RepeatUnit.MonthDates, MonthDays = [today.AddDays(9).Day], Anchor = today.AddDays(9), Sticky = true };
+        data.Routines.Add(closing);
         var weekly = R("주간 보고", 3, 4);
         weekly.Days = [today.AddDays(2).DayOfWeek];
         data.Routines.Add(weekly);
@@ -76,6 +80,7 @@ internal static class Seed
         data.Tasks.Add(T("책상 정리", 4));
 
         data.Tasks.Add(T("치과", 5, Priority.None, today.AddDays(1), new TimeOnly(18, 30)));
+        data.Tasks.Add(T("거래처 미팅", 8, Priority.None, today.AddDays(1), new TimeOnly(15, 0)));
         data.Tasks.Add(T("여행 숙소 예약", 6, Priority.Medium, today.AddDays(4)));
         data.Tasks.Add(T("세금 신고", 7, Priority.High, today.AddDays(16)));
 

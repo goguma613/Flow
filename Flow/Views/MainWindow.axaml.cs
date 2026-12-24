@@ -30,6 +30,9 @@ public partial class MainWindow : Window
     /// <summary>이보다 낮게 줄이면 컴팩트로 넘어간다. 머리말을 다 그릴 자리가 없어지기 때문이다.</summary>
     private const double CompactHeight = 400;
 
+    /// <summary>이보다 좁으면 컴팩트에서 왼쪽 띠를 빼고 위에 한 줄로 쓴다. 제목 자리가 안 남는다.</summary>
+    private const double NarrowWidth = 300;
+
     /// <summary>스쳐 지나가는 마우스에는 반응하지 않도록 이만큼 머물러야 펼친다.</summary>
     private static readonly TimeSpan RevealDelay = TimeSpan.FromMilliseconds(150);
 
@@ -68,7 +71,13 @@ public partial class MainWindow : Window
         _quickAddBox = this.FindControl<TextBox>("QuickAddBox");
 
         if (_headerArea is not null) _headerArea.PointerPressed += OnHeaderPressed;
-        if (this.FindControl<Control>("Strap") is { } strap) strap.PointerPressed += OnHeaderPressed;
+        foreach (var name in new[] { "Strap", "SideStrap" })
+            if (this.FindControl<Control>(name) is { } strap) strap.PointerPressed += OnHeaderPressed;
+        // 설정 · 사용법 같은 덮는 창의 빈 띠도 잡고 끌 수 있다.
+        AddHandler(PointerPressedEvent, (_, e) =>
+        {
+            if (e.Source is Border { Classes: var classes } && classes.Contains("sheettop")) OnHeaderPressed(null, e);
+        });
         Classes.Set("motion", Motion.Enabled);
         if (_quickAddBox is not null)
         {
@@ -78,15 +87,6 @@ public partial class MainWindow : Window
             _quickAddBox.GotFocus += (_, _) => UpdateReveal();
             _quickAddBox.LostFocus += (_, _) => UpdateReveal();
         }
-
-        var pin = this.FindControl<Button>("PinButton");
-        if (pin is not null) pin.Click += (_, _) => Toggle(vm => vm.AlwaysOnTop = !vm.AlwaysOnTop);
-
-        var minimize = this.FindControl<Button>("MinimizeButton");
-        if (minimize is not null) minimize.Click += (_, _) => HideToTray();
-
-        var close = this.FindControl<Button>("CloseButton");
-        if (close is not null) close.Click += (_, _) => RequestExit();
 
         var changeFolder = this.FindControl<Button>("ChangeFolderButton");
         if (changeFolder is not null) changeFolder.Click += async (_, _) => await ChangeDataFolder();
@@ -163,6 +163,26 @@ public partial class MainWindow : Window
     }
 
     private MainViewModel? ViewModel => DataContext as MainViewModel;
+
+    // 띠가 둘(위 · 컴팩트의 왼쪽)이라 단추도 둘씩이다.
+    private void OnPinClick(object? sender, RoutedEventArgs e) => Toggle(vm => vm.AlwaysOnTop = !vm.AlwaysOnTop);
+
+    private void OnMinimizeClick(object? sender, RoutedEventArgs e) => HideToTray();
+
+    private void OnCloseClick(object? sender, RoutedEventArgs e) => RequestExit();
+
+    /// <summary>
+    /// 컴팩트를 끄고 보통 크기로. 설정으로 켰든 창을 낮게 줄여 켜졌든 한 번에 풀린다.
+    /// 이미 충분히 큰 창은 크기를 건드리지 않는다.
+    /// </summary>
+    private void OnGrowClick(object? sender, RoutedEventArgs e)
+    {
+        if (ViewModel is not { } vm) return;
+
+        if (Height < ShortHeight) ResetToDefaultSize();
+        vm.CompactMode = false;
+        UpdateCompactMode();
+    }
 
     protected override void OnDataContextChanged(EventArgs e)
     {
@@ -309,7 +329,7 @@ public partial class MainWindow : Window
         if (string.Equals(target.TrimEnd('\\'), DataStore.Directory.TrimEnd('\\'),
                 StringComparison.OrdinalIgnoreCase))
         {
-            vm.Announce("이미 그 폴더를 쓰고 있습니다");
+            vm.Announce("이미 그 폴더를 쓰고 있어요");
             return;
         }
 
@@ -320,13 +340,13 @@ public partial class MainWindow : Window
         var result = DataLocation.Prepare(target);
         if (result == MoveResult.Failed)
         {
-            vm.Announce("그 폴더에는 쓸 수 없습니다");
+            vm.Announce("그 폴더에는 쓸 수 없어요");
             return;
         }
 
         if (!DataLocation.Remember(target))
         {
-            vm.Announce("저장 위치를 기억하지 못했습니다");
+            vm.Announce("저장 위치를 기억하지 못했어요");
             return;
         }
 
@@ -368,8 +388,8 @@ public partial class MainWindow : Window
         if (IsWindowShowing()) return;
         if (!Notifier.CanInterrupt()) return;
 
-        Notifier.Show("저장 폴더를 찾지 못했습니다",
-            "클라우드가 켜질 때까지 아무것도 저장하지 않습니다", ViewModel?.WantsReminderSound ?? true);
+        Notifier.Show("저장 폴더를 찾지 못했어요",
+            "클라우드가 켜질 때까지 아무것도 저장하지 않아요", ViewModel?.WantsReminderSound ?? true);
     }
 
     private void ShutdownForUpdate()    {
@@ -440,6 +460,7 @@ public partial class MainWindow : Window
 
         vm.IsCompact = vm.CompactMode || (vm.Settings.WindowSizedByUser && Height < CompactHeight);
         vm.IsShort = Height < ShortHeight;
+        vm.IsNarrow = Width < NarrowWidth;
         UpdateReveal();
     }
 

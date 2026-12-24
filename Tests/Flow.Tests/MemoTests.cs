@@ -640,7 +640,7 @@ internal static partial class Program
         Check("쓰는 중엔 본문을 안 바꿈", editor.Body, "절차\n[x] 하나\n둘");
         var r = editor.Flush()!;
         Check("저장 때 충돌", r.Outcome, SaveOutcome.Conflict);
-        Check("띠", editor.Banner, "다른 곳에서 먼저 고쳐서, 내 글은 충돌 사본으로 따로 남겼습니다");
+        Check("띠", editor.Banner, "다른 곳에서 먼저 고쳐서, 내 글은 충돌 사본으로 따로 남겼어요");
         Check("원본을 보여 줌", editor.Body.Contains("다른 PC"), true);
 
         editor.IsEditing = false;
@@ -656,7 +656,7 @@ internal static partial class Program
         var blocked = new MemoEditorState(new MemoStore(root, () => false, () => DateTime.Now));
         blocked.Open(editor.CurrentId!.Value); blocked.Edit("x");
         blocked.Flush();
-        Check("못 쓰면 dirty 유지", (blocked.IsDirty, blocked.Banner), (true, "저장하지 못했습니다 · 다시 시도 중"));
+        Check("못 쓰면 dirty 유지", (blocked.IsDirty, blocked.Banner), (true, "저장하지 못했어요 · 다시 시도 중"));
 
         // 추가: 줄바꿈 맞춤, 깨끗하면 저장 안 함, 보기 중 사라짐, 실패하면 다른 메모로 넘어가지 않음
         var crlf = store.Create("가\r\n나")!;
@@ -666,7 +666,7 @@ internal static partial class Program
         Check("고친 것 없으면 저장 안 함", plain.Flush(), (SaveResult?)null);
         File.Delete(crlf.Path);
         store.Scan(); plain.OnExternalChange();
-        Check("보는 중 지워짐", plain.Banner, "이 메모는 다른 곳에서 지워졌습니다");
+        Check("보는 중 지워짐", plain.Banner, "이 메모는 다른 곳에서 지워졌어요");
         Check("지워져도 글은 그대로 보임", plain.Body, "가\n나");
         Check("지워진 메모는 Flush 해도 되살리지 않음", plain.Flush(), (SaveResult?)null);
 
@@ -958,11 +958,11 @@ internal static partial class Program
         data.Tasks.Add(new TaskItem { Title = "정산", Order = 2, MemoId = a });
         data.Tasks.Add(new TaskItem { Title = "보고", Order = 1, MemoId = a });
         data.Tasks.Add(new TaskItem { Title = "다른 일", Order = 0, MemoId = b });
-        Check("연결된 항목", string.Join(", ", MemoLinks.LinkedItems(data, a)), "루틴 · AK넷 배포, 할 일 · 보고, 할 일 · 정산");
-        Check("다른 메모의 항목", string.Join(", ", MemoLinks.LinkedItems(data, b)), "할 일 · 다른 일");
+        Check("연결된 항목", string.Join(", ", MemoLinks.LinkedItems(data, a)), "루틴 \"AK넷 배포\", 할 일 \"보고\", 할 일 \"정산\"");
+        Check("다른 메모의 항목", string.Join(", ", MemoLinks.LinkedItems(data, b)), "할 일 \"다른 일\"");
         Check("아무도 안 가리키면 빈 목록", MemoLinks.LinkedItems(data, c).Count, 0);
         data.Tasks[1].MemoId = null;   // '보고' 하나만 연결 끊기
-        Check("하나를 끊어도 나머지는 그대로", string.Join(", ", MemoLinks.LinkedItems(data, a)), "루틴 · AK넷 배포, 할 일 · 정산");
+        Check("하나를 끊어도 나머지는 그대로", string.Join(", ", MemoLinks.LinkedItems(data, a)), "루틴 \"AK넷 배포\", 할 일 \"정산\"");
 
         if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("FLOW_DATA_DIR")))
         {

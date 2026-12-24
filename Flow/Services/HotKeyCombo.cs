@@ -68,13 +68,13 @@ public sealed class HotKeyCombo
 
         if (!TryVirtualKey(keyName, out var vk, out var canonical))
         {
-            reason = "이 키로는 잡을 수 없습니다. 글자·숫자·F키를 써 보세요.";
+            reason = "이 키로는 잡을 수 없어요. 글자·숫자·F키를 써 보세요.";
             return null;
         }
 
         if (!ctrl && !alt && !win)
         {
-            reason = "Ctrl · Alt · Win 중 하나는 있어야 합니다.";
+            reason = "Ctrl · Alt · Win 중 하나는 있어야 해요.";
             return null;
         }
 

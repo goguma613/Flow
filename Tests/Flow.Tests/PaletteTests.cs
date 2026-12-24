@@ -77,7 +77,7 @@ internal static partial class Program
     {
         var at = new DirectoryInfo(AppContext.BaseDirectory);
         while (at is not null && !File.Exists(Path.Combine(at.FullName, "Flow", "Flow.csproj"))) at = at.Parent;
-        return at?.FullName ?? throw new DirectoryNotFoundException("저장소 뿌리를 못 찾았습니다");
+        return at?.FullName ?? throw new DirectoryNotFoundException("저장소 뿌리를 못 찾았어요");
     }
 
     private static double Contrast(string a, string b)

@@ -298,22 +298,4 @@ public static class DayEngine
         if (index >= 0) data.History[index] = record;
         else data.History.Add(record);
     }
-
-    /// <summary>최근 <paramref name="days"/> 일의 달성률(0-1). 히트맵용, 오래된 날짜부터 반환.</summary>
-    public static IReadOnlyList<(DateOnly Date, double Rate)> RecentRates(AppData data, DateOnly today, int days)
-    {
-        var byDate = data.History.ToDictionary(h => h.Date);
-        var result = new List<(DateOnly, double)>(days);
-
-        for (var i = days - 1; i >= 0; i--)
-        {
-            var date = today.AddDays(-i);
-            if (byDate.TryGetValue(date, out var record) && record.RoutinesScheduled > 0)
-                result.Add((date, (double)record.RoutinesDone / record.RoutinesScheduled));
-            else
-                result.Add((date, 0));
-        }
-
-        return result;
-    }
 }

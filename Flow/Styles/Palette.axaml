@@ -57,12 +57,11 @@
       <SolidColorBrush x:Key="InfoBgBrush" Color="#EAF1FD" />
       <SolidColorBrush x:Key="InfoBorderBrush" Color="#B5CCF5" />
       <SolidColorBrush x:Key="InfoTextBrush" Color="#1B4796" />
-      <!-- 4주 달력 -->
-      <SolidColorBrush x:Key="Heat0Brush" Color="#E3E8EF" />
-      <SolidColorBrush x:Key="Heat1Brush" Color="#F6C9CD" />
-      <SolidColorBrush x:Key="Heat2Brush" Color="#EB8E96" />
-      <SolidColorBrush x:Key="Heat3Brush" Color="#DD5660" />
-      <SolidColorBrush x:Key="Heat4Brush" Color="#CE1F2D" />
+      <!-- 종이 색 고르기의 작은 그림. 지금 종이와 상관없이 늘 같은 색이다 -->
+      <SolidColorBrush x:Key="PaperLightBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="OnPaperLightBrush" Color="#14171C" />
+      <SolidColorBrush x:Key="PaperDarkBrush" Color="#262B34" />
+      <SolidColorBrush x:Key="OnPaperDarkBrush" Color="#F1F3F6" />
       <!-- Fluent 이 그리는 오른쪽 클릭 메뉴와 설명 풍선도 같은 종이로 -->
       <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="#FFFFFF" />
       <SolidColorBrush x:Key="MenuFlyoutPresenterBorderBrush" Color="#C4CBD6" />
@@ -123,12 +122,11 @@
       <SolidColorBrush x:Key="InfoBgBrush" Color="#1E2A3A" />
       <SolidColorBrush x:Key="InfoBorderBrush" Color="#2F4A6B" />
       <SolidColorBrush x:Key="InfoTextBrush" Color="#A9C8F0" />
-      <!-- 4주 달력 -->
-      <SolidColorBrush x:Key="Heat0Brush" Color="#353C48" />
-      <SolidColorBrush x:Key="Heat1Brush" Color="#5A3237" />
-      <SolidColorBrush x:Key="Heat2Brush" Color="#8A4448" />
-      <SolidColorBrush x:Key="Heat3Brush" Color="#C25C5C" />
-      <SolidColorBrush x:Key="Heat4Brush" Color="#FF7B78" />
+      <!-- 종이 색 고르기의 작은 그림. 지금 종이와 상관없이 늘 같은 색이다 -->
+      <SolidColorBrush x:Key="PaperLightBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="OnPaperLightBrush" Color="#14171C" />
+      <SolidColorBrush x:Key="PaperDarkBrush" Color="#262B34" />
+      <SolidColorBrush x:Key="OnPaperDarkBrush" Color="#F1F3F6" />
       <!-- Fluent 이 그리는 오른쪽 클릭 메뉴와 설명 풍선도 같은 종이로 -->
       <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="#2D333D" />
       <SolidColorBrush x:Key="MenuFlyoutPresenterBorderBrush" Color="#4A5362" />

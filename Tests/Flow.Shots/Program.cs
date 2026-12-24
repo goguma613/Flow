@@ -15,7 +15,7 @@ namespace Flow;
 
 /// <summary>
 /// 화면을 그림으로 찍는다.
-/// 쓰는 법: dotnet run --project Tests/Flow.Shots -- 나올폴더 [light|dark|both|act|steps|rare|sizes|play]
+/// 쓰는 법: dotnet run --project Tests/Flow.Shots -- 나올폴더 [light|dark|both|act|steps|rare|rest|sizes|play]
 /// </summary>
 internal static class Program
 {
@@ -26,7 +26,7 @@ internal static class Program
     {
         if (args.Length == 0)
         {
-            Console.WriteLine("쓰는 법: Flow.Shots 나올폴더 [light|dark|both|act|steps|rare|sizes|play]");
+            Console.WriteLine("쓰는 법: Flow.Shots 나올폴더 [light|dark|both|act|steps|rare|rest|sizes|play]");
             return 1;
         }
 
@@ -41,9 +41,9 @@ internal static class Program
 
         BuildAvaloniaApp().SetupWithoutStarting();
 
-        if (which is "act" or "steps" or "rare" or "sizes" or "play")
+        if (which is "act" or "steps" or "rare" or "rest" or "sizes" or "play")
         {
-            var code = which switch { "act" => Act.Run(data, _out), "steps" => Act.RunSteps(data), "rare" => Act.RunStepsRare(data), "sizes" => Sizes.Run(data), _ => Play.Run(data) };
+            var code = which switch { "act" => Act.Run(data, _out), "steps" => Act.RunSteps(data), "rare" => Act.RunStepsRare(data), "rest" => Act.RunRest(data), "sizes" => Sizes.Run(data), _ => Play.Run(data) };
             Directory.Delete(data, recursive: true);
             return code;
         }
@@ -114,10 +114,10 @@ internal static class Program
         vm.SelectTabCommand.Execute("0");
 
         vm.ToggleSettingsCommand.Execute(null); Snap("7-설정");
-        for (var group = 0; group < 4; group++)
+        for (var page = 1; page < 4; page++)
         {
-            vm.ToggleSettingsGroupCommand.Execute(group.ToString());
-            Snap($"7-설정-{group}");
+            window.FindControl<ScrollViewer>("SettingsScroll")!.Offset = new Vector(0, page * 500);
+            Snap($"7-설정-{page}");
         }
         vm.ToggleSettingsCommand.Execute(null);
         vm.ToggleHelpCommand.Execute(null); Snap("8-사용법");

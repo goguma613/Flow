@@ -107,7 +107,7 @@ internal static partial class Act
         ClickText("끝낸 일 1개");
         Check("다시 접힘", _vm.ShowCompleted, false);
 
-        ClickText("예정 3개");
+        ClickText("예정 4개");
         Check("예정이 펼쳐짐", Has("치과"), true);
         Wait(0.2);
         Check("펼친 것이 화면에 보임", OnScreen(Line("치과")), true);
@@ -116,8 +116,8 @@ internal static partial class Act
         Check("예정도 끝나고 제자리에 머묾", (Has("치과"), Row("치과").IsDone), (true, true));
         Leave();
         Wait(3.4);
-        Check("예정에서 끝낸 것이 접힘", (Has("치과"), _vm.UpcomingHeader), (false, "예정 2개"));
-        ClickText("예정 2개");
+        Check("예정에서 끝낸 것이 접힘", (Has("치과"), _vm.UpcomingHeader), (false, "예정 3개"));
+        ClickText("예정 3개");
     }
 
     // ── 마우스를 올렸을 때 ──
@@ -273,7 +273,7 @@ internal static partial class Act
 
     private static void Strap()
     {
-        Button Icon(int index) => _window.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("strapicon")).ElementAt(index);
+        Button Icon(int index) => _window.FindControl<Border>("Strap")!.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("strapicon")).ElementAt(index);
 
         var pinned = _vm.AlwaysOnTop;
         Click(Icon(0));

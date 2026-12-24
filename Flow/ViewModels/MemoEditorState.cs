@@ -15,12 +15,12 @@ namespace Flow.ViewModels;
 /// </summary>
 public sealed class MemoEditorState
 {
-    public const string ConflictBanner = "다른 곳에서 먼저 고쳐서, 내 글은 충돌 사본으로 따로 남겼습니다";
-    public const string MissingBanner = "이 메모는 다른 곳에서 지워졌습니다. 쓰던 글은 새 메모로 남겼습니다";
-    public const string DeletedBanner = "이 메모는 다른 곳에서 지워졌습니다";
-    public const string FailedBanner = "저장하지 못했습니다 · 다시 시도 중";
-    public const string UnreadableBanner = "이 메모를 지금 읽지 못했습니다 · 잠시 뒤 다시 열어 보세요";
-    public const string CloseRefusedBanner = "저장하지 못한 글이 있어 닫지 않았습니다 · 저장되면 닫을 수 있습니다";
+    public const string ConflictBanner = "다른 곳에서 먼저 고쳐서, 내 글은 충돌 사본으로 따로 남겼어요";
+    public const string MissingBanner = "이 메모는 다른 곳에서 지워졌어요. 쓰던 글은 새 메모로 남겼어요";
+    public const string DeletedBanner = "이 메모는 다른 곳에서 지워졌어요";
+    public const string FailedBanner = "저장하지 못했어요 · 다시 시도 중";
+    public const string UnreadableBanner = "이 메모를 지금 읽지 못했어요 · 잠시 뒤 다시 열어 보세요";
+    public const string CloseRefusedBanner = "저장하지 못한 글이 있어 닫지 않았어요 · 저장되면 닫을 수 있어요";
 
     private readonly MemoStore _store;
 

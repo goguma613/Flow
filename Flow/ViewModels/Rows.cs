@@ -86,6 +86,9 @@ public abstract partial class RowBase : ObservableObject
 
     protected abstract string WhenText { get; }
 
+    /// <summary>시각만. 날짜가 이미 옆에 있는 예정 탭이 쓴다.</summary>
+    public virtual string ClockText => "";
+
     protected virtual int StreakCount => 0;
 
     protected virtual bool IsDaily => true;
@@ -129,6 +132,7 @@ public abstract partial class RowBase : ObservableObject
         if (!IsDone) _right = RowWords.Right(IsRinging ? RingText : "", OverdueCount, WhenText, IsCompact ? 0 : StreakCount, IsDaily);
 
         OnPropertyChanged(nameof(RightText));
+        OnPropertyChanged(nameof(ClockText));
         OnPropertyChanged(nameof(IsRightRinging));
         OnPropertyChanged(nameof(IsRightOverdue));
         OnPropertyChanged(nameof(IsRightPlain));
@@ -451,21 +455,27 @@ public sealed partial class RoutineRow : RowBase
         base.RefreshRight();
         OnPropertyChanged(nameof(ShowStreak));
         OnPropertyChanged(nameof(HasReminder));
-        OnPropertyChanged(nameof(ShowTime));
-        OnPropertyChanged(nameof(TimeText));
+        OnPropertyChanged(nameof(StreakText));
+        OnPropertyChanged(nameof(ShowLate));
+        OnPropertyChanged(nameof(EveryText));
+        OnPropertyChanged(nameof(MarkTip));
     }
 
     public Routine Model { get; }
 
-    // 아래 넷은 루틴 탭의 줄이 쓴다. 오늘 화면은 RightText 하나로 된다.
-    public int Streak => Model.Streak;
+    // 아래는 루틴 탭의 줄이 쓴다. 오늘 화면은 RightText 하나로 된다.
 
     /// <summary>울리는 동안에는 그 자리를 알림 표시에 내준다. 둘이 겹치면 시끄럽다.</summary>
-    public bool ShowStreak => StreakCount > 1 && !IsCompact && !IsRinging;
+    public bool ShowStreak => StreakCount > 1 && !IsCompact && !IsRinging && IsScheduledToday;
 
-    public string TimeText => Model.Time is { } time ? RowWords.Clock(time) : "";
+    public string StreakText => RowWords.Streak(StreakCount, IsDaily);
 
-    public bool ShowTime => Model.Time.HasValue && !IsRinging;
+    public bool ShowLate => HasOverdue && !IsRinging;
+
+    /// <summary>"매일" · "매일 22시" · "매월 25일".</summary>
+    public string EveryText => Model.Time is { } time ? $"{RepeatText} {RowWords.Clock(time)}" : RepeatText;
+
+    public string? MarkTip => IsScheduledToday ? null : IsRepeatMissing ? "반복 정보가 없어요. 오른쪽 클릭에서 반복을 다시 정해 주세요" : "오늘은 차례가 아니에요";
 
     public override bool HasReminder => Model.Remind;
 
@@ -493,13 +503,13 @@ public sealed partial class RoutineRow : RowBase
         : DayEngine.HasRule(Model) ? RepeatEngine.Describe(Model.Repeat!)
         : DaysText;
 
-    /// <summary>오늘 화면에 없는 루틴이 다음에 오는 날. "다음 11/25". 오늘 있는 것은 빈 글.</summary>
+    /// <summary>오늘 차례가 아닌 루틴이 다음에 오는 날. "모레" · "11/25". 오늘 있는 것은 빈 글.</summary>
     public string NextText
     {
         get
         {
             if (IsScheduledToday || IsRepeatMissing) return "";
-            return DayEngine.NextDay(Model, _owner.Today) is { } next ? $"다음 {next.Month}/{next.Day}" : "";
+            return DayEngine.NextDay(Model, _owner.Today) is { } next ? RowWords.NextDay(next, _owner.Today) : "";
         }
     }
 
@@ -514,7 +524,6 @@ public sealed partial class RoutineRow : RowBase
     {
         Show(Model.Title, Model.DoneToday);
 
-        OnPropertyChanged(nameof(Streak));
         OnPropertyChanged(nameof(DaysText));
         OnPropertyChanged(nameof(IsEveryDay));
         OnPropertyChanged(nameof(IsScheduledToday));
@@ -562,6 +571,8 @@ public sealed partial class TaskRow : RowBase
     }
 
     protected override bool IsRoutineItem => false;
+
+    public override string ClockText => Model.DueTime is { } time ? RowWords.Clock(time) : "";
 
     protected override void ApplyDone(bool done) => _owner.SetTaskDone(this, done);
 

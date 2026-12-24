@@ -81,6 +81,39 @@ public static class RowWords
     /// <summary>"8일째"는 여드레 밀린 것으로도 읽혀서 "연속"을 붙인다. 매일이 아닌 루틴은 날이 아니라 번을 센다.</summary>
     public static string Streak(int count, bool everyDay) => everyDay ? $"{count}일 연속" : $"{count}번 연속";
 
+    /// <summary>루틴 탭에서 오늘 차례가 아닌 루틴이 다음에 오는 날. "모레" · "1/5".</summary>
+    public static string NextDay(DateOnly next, DateOnly today) => (next.DayNumber - today.DayNumber) switch
+    {
+        <= 0 => "",
+        1 => "내일",
+        2 => "모레",
+        _ => $"{next.Month}/{next.Day}"
+    };
+
+    /// <summary>메모를 언제 고쳤는지. "방금" · "40분 전" · "3시간 전" · "어제" · "2일 전" · "11/3".</summary>
+    public static string Ago(DateTime at, DateTime now)
+    {
+        var minutes = (now - at).TotalMinutes;
+        if (minutes < 1) return "방금";
+        if (minutes < 60) return $"{(int)minutes}분 전";
+        var days = DateOnly.FromDateTime(now).DayNumber - DateOnly.FromDateTime(at).DayNumber;
+        return days switch
+        {
+            0 => $"{(int)minutes / 60}시간 전",
+            1 => "어제",
+            < 7 => $"{days}일 전",
+            _ when at.Year == now.Year => $"{at.Month}/{at.Day}",
+            _ => $"{at.Year}. {at.Month}. {at.Day}."
+        };
+    }
+
+    /// <summary>예정 탭의 예시 날짜. 12월에 "9/15" 가 보이면 지난 날로 읽혀서 그때그때 두 주 뒤로 만든다.</summary>
+    public static string ExampleDate(DateOnly today)
+    {
+        var date = today.AddDays(14);
+        return $"{date.Month}/{date.Day}";
+    }
+
     /// <summary>적는 중의 미리보기 첫 줄.</summary>
     public static string AddTask(DateOnly due, DateOnly today) => (due.DayNumber - today.DayNumber) switch
     {

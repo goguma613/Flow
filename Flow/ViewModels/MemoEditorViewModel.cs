@@ -27,6 +27,9 @@ public sealed partial class MemoEditorViewModel : ObservableObject, IDisposable
     /// <summary>태그 칸 아래 짧은 안내가 떠 있는 시간.</summary>
     private static readonly TimeSpan TagHintDelay = TimeSpan.FromSeconds(4);
 
+    /// <summary>지운 메모를 바로 되돌릴 수 있는 시간. 위젯에서 할 일을 지웠을 때와 같다.</summary>
+    private static readonly TimeSpan UndoDelay = TimeSpan.FromSeconds(8);
+
     /// <summary>태그를 적는 동안 보여 줄 기존 태그 수.</summary>
     private const int MaxTagSuggestions = 6;
 
@@ -61,7 +64,16 @@ public sealed partial class MemoEditorViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool _isDaily;
     [ObservableProperty] private bool _hasChecked;
 
-    /// <summary>태그 줄 아래 "연결: 루틴 · …, 할 일 · …". 이 메모를 가리키는 것이 없으면 숨긴다.</summary>
+    /// <summary>읽는 화면 왼쪽 위. "40분 전에 고쳤어요"</summary>
+    [ObservableProperty] private string _editedText = "";
+
+    /// <summary>방금 지운 메모를 알리고 되돌리게 하는 줄. 잠깐 뒤 사라진다(휴지통에는 남는다).</summary>
+    [ObservableProperty] private string _deletedText = "";
+    [ObservableProperty] private bool _hasDeleted;
+    private Guid? _deletedId;
+    private readonly DispatcherTimer _deletedTimer;
+
+    /// <summary>본문 아래 '할 일 "…"에 연결된 메모예요.' 이 메모를 가리키는 것이 없으면 숨긴다.</summary>
     [ObservableProperty] private string _linkText = "";
     [ObservableProperty] private bool _hasLinks;
     [ObservableProperty] private string? _banner;
@@ -140,6 +152,9 @@ public sealed partial class MemoEditorViewModel : ObservableObject, IDisposable
             TagHint = null;
             HasTagHint = false;
         };
+
+        _deletedTimer = new DispatcherTimer { Interval = UndoDelay };
+        _deletedTimer.Tick += (_, _) => ForgetDeleted();
 
         Main.MemoRows.CollectionChanged += OnRowsChanged;
         Main.MemoLinksChanged += RefreshLinks;
@@ -358,7 +373,7 @@ public sealed partial class MemoEditorViewModel : ObservableObject, IDisposable
         // 하루가 막 바뀌어 위젯이 아직 롤오버를 하지 않았어도 지금의 논리적 날짜를 적는다.
         var today = DayEngine.LogicalDate(DateTime.Now, Main.DayStartHour);
         var done = _state.SetDaily(!_state.IsDaily, today);
-        AfterHeaderAction(done, "매일 초기화를 바꾸지 못했습니다");
+        AfterHeaderAction(done, "매일 초기화를 바꾸지 못했어요");
     }
 
     /// <summary>'모두 풀기'. 쓰던 글을 먼저 저장하고 체크를 지금 모두 푼다(날짜와 상관없이).</summary>
@@ -368,7 +383,7 @@ public sealed partial class MemoEditorViewModel : ObservableObject, IDisposable
         _saveTimer.Stop();
         var done = _state.UncheckAll();
         // 저장하고 보니 풀 체크가 없었으면(다른 곳에서 이미 풂) 실패가 아니다.
-        AfterHeaderAction(done, _state.HasChecked ? "체크를 풀지 못했습니다" : null);
+        AfterHeaderAction(done, _state.HasChecked ? "체크를 풀지 못했어요" : null);
     }
 
     /// <summary>
@@ -392,6 +407,7 @@ public sealed partial class MemoEditorViewModel : ObservableObject, IDisposable
         var at = rows.Select(r => r.Id).ToList().IndexOf(id);
 
         _saveTimer.Stop();
+        var title = DisplayTitle(_state.Body);
         var deleted = _state.Delete();
         // 지우기 앞 저장이 충돌 사본이나 새 메모를 만들었을 수 있다. 스스로 쓴 파일은 훑기가 알려 주지 않으니 직접 맞춘다.
         Main.RefreshMemoList();
@@ -408,6 +424,36 @@ public sealed partial class MemoEditorViewModel : ObservableObject, IDisposable
         var next = PickNext(at);
         if (next is { } nextId) _state.Open(nextId);   // 앞에서 저장했으니 여기서는 저장할 것이 없다
         Sync();
+
+        _deletedId = id;
+        DeletedText = (title.Length > 0 ? title : "메모") + " 지움";
+        HasDeleted = true;
+        _deletedTimer.Stop();
+        _deletedTimer.Start();
+    }
+
+    /// <summary>방금 지운 메모를 되살려 다시 연다.</summary>
+    [RelayCommand]
+    private void UndoDelete()
+    {
+        if (_deletedId is not { } id) return;
+        ForgetDeleted();
+        if (!Main.Memos.RestoreFromTrash(id))
+        {
+            ShowTagHint("되살리지 못했어요");
+            return;
+        }
+
+        Main.RefreshMemoList();
+        RefreshTrash();
+        Open(id);
+    }
+
+    private void ForgetDeleted()
+    {
+        _deletedTimer.Stop();
+        _deletedId = null;
+        HasDeleted = false;
     }
 
     /// <summary>지운 것이 빠졌으니 같은 자리에 오는 것이 '다음'이다. 없으면 위로 찾는다.</summary>
@@ -450,9 +496,10 @@ public sealed partial class MemoEditorViewModel : ObservableObject, IDisposable
     private void Restore()
     {
         if (SelectedTrash is not { } row) return;
+        if (_deletedId == row.Id) ForgetDeleted();
         if (!Main.Memos.RestoreFromTrash(row.Id))
         {
-            Main.Announce("되살리지 못했습니다");
+            Main.Announce("되살리지 못했어요");
             return;
         }
 
@@ -486,7 +533,7 @@ public sealed partial class MemoEditorViewModel : ObservableObject, IDisposable
         var name = MemoFormat.NormalizeTag(raw);
         if (name is null)
         {
-            ShowTagHint("태그에는 띄어쓰기·#·쉼표를 넣을 수 없습니다");
+            ShowTagHint("태그에는 띄어쓰기·#·쉼표를 넣을 수 없어요");
             return;
         }
 
@@ -498,7 +545,7 @@ public sealed partial class MemoEditorViewModel : ObservableObject, IDisposable
 
         if (!FlushForTags()) return;
         if (_state.SetTags(_state.Tags.Append(name).ToList())) TagInput = "";
-        else ShowTagHint("태그를 저장하지 못했습니다");
+        else ShowTagHint("태그를 저장하지 못했어요");
         AfterTagsChanged();
     }
 
@@ -508,7 +555,7 @@ public sealed partial class MemoEditorViewModel : ObservableObject, IDisposable
         if (!FlushForTags()) return;
 
         var rest = _state.Tags.Where(t => !string.Equals(t, name, StringComparison.OrdinalIgnoreCase)).ToList();
-        if (!_state.SetTags(rest)) ShowTagHint("태그를 저장하지 못했습니다");
+        if (!_state.SetTags(rest)) ShowTagHint("태그를 저장하지 못했어요");
         AfterTagsChanged();
     }
 
@@ -518,7 +565,7 @@ public sealed partial class MemoEditorViewModel : ObservableObject, IDisposable
         if (!_state.IsDirty) return true;
         Flush();
         if (!_state.IsDirty && _state.CurrentId is not null) return true;
-        ShowTagHint("글을 저장하지 못해 태그를 바꾸지 않았습니다");
+        ShowTagHint("글을 저장하지 못해 태그를 바꾸지 않았어요");
         return false;
     }
 
@@ -622,7 +669,8 @@ public sealed partial class MemoEditorViewModel : ObservableObject, IDisposable
             : HasMemo ? DisplayTitle(_state.Body) : "";
         HasBarTitle = BarTitle.Length > 0;
         ModeText = IsEditing ? "완료" : "고치기";
-        ModeTip = IsEditing ? "읽기로 (Esc · Ctrl+E)" : "고치기 (Ctrl+E)";
+        ModeTip = IsEditing ? "Esc 나 Ctrl+E 로도 돼요" : "Ctrl+E 로도 돼요";
+        EditedText = EditedWords();
 
         MarkCurrentRows();
         RefreshTagChips();
@@ -630,6 +678,16 @@ public sealed partial class MemoEditorViewModel : ObservableObject, IDisposable
         UpdatePane();
         TrackHolding();
         RefreshPhoneWait();
+    }
+
+    /// <summary>"40분 전에 고쳤어요". 어제 · 방금은 "에" 없이.</summary>
+    private string EditedWords()
+    {
+        if (IsTrashView || _state.CurrentId is not { } id) return "";
+        if (Main.Memos.Memos.FirstOrDefault(m => m.Id == id) is not { } memo) return "";
+        var at = memo.Updated.Kind == DateTimeKind.Utc ? memo.Updated.ToLocalTime() : memo.Updated;
+        var ago = RowWords.Ago(at, DateTime.Now);
+        return ago is "방금" or "어제" ? ago + " 고쳤어요" : ago + "에 고쳤어요";
     }
 
     /// <summary>쓰는 중으로 잡은 메모가 바뀌었으면(쓰기 시작·Esc·저장됨·다른 메모) 위젯에 알린다.</summary>
@@ -645,15 +703,16 @@ public sealed partial class MemoEditorViewModel : ObservableObject, IDisposable
     private void RefreshPhoneWait()
     {
         var count = !IsTrashView && _state.CurrentId is { } id ? Main.PhoneEditsWaiting(id) : 0;
-        PhoneWait = count > 0 ? $"휴대폰에서 고친 것 {count}개가 기다립니다 · Esc 로 쓰기를 마치면 들어갑니다" : null;
+        PhoneWait = count > 0 ? $"휴대폰에서 고친 것 {count}개가 기다려요 · Esc 로 쓰기를 마치면 들어가요" : null;
         HasPhoneWait = count > 0;
     }
 
-    /// <summary>이 메모를 가리키는 루틴·할 일을 "연결: …" 한 줄로. 위젯에서 연결을 바꾸면 MemoLinksChanged 로도 온다.</summary>
+    /// <summary>이 메모를 가리키는 루틴·할 일을 한 문장으로. 위젯에서 연결을 바꾸면 MemoLinksChanged 로도 온다.</summary>
     private void RefreshLinks()
     {
         var items = !IsTrashView && _state.CurrentId is { } id ? Main.LinkedItems(id) : Array.Empty<string>();
-        LinkText = items.Count > 0 ? "연결: " + string.Join(", ", items) : "";
+        LinkText = items.Count == 0 ? ""
+            : string.Join(", ", items) + "에 연결된 메모예요." + (ReadLines.Any(l => l.Kind == MemoLineKind.Check) ? " 여기서 체크하면 거기에도 체크돼요." : "");
         HasLinks = items.Count > 0;
     }
 
@@ -670,8 +729,8 @@ public sealed partial class MemoEditorViewModel : ObservableObject, IDisposable
         var noMemos = Main.Memos.Memos.Count == 0;
         EmptyPaneText = IsTrashView
             ? (TrashRows.Count == 0 ? "지운 메모는 30일 동안 남아요" : "왼쪽에서 되살릴 메모를 고르세요")
-            : noMemos ? "새 메모는 위젯 메모 탭 아래 입력칸에서 만들어요" : "왼쪽에서 메모를 고르세요";
-        ListEmptyText = noMemos ? "아직 메모가 없습니다" : "찾는 메모가 없습니다";
+            : noMemos ? "왼쪽 위 +를 누르면 새 메모를 적을 수 있어요" : "왼쪽에서 메모를 고르세요";
+        ListEmptyText = noMemos ? "아직 메모가 없어요" : "찾는 메모가 없어요";
     }
 
     /// <summary>제목 줄에서 줄 머리 기호(# · ## · 1. · - · [ ])를 뗀 글. 목록 줄의 제목과 같다.</summary>
@@ -696,7 +755,8 @@ public sealed partial class MemoEditorViewModel : ObservableObject, IDisposable
                 if (line == titleLine) started = true;
                 continue;
             }
-            ReadLines.Add(new MemoLineView(line, this, !readOnly));
+            var first = line.Kind == MemoLineKind.Check && ReadLines.LastOrDefault()?.Kind != MemoLineKind.Check;
+            ReadLines.Add(new MemoLineView(line, this, !readOnly, first));
         }
 
         // 제목 바로 아래 빈 줄은 칩 줄과 겹쳐 틈만 벌린다.
@@ -755,6 +815,7 @@ public sealed partial class MemoEditorViewModel : ObservableObject, IDisposable
         _saveTimer.Stop();
         _retryTimer.Stop();
         _tagHintTimer.Stop();
+        _deletedTimer.Stop();
         Main.MemoRows.CollectionChanged -= OnRowsChanged;
         Main.MemoLinksChanged -= RefreshLinks;
         Main.PhoneHeldChanged -= RefreshPhoneWait;
@@ -769,7 +830,7 @@ public sealed partial class MemoLineView : ObservableObject
 {
     private readonly MemoEditorViewModel _owner;
 
-    public MemoLineView(MemoLine line, MemoEditorViewModel owner, bool canToggle)
+    public MemoLineView(MemoLine line, MemoEditorViewModel owner, bool canToggle, bool isFirstCheck = false)
     {
         _owner = owner;
         Index = line.Index;
@@ -778,6 +839,7 @@ public sealed partial class MemoLineView : ObservableObject
         Marker = line.Marker ?? "";
         Checked = line.Checked;
         CanToggle = canToggle;
+        IsFirstCheck = isFirstCheck;
         IndentWidth = line.Indent * IndentStep;
     }
 
@@ -789,6 +851,9 @@ public sealed partial class MemoLineView : ObservableObject
     public string Text { get; }
     public string Marker { get; }
     public bool Checked { get; }
+
+    /// <summary>이어지는 체크 줄의 첫 줄. 위에도 실선을 긋는다.</summary>
+    public bool IsFirstCheck { get; }
 
     /// <summary>체크·번호·점 줄을 들여쓴 만큼 기호와 글을 함께 미는 너비.</summary>
     public double IndentWidth { get; }
