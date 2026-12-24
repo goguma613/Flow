@@ -36,9 +36,9 @@
 
 `net10.0`, `AssemblyName` 은 `Flow`(그래야 `avares://Flow/…` 가 맞는다). `Flow/` 의 `.cs` · `.axaml` · `Assets` 를 링크로 물리고, Windows 에서만 되는 `Program.cs` · `Notifier.cs` · `StartupService.cs` · `GlobalHotKey.cs` 는 빼고 같은 이름의 빈 것으로 채운다.
 
-- [ ] `dotnet run --project Tests/Flow.Shots -- <나올 폴더> [light|dark|both]` 이 `FLOW_DATA_DIR` 없이도 임시 폴더에 예시 자료(시안과 같은 할 일)를 심고 오늘 · 루틴 · 예정 · 메모 · 설정 · 사용법 · 반복 창 · 컴팩트 · 메모 창을 PNG 로 남긴다
-- [ ] 바꾸기 전 모습을 찍어 둔다(견줄 것)
-- [ ] 커밋 `화면 찍는 도구`
+- [x] `dotnet run --project Tests/Flow.Shots -- <나올 폴더> [light|dark|both]` 이 `FLOW_DATA_DIR` 없이도 임시 폴더에 예시 자료(시안과 같은 할 일)를 심고 오늘 · 루틴 · 예정 · 메모 · 설정 · 사용법 · 반복 창 · 컴팩트 · 메모 창을 PNG 로 남긴다
+- [x] 바꾸기 전 모습을 찍어 둔다(견줄 것)
+- [x] 커밋 `화면 찍는 도구`
 
 ### Task 2: 두 벌의 색
 
@@ -46,10 +46,10 @@
 
 **Produces:** 지금 있는 색 이름을 그대로 두고(값만 바꾼다) `OnAccentBrush`(먹으로 채운 것 위의 글자) · `StampBrush` · `OnStampBrush` · `StrapBrush` · `OnStrapBrush` · `HighlightBrush` · `SaturdayBrush` · `SundayBrush` 를 더한다. `AccentBrush` 는 먹, 끝냈다는 동그라미 · 달력 칸은 도장색.
 
-- [ ] 시험 `PaletteTests`: 두 벌의 이름이 똑같다 · `.axaml` 어디에도 `StaticResource …Brush` 가 없다 · `Palette.axaml` 밖에 `#색` 이 없다(그림자 하나만 예외) · 글자/바탕 짝마다 대비 4.5 이상
-- [ ] 실패를 본 뒤 `Palette.axaml` 을 만들고 쓰는 쪽을 `DynamicResource` 로 바꾼다
-- [ ] 시험 `실패 0`, 두 종이로 찍어 안 보이는 글 · 체크가 없는지 본다
-- [ ] 커밋 `색을 두 벌의 종이로`
+- [x] 시험 `PaletteTests`: 두 벌의 이름이 똑같다 · `.axaml` 어디에도 `StaticResource …Brush` 가 없다 · `Palette.axaml` 밖에 `#색` 이 없다(그림자 하나만 예외) · 글자/바탕 짝마다 대비 4.5 이상
+- [x] 실패를 본 뒤 `Palette.axaml` 을 만들고 쓰는 쪽을 `DynamicResource` 로 바꾼다
+- [x] 시험 `실패 0`, 두 종이로 찍어 안 보이는 글 · 체크가 없는지 본다
+- [x] 커밋 `색을 두 벌의 종이로`
 
 ### Task 3: 종이 색 고르기
 
@@ -69,19 +69,19 @@ public IRelayCommand<string> SetPaperModeCommand { get; }
 public bool IsPaperNight, IsPaperLight, IsPaperDark { get; }
 ```
 
-- [ ] 시험: 18:59 밝음 · 19:00 어두움 · 23:59 · 00:00 · 06:59 어두움 · 07:00 밝음, 흰 종이는 늘 밝음, 어두운 종이는 늘 어두움, 99 는 0 과 같음; `DeviceStore` 에 남겼다 읽으면 2 가 돌아옴; `PaperMode` 없는 옛 파일을 읽으면 0 이고 창 위치 · 단축키는 그대로; `data.json` 에 `PaperMode` 가 안 들어감
-- [ ] 만들고 `실패 0`
-- [ ] 도구에서 켜 둔 채 흰 종이 → 어두운 종이로 바꾼 그림과, 처음부터 어두운 종이로 켠 그림이 같다
-- [ ] 커밋 `종이 색 고르기`
+- [x] 시험: 18:59 밝음 · 19:00 어두움 · 23:59 · 00:00 · 06:59 어두움 · 07:00 밝음, 흰 종이는 늘 밝음, 어두운 종이는 늘 어두움, 99 는 0 과 같음; `DeviceStore` 에 남겼다 읽으면 2 가 돌아옴; `PaperMode` 없는 옛 파일을 읽으면 0 이고 창 위치 · 단축키는 그대로; `data.json` 에 `PaperMode` 가 안 들어감
+- [x] 만들고 `실패 0`
+- [x] 도구에서 켜 둔 채 흰 종이 → 어두운 종이로 바꾼 그림과, 처음부터 어두운 종이로 켠 그림이 같다
+- [x] 커밋 `종이 색 고르기`
 
 ### Task 4: 글꼴
 
 **Files:** Create `Flow/Assets/Fonts/`(글꼴 네 개, `OFL-BlackHanSans.txt`, `OFL-IBMPlexSansKR.txt`); Modify `Flow/App.axaml`(`BodyFont` · `TitleFont`), `Flow/Program.cs`, `Flow/Flow.csproj`(Inter 빼기), 두 창의 `FontFamily`, 판 제목 · 메모 제목
 
-- [ ] 기본 글꼴을 `FontManagerOptions.DefaultFamilyName` 으로 정해 메뉴 · 풍선도 같은 글꼴이 되게 한다
-- [ ] 400 · 500 · 700 이 서로 다른 굵기로 그려지는지, `—` `→` `…` `⌄` 와 한자 · 이모지가 네모로 안 나오는지 찍어 본다
-- [ ] `dotnet publish -c Release` 로 exe 크기를 앞뒤로 재어 설계 문서 1절에 적는다
-- [ ] 커밋 `글꼴`
+- [x] 기본 글꼴을 `FontManagerOptions.DefaultFamilyName` 으로 정해 메뉴 · 풍선도 같은 글꼴이 되게 한다
+- [x] 400 · 500 · 700 이 서로 다른 굵기로 그려지는지, `—` `→` `…` `⌄` 와 한자 · 이모지가 네모로 안 나오는지 찍어 본다
+- [x] `dotnet publish -c Release` 로 exe 크기를 앞뒤로 재어 설계 문서 1절에 적는다
+- [x] 커밋 `글꼴`
 
 ### Task 5: 검토
 

@@ -36,6 +36,9 @@
     <Compile Include="../../Flow/Services/MemoLinks.cs" />
     <Compile Include="../../Flow/Services/MemoEditing.cs" />
     <Compile Include="../../Flow/ViewModels/MemoEditorState.cs" />
+    <Compile Include="PaletteTests.cs" />
+    <Compile Include="PaperTests.cs" />
+    <Compile Include="../../Flow/Services/PaperRule.cs" />
     <Compile Include="RepeatTests.cs" />
     <Compile Include="RepeatFixTests.cs" />
     <Compile Include="../../Flow/Models/Repeat.cs" />

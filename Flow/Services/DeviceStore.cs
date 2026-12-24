@@ -56,6 +56,7 @@ public static class DeviceStore
         data.Settings.MemoWindowWidth = state.MemoWindowWidth;
         data.Settings.MemoWindowHeight = state.MemoWindowHeight;
         data.Settings.CompactMode = state.CompactMode;
+        data.Settings.PaperMode = state.PaperMode;
         data.Settings.RunAtStartup = state.RunAtStartup;
         data.Settings.HotKey = state.HotKey ?? "";
         data.Settings.LastBackupDate = state.LastBackupDate;
@@ -101,6 +102,7 @@ public static class DeviceStore
             MemoWindowWidth = data.Settings.MemoWindowWidth,
             MemoWindowHeight = data.Settings.MemoWindowHeight,
             CompactMode = data.Settings.CompactMode,
+            PaperMode = data.Settings.PaperMode,
             RunAtStartup = data.Settings.RunAtStartup,
             HotKey = data.Settings.HotKey,
             LastBackupDate = data.Settings.LastBackupDate,

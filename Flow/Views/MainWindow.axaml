@@ -14,7 +14,7 @@
         TransparencyLevelHint="Transparent"
         ShowInTaskbar="True"
         Topmost="{Binding AlwaysOnTop}"
-        FontFamily="Inter, Malgun Gothic, Segoe UI">
+        FontFamily="{StaticResource BodyFont}">
 
   <Window.Resources>
     <!-- 예정 줄은 예정 탭과 오늘 화면 아래, 두 곳에서 같은 모습으로 쓰인다. -->
@@ -57,11 +57,11 @@
                         <TextBlock Grid.Column="3" Text="{Binding RingText}"
                                    IsVisible="{Binding IsRinging}"
                                    FontSize="11" FontWeight="Medium"
-                                   Foreground="{StaticResource AccentBrush}"
+                                   Foreground="{DynamicResource AccentBrush}"
                                    VerticalAlignment="Center" />
                         <Border Grid.Column="3" Classes="badge" IsVisible="{Binding ShowDue}">
                           <TextBlock Text="{Binding DueText}" FontSize="11"
-                                     Foreground="{StaticResource TextSecondaryBrush}" />
+                                     Foreground="{DynamicResource TextSecondaryBrush}" />
                         </Border>
                         <Button Grid.Column="4" Classes="rowaction" Margin="6,0,0,0"
                                 Command="{Binding DeleteCommand}" ToolTip.Tip="삭제">
@@ -81,9 +81,9 @@
   <Panel>
 
     <Border CornerRadius="16"
-            Background="#F217171A"
+            Background="{DynamicResource PanelBrush}"
             BorderThickness="1"
-            BorderBrush="{StaticResource BorderBrush}"
+            BorderBrush="{DynamicResource BorderBrush}"
             ClipToBounds="True">
 
       <!-- 줄 0 머리말 · 1 탭(보통) · 2 목록 · 3 업데이트 · 4 탭(컴팩트) · 5 입력.
@@ -102,7 +102,7 @@
                 <TextBlock Text="{Binding DateText}"
                            FontSize="17"
                            FontWeight="Medium"
-                           Foreground="{StaticResource TextPrimaryBrush}" />
+                           Foreground="{DynamicResource TextPrimaryBrush}" />
                 <TextBlock Text="{Binding ProgressText}"
                            Classes="meta"
                            VerticalAlignment="Bottom"
@@ -112,14 +112,14 @@
               <StackPanel Orientation="Horizontal" Spacing="5" IsVisible="{Binding !IsCompact}">
                 <TextBlock Text="{Binding WeekdayText}"
                            FontSize="12"
-                           Foreground="{StaticResource TextSecondaryBrush}" />
+                           Foreground="{DynamicResource TextSecondaryBrush}" />
                 <TextBlock Text="·"
                            FontSize="12"
-                           Foreground="{StaticResource TextDisabledBrush}"
+                           Foreground="{DynamicResource TextDisabledBrush}"
                            IsVisible="{Binding HasStatus}" />
                 <TextBlock Text="{Binding StatusText}"
                            FontSize="12"
-                           Foreground="{StaticResource AccentBrush}"
+                           Foreground="{DynamicResource AccentBrush}"
                            IsVisible="{Binding HasStatus}" />
               </StackPanel>
             </StackPanel>
@@ -132,9 +132,9 @@
               <Button Classes="icon" Content="?" Command="{Binding ToggleHelpCommand}" ToolTip.Tip="사용법" />
               <Button Classes="icon" Command="{Binding ToggleSettingsCommand}" ToolTip.Tip="설정">
                 <StackPanel Orientation="Horizontal" Spacing="2.5" VerticalAlignment="Center">
-                  <Ellipse Width="3" Height="3" Fill="{StaticResource TextMutedBrush}" />
-                  <Ellipse Width="3" Height="3" Fill="{StaticResource TextMutedBrush}" />
-                  <Ellipse Width="3" Height="3" Fill="{StaticResource TextMutedBrush}" />
+                  <Ellipse Width="3" Height="3" Fill="{DynamicResource TextMutedBrush}" />
+                  <Ellipse Width="3" Height="3" Fill="{DynamicResource TextMutedBrush}" />
+                  <Ellipse Width="3" Height="3" Fill="{DynamicResource TextMutedBrush}" />
                 </StackPanel>
               </Button>
               <Button Name="MinimizeButton" Classes="icon" ToolTip.Tip="{Binding MinimizeHint}">
@@ -207,25 +207,25 @@
                         </Button>
                         <!-- 못 해서 남아 있는 반복. 할 일의 "밀림 n일"과 같은 모양이다. -->
                         <TextBlock Grid.Column="3" Classes="meta" Text="{Binding OverdueText}"
-                                   Foreground="{StaticResource TextDisabledBrush}"
+                                   Foreground="{DynamicResource TextDisabledBrush}"
                                    Margin="0,0,6,0" IsVisible="{Binding HasOverdue}" />
                         <Border Grid.Column="4" Classes="badge" IsVisible="{Binding ShowTime}"
                                 Margin="0,0,6,0" Padding="5,2">
                           <TextBlock Text="{Binding TimeText}" FontSize="10"
-                                     Foreground="{StaticResource TextSecondaryBrush}" />
+                                     Foreground="{DynamicResource TextSecondaryBrush}" />
                         </Border>
                         <TextBlock Grid.Column="5" Text="{Binding RingText}"
                                    IsVisible="{Binding IsRinging}"
                                    FontSize="11" FontWeight="Medium"
-                                   Foreground="{StaticResource AccentBrush}"
+                                   Foreground="{DynamicResource AccentBrush}"
                                    VerticalAlignment="Center" />
                         <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="3"
                                     VerticalAlignment="Center" IsVisible="{Binding ShowStreak}">
                           <Path Data="{StaticResource FlameIcon}"
-                                Fill="{StaticResource StreakBrush}"
+                                Fill="{DynamicResource TextMutedBrush}"
                                 Width="10" Height="10" Stretch="Uniform" />
                           <TextBlock Text="{Binding Streak}" FontSize="11"
-                                     Foreground="{StaticResource StreakBrush}" VerticalAlignment="Center" />
+                                     Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" />
                         </StackPanel>
                         <Button Grid.Column="6" Classes="rowaction" Margin="6,0,0,0"
                                 Command="{Binding DeleteCommand}" ToolTip.Tip="삭제">
@@ -280,17 +280,17 @@
                           <TextBlock Text="📝" />
                         </Button>
                         <TextBlock Grid.Column="3" Classes="meta" Text="{Binding CarryOverText}"
-                                   Foreground="{StaticResource TextDisabledBrush}"
+                                   Foreground="{DynamicResource TextDisabledBrush}"
                                    Margin="0,0,6,0" IsVisible="{Binding HasCarryOver}" />
                         <TextBlock Grid.Column="4" Text="{Binding RingText}"
                                    IsVisible="{Binding IsRinging}"
                                    FontSize="11" FontWeight="Medium"
-                                   Foreground="{StaticResource AccentBrush}"
+                                   Foreground="{DynamicResource AccentBrush}"
                                    VerticalAlignment="Center" />
                         <Border Grid.Column="4" Classes="badge" Classes.overdue="{Binding IsOverdue}"
                                 IsVisible="{Binding ShowDue}">
                           <TextBlock Text="{Binding DueText}" FontSize="11"
-                                     Foreground="{StaticResource TextSecondaryBrush}" />
+                                     Foreground="{DynamicResource TextSecondaryBrush}" />
                         </Border>
                         <Button Grid.Column="5" Classes="rowaction" Margin="6,0,0,0"
                                 Command="{Binding DeleteCommand}" ToolTip.Tip="삭제">
@@ -395,9 +395,9 @@
               </ItemsControl>
 
               <TextBlock Text="{Binding StreakSummary}" Classes="meta" Margin="0,6,0,0"
-                         Foreground="{StaticResource TextMutedBrush}" />
+                         Foreground="{DynamicResource TextMutedBrush}" />
 
-              <Border Height="1" Background="{StaticResource BorderSoftBrush}" Margin="0,14" />
+              <Border Height="1" Background="{DynamicResource BorderSoftBrush}" Margin="0,14" />
 
               </StackPanel>
 
@@ -441,15 +441,15 @@
                           <!-- "매월 25일 · 다음 11/25" / "매월 20일 · 밀림 3일" / "반복 정보 없음" -->
                           <StackPanel Orientation="Horizontal" Spacing="5">
                             <TextBlock Classes="meta" Text="{Binding RepeatText}"
-                                       Foreground="{StaticResource TextMutedBrush}" />
+                                       Foreground="{DynamicResource TextMutedBrush}" />
                             <TextBlock Classes="meta" Text="·" IsVisible="{Binding HasNext}"
-                                       Foreground="{StaticResource TextDisabledBrush}" />
+                                       Foreground="{DynamicResource TextDisabledBrush}" />
                             <TextBlock Classes="meta" Text="{Binding NextText}" IsVisible="{Binding HasNext}"
-                                       Foreground="{StaticResource TextDisabledBrush}" />
+                                       Foreground="{DynamicResource TextDisabledBrush}" />
                             <TextBlock Classes="meta" Text="·" IsVisible="{Binding HasOverdue}"
-                                       Foreground="{StaticResource TextDisabledBrush}" />
+                                       Foreground="{DynamicResource TextDisabledBrush}" />
                             <TextBlock Classes="meta" Text="{Binding OverdueText}" IsVisible="{Binding HasOverdue}"
-                                       Foreground="{StaticResource TextDisabledBrush}" />
+                                       Foreground="{DynamicResource TextDisabledBrush}" />
                           </StackPanel>
                         </StackPanel>
                         <Button Grid.Column="2" Classes="memolink" Margin="0,0,6,0"
@@ -460,20 +460,20 @@
                         <Border Grid.Column="3" Classes="badge" IsVisible="{Binding ShowTime}"
                                 Margin="0,0,6,0" Padding="5,2">
                           <TextBlock Text="{Binding TimeText}" FontSize="10"
-                                     Foreground="{StaticResource TextSecondaryBrush}" />
+                                     Foreground="{DynamicResource TextSecondaryBrush}" />
                         </Border>
                         <TextBlock Grid.Column="4" Text="{Binding RingText}"
                                    IsVisible="{Binding IsRinging}"
                                    FontSize="11" FontWeight="Medium"
-                                   Foreground="{StaticResource AccentBrush}"
+                                   Foreground="{DynamicResource AccentBrush}"
                                    VerticalAlignment="Center" />
                         <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="3"
                                     VerticalAlignment="Center" IsVisible="{Binding ShowStreak}">
                           <Path Data="{StaticResource FlameIcon}"
-                                Fill="{StaticResource StreakBrush}"
+                                Fill="{DynamicResource TextMutedBrush}"
                                 Width="10" Height="10" Stretch="Uniform" />
                           <TextBlock Text="{Binding Streak}" FontSize="11"
-                                     Foreground="{StaticResource StreakBrush}" VerticalAlignment="Center" />
+                                     Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" />
                         </StackPanel>
                         <Button Grid.Column="5" Classes="rowaction" Margin="6,0,0,0"
                                 Command="{Binding DeleteCommand}" ToolTip.Tip="삭제">
@@ -542,15 +542,15 @@
                           <TextBlock Text="{Binding Preview}" FontSize="12"
                                      MaxLines="1" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
                                      Margin="10,0,0,0" VerticalAlignment="Center"
-                                     Foreground="{StaticResource TextMutedBrush}" />
+                                     Foreground="{DynamicResource TextMutedBrush}" />
                         </DockPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="5"
                                     Margin="8,0,0,0" VerticalAlignment="Center">
                           <TextBlock Text="↻" FontSize="12" IsVisible="{Binding IsDaily}"
-                                     Foreground="{StaticResource TextSecondaryBrush}"
+                                     Foreground="{DynamicResource TextSecondaryBrush}"
                                      ToolTip.Tip="매일 초기화" />
                           <Path Data="{StaticResource PinIcon}" Width="11" Height="11" Stretch="Uniform"
-                                Stroke="{StaticResource AccentBrush}" Fill="{StaticResource AccentBrush}"
+                                Stroke="{DynamicResource AccentBrush}" Fill="{DynamicResource AccentBrush}"
                                 StrokeThickness="1.2" StrokeLineCap="Round" StrokeJoin="Round"
                                 VerticalAlignment="Center" IsVisible="{Binding IsPinned}"
                                 ToolTip.Tip="고정" />
@@ -574,10 +574,10 @@
              그 사이와 아래 틈으로 목록 글자가 비쳐 보인다. -->
         <Border Grid.Row="4" Grid.RowSpan="3"
                 IsVisible="{Binding BottomSheetVisible}"
-                Background="{StaticResource PanelBrush}"
+                Background="{DynamicResource PanelBrush}"
                 CornerRadius="14,14,0,0"
                 BorderThickness="0,1,0,0"
-                BorderBrush="{StaticResource BorderSoftBrush}" />
+                BorderBrush="{DynamicResource BorderSoftBrush}" />
 
         <!-- ════════ 탭 ════════ -->
         <Border Name="TabStrip"
@@ -601,14 +601,14 @@
         <StackPanel Grid.Row="{Binding UpdateRow}" Classes="updatearea" Spacing="6"
                     IsVisible="{Binding HasUpdateNotice}">
           <Border Classes="updateinfo" IsVisible="{Binding WaitingForFolder}"
-                  BorderBrush="{StaticResource StreakBrush}">
+                  BorderBrush="{DynamicResource WarnBorderBrush}">
             <StackPanel Spacing="3">
               <TextBlock Text="저장 폴더를 아직 못 찾았습니다"
                          FontSize="12" FontWeight="Medium"
-                         Foreground="{StaticResource StreakBrush}" />
+                         Foreground="{DynamicResource WarnTextBrush}" />
               <TextBlock Text="클라우드가 켜지면 이어서 씁니다. 그때까지 아무것도 저장하지 않습니다."
                          FontSize="11" TextWrapping="Wrap"
-                         Foreground="{StaticResource TextSecondaryBrush}" />
+                         Foreground="{DynamicResource TextSecondaryBrush}" />
             </StackPanel>
           </Border>
 
@@ -617,12 +617,12 @@
               <Grid ColumnDefinitions="*,Auto">
                 <TextBlock Text="{Binding UpdateBusyText}"
                            FontSize="12"
-                           Foreground="{StaticResource TextSecondaryBrush}"
+                           Foreground="{DynamicResource TextSecondaryBrush}"
                            VerticalAlignment="Center" />
                 <TextBlock Grid.Column="1"
                            Text="{Binding UpdatePercentText}"
                            FontSize="12"
-                           Foreground="{StaticResource AccentBrush}"
+                           Foreground="{DynamicResource AccentBrush}"
                            VerticalAlignment="Center"
                            IsVisible="{Binding IsUpdateDownloading}" />
               </Grid>
@@ -638,7 +638,7 @@
             <Grid ColumnDefinitions="*,Auto">
               <TextBlock Text="{Binding UpdateText}" VerticalAlignment="Center" />
               <TextBlock Grid.Column="1" Text="지금 재시작 →" VerticalAlignment="Center"
-                         Foreground="{StaticResource TextPrimaryBrush}" />
+                         Foreground="{DynamicResource TextPrimaryBrush}" />
             </Grid>
           </Button>
         </StackPanel>
@@ -663,12 +663,12 @@
                             ToolTip.Tip="{Binding Title}" Padding="9,5">
                       <StackPanel Orientation="Horizontal" Spacing="5">
                         <Path Data="{StaticResource PinIcon}" Width="10" Height="10" Stretch="Uniform"
-                              Stroke="{StaticResource AccentBrush}" Fill="{StaticResource AccentBrush}"
+                              Stroke="{DynamicResource AccentBrush}" Fill="{DynamicResource AccentBrush}"
                               StrokeThickness="1.2" StrokeLineCap="Round" StrokeJoin="Round"
                               VerticalAlignment="Center" />
                         <TextBlock Text="{Binding Title}" MaxWidth="118" MaxLines="1"
                                    TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
-                                   Foreground="{StaticResource TextBodyBrush}" />
+                                   Foreground="{DynamicResource TextBodyBrush}" />
                       </StackPanel>
                     </Button>
                   </DataTemplate>
@@ -686,7 +686,7 @@
                       Padding="9,5" Margin="0,0,8,0" />
               <TextBlock Text="{Binding QuickAddHint}"
                          FontSize="11"
-                         Foreground="{StaticResource AccentBrush}"
+                         Foreground="{DynamicResource AccentBrush}"
                          Margin="4,0,0,0"
                          VerticalAlignment="Center"
                          TextTrimming="CharacterEllipsis"
@@ -697,7 +697,7 @@
                 <Path Data="{StaticResource PlusIcon}"
                       Width="13" Height="13"
                       Stretch="Uniform"
-                      Stroke="{StaticResource TextMutedBrush}"
+                      Stroke="{DynamicResource TextMutedBrush}"
                       StrokeThickness="1.4"
                       StrokeLineCap="Round"
                       VerticalAlignment="Center" />
@@ -708,11 +708,11 @@
                          PlaceholderText="{Binding QuickAddPlaceholder}"
                          Text="{Binding QuickAddText}" />
                 <Border Grid.Column="2"
-                        Background="{StaticResource SurfaceActiveBrush}"
+                        Background="{DynamicResource SurfaceActiveBrush}"
                         CornerRadius="4"
                         Padding="5,2"
                         VerticalAlignment="Center">
-                  <TextBlock Text="Enter" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}" />
+                  <TextBlock Text="Enter" FontSize="10" Foreground="{DynamicResource TextSecondaryBrush}" />
                 </Border>
               </Grid>
             </Border>
@@ -726,7 +726,7 @@
     <!-- ════════ 아래쪽에 탭·입력칸이 숨어 있다는 표시 ════════ -->
     <Border IsVisible="{Binding ShowBottomHint}"
             Width="30" Height="3" CornerRadius="2"
-            Background="{StaticResource BorderSoftBrush}"
+            Background="{DynamicResource BorderSoftBrush}"
             HorizontalAlignment="Center" VerticalAlignment="Bottom"
             Margin="0,0,0,9"
             IsHitTestVisible="False" />
@@ -749,17 +749,17 @@
     <!-- ════════ 사용법 ════════ -->
     <Border IsVisible="{Binding IsHelpOpen}"
             CornerRadius="16"
-            Background="{StaticResource DialogBrush}"
+            Background="{DynamicResource DialogBrush}"
             BorderThickness="1"
-            BorderBrush="{StaticResource BorderBrush}">
+            BorderBrush="{DynamicResource BorderBrush}">
       <DockPanel LastChildFill="True" Margin="16,14,16,14">
 
         <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,14">
           <StackPanel Spacing="2">
-            <TextBlock Text="사용법" FontSize="16" FontWeight="Medium"
-                       Foreground="{StaticResource TextPrimaryBrush}" />
+            <TextBlock Text="사용법" FontFamily="{StaticResource TitleFont}" FontSize="19"
+                       Foreground="{DynamicResource TextPrimaryBrush}" />
             <TextBlock Text="30초면 다 익힙니다" FontSize="11"
-                       Foreground="{StaticResource TextMutedBrush}" />
+                       Foreground="{DynamicResource TextMutedBrush}" />
           </StackPanel>
           <Button Grid.Column="1" Classes="icon" Command="{Binding ToggleHelpCommand}" VerticalAlignment="Top">
             <Path Data="{StaticResource CloseIcon}" Width="11" Height="11" Stretch="Uniform" />
@@ -814,7 +814,7 @@
                 </StackPanel>
               </Border>
               <TextBlock Classes="helpbody"
-                         Text="!1 빨강 · !2 주황 · !3 파랑 으로 중요도를 표시합니다." />
+                         Text="!1 높음 · !2 보통 · !3 낮음 으로 중요도를 적습니다. 중요할수록 동그라미가 굵습니다." />
               <TextBlock Classes="helpbody"
                          Text="가끔 하는 일도 적을 수 있습니다: 매달 말일 결산 · 매월 둘째 화요일 회의 · 3일마다 화분 물 · 분기마다 10일 부가세 · 매년 5월 31일 종합소득세. 이런 일은 그날 못 해도 사라지지 않고, 체크할 때까지 오늘에 '밀림 n일'로 남습니다." />
               <TextBlock Classes="helpbody"
@@ -954,17 +954,17 @@
     <!-- ════════ 백업에서 되돌리기 ════════ -->
     <Border IsVisible="{Binding IsRestoreOpen}"
             CornerRadius="16"
-            Background="{StaticResource DialogBrush}"
+            Background="{DynamicResource DialogBrush}"
             BorderThickness="1"
-            BorderBrush="{StaticResource BorderBrush}">
+            BorderBrush="{DynamicResource BorderBrush}">
       <DockPanel LastChildFill="True" Margin="16,14,16,14">
 
         <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,14">
           <StackPanel Spacing="2">
-            <TextBlock Text="백업에서 되돌리기" FontSize="16" FontWeight="Medium"
-                       Foreground="{StaticResource TextPrimaryBrush}" />
+            <TextBlock Text="백업에서 되돌리기" FontFamily="{StaticResource TitleFont}" FontSize="19"
+                       Foreground="{DynamicResource TextPrimaryBrush}" />
             <TextBlock Text="고른 시점의 내용으로 바꿉니다" FontSize="11"
-                       Foreground="{StaticResource TextMutedBrush}" />
+                       Foreground="{DynamicResource TextMutedBrush}" />
           </StackPanel>
           <Button Grid.Column="1" Classes="icon" Command="{Binding ToggleRestoreCommand}" VerticalAlignment="Top">
             <Path Data="{StaticResource CloseIcon}" Width="11" Height="11" Stretch="Uniform" />
@@ -988,7 +988,7 @@
                             <TextBlock Text="{Binding WhenText}" Classes="settinglabel" />
                             <Border Classes="badge" IsVisible="{Binding HasTag}">
                               <TextBlock Text="{Binding TagText}" FontSize="10"
-                                         Foreground="{StaticResource TextSecondaryBrush}" />
+                                         Foreground="{DynamicResource TextSecondaryBrush}" />
                             </Border>
                           </StackPanel>
                           <TextBlock Text="{Binding DetailText}" Classes="settinghint" />
@@ -1027,18 +1027,18 @@
     <!-- ════════ 반복 ════════ -->
     <Border IsVisible="{Binding IsRepeatOpen}"
             CornerRadius="16"
-            Background="{StaticResource DialogBrush}"
+            Background="{DynamicResource DialogBrush}"
             BorderThickness="1"
-            BorderBrush="{StaticResource BorderBrush}">
+            BorderBrush="{DynamicResource BorderBrush}">
       <DockPanel LastChildFill="True" Margin="16,14,16,14"
                  DataContext="{Binding RepeatEditor}" x:DataType="vm:RepeatEditorViewModel">
 
         <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
           <StackPanel Spacing="2">
-            <TextBlock Text="반복" FontSize="16" FontWeight="Medium"
-                       Foreground="{StaticResource TextPrimaryBrush}" />
+            <TextBlock Text="반복" FontFamily="{StaticResource TitleFont}" FontSize="19"
+                       Foreground="{DynamicResource TextPrimaryBrush}" />
             <TextBlock Text="{Binding Title}" FontSize="11" MaxLines="1" TextTrimming="CharacterEllipsis"
-                       Foreground="{StaticResource TextMutedBrush}" />
+                       Foreground="{DynamicResource TextMutedBrush}" />
           </StackPanel>
           <Button Grid.Column="1" Classes="icon" Command="{Binding CancelCommand}" VerticalAlignment="Top">
             <Path Data="{StaticResource CloseIcon}" Width="11" Height="11" Stretch="Uniform" />
@@ -1049,7 +1049,7 @@
         <Grid DockPanel.Dock="Bottom" ColumnDefinitions="*,Auto,Auto" Margin="0,12,0,0">
           <TextBlock Text="{Binding Summary}" FontSize="12" VerticalAlignment="Center"
                      MaxLines="1" TextTrimming="CharacterEllipsis"
-                     Foreground="{StaticResource AccentBrush}" />
+                     Foreground="{DynamicResource AccentBrush}" />
           <Button Grid.Column="1" Classes="chip" Content="취소" Command="{Binding CancelCommand}"
                   Padding="14,7" Margin="8,0,0,0" />
           <Button Grid.Column="2" Classes="chip accent" Content="저장" Command="{Binding SaveCommand}"
@@ -1060,7 +1060,7 @@
           <StackPanel Spacing="10">
 
             <!-- 종류 -->
-            <Border Background="{StaticResource PanelBrush}" CornerRadius="8" Padding="3">
+            <Border Background="{DynamicResource PanelBrush}" CornerRadius="8" Padding="3">
               <UniformGrid Columns="5">
                 <Button Classes="chip" Classes.active="{Binding IsDailyTab}" Content="매일"
                         Command="{Binding SelectTabCommand}" CommandParameter="0" />
@@ -1086,7 +1086,7 @@
                 <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding HasEvery}">
                   <Button Classes="step" Content="−" Command="{Binding EveryDownCommand}" />
                   <TextBlock Text="{Binding Every}" FontSize="14" MinWidth="24" TextAlignment="Center"
-                             VerticalAlignment="Center" Foreground="{StaticResource TextPrimaryBrush}" />
+                             VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
                   <Button Classes="step" Content="+" Command="{Binding EveryUpCommand}" />
                   <TextBlock Text="{Binding EveryUnit}" Classes="settinglabel" VerticalAlignment="Center" Margin="3,0,0,0" />
                 </StackPanel>
@@ -1111,7 +1111,7 @@
                 </StackPanel>
 
                 <!-- 매월: 날짜로 / 요일로 -->
-                <Border Background="{StaticResource PanelBrush}" CornerRadius="8" Padding="3"
+                <Border Background="{DynamicResource PanelBrush}" CornerRadius="8" Padding="3"
                         IsVisible="{Binding IsMonthlyTab}">
                   <UniformGrid Columns="2">
                     <Button Classes="chip" Classes.active="{Binding ByDate}" Content="날짜"
@@ -1162,11 +1162,11 @@
                 <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsYearlyTab}">
                   <Button Classes="step" Content="−" Command="{Binding MonthDownCommand}" />
                   <TextBlock Text="{Binding MonthText}" FontSize="14" MinWidth="38" TextAlignment="Center"
-                             VerticalAlignment="Center" Foreground="{StaticResource TextPrimaryBrush}" />
+                             VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
                   <Button Classes="step" Content="+" Command="{Binding MonthUpCommand}" />
                   <Button Classes="step" Content="−" Command="{Binding DayDownCommand}" Margin="12,0,0,0" />
                   <TextBlock Text="{Binding DayText}" FontSize="14" MinWidth="38" TextAlignment="Center"
-                             VerticalAlignment="Center" Foreground="{StaticResource TextPrimaryBrush}" />
+                             VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
                   <Button Classes="step" Content="+" Command="{Binding DayUpCommand}" />
                 </StackPanel>
 
@@ -1194,7 +1194,7 @@
                     <Button Classes="step" Content="◀" FontSize="10" Command="{Binding ShiftBackCommand}"
                             IsEnabled="{Binding CanShiftBack}" ToolTip.Tip="한 차례 앞으로" />
                     <TextBlock Text="{Binding FirstText}" FontSize="13" MinWidth="104" TextAlignment="Center"
-                               VerticalAlignment="Center" Foreground="{StaticResource TextPrimaryBrush}" />
+                               VerticalAlignment="Center" Foreground="{DynamicResource TextPrimaryBrush}" />
                     <Button Classes="step" Content="▶" FontSize="10" Command="{Binding ShiftForwardCommand}"
                             IsEnabled="{Binding CanShiftForward}" ToolTip.Tip="한 차례 뒤로" />
                   </StackPanel>
@@ -1211,14 +1211,14 @@
     <!-- ════════ 설정 ════════ -->
     <Border IsVisible="{Binding IsSettingsOpen}"
             CornerRadius="16"
-            Background="{StaticResource DialogBrush}"
+            Background="{DynamicResource DialogBrush}"
             BorderThickness="1"
-            BorderBrush="{StaticResource BorderBrush}">
+            BorderBrush="{DynamicResource BorderBrush}">
       <DockPanel LastChildFill="True" Margin="16,14,16,14">
 
         <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,16">
-          <TextBlock Text="설정" FontSize="16" FontWeight="Medium"
-                     Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+          <TextBlock Text="설정" FontFamily="{StaticResource TitleFont}" FontSize="19"
+                     Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
           <Button Grid.Column="1" Classes="icon" Command="{Binding ToggleSettingsCommand}">
             <Path Data="{StaticResource CloseIcon}" Width="11" Height="11" Stretch="Uniform" />
           </Button>
@@ -1236,11 +1236,28 @@
         <TextBlock Classes="settinghint" Text="{Binding DataPath}"
                    IsVisible="{Binding UsesCustomFolder}"
                    FontSize="10" TextWrapping="Wrap"
-                   Foreground="{StaticResource TextDisabledBrush}" />
+                   Foreground="{DynamicResource TextDisabledBrush}" />
         </StackPanel>
 
         <ScrollViewer HorizontalScrollBarVisibility="Disabled">
           <StackPanel Spacing="16">
+
+            <!-- ─ 종이 색 ─ 늘 펴 둔다. 가장 자주 찾을 설정이라 묶음 안에 숨기지 않는다. -->
+            <StackPanel Spacing="7">
+              <TextBlock Classes="settinglabel" Text="종이 색" />
+              <Border Background="{DynamicResource SurfaceBrush}" CornerRadius="8" Padding="3">
+                <UniformGrid Columns="3">
+                  <Button Classes="chip" Classes.active="{Binding IsPaperLight}" Content="흰 종이"
+                          Command="{Binding SetPaperModeCommand}" CommandParameter="1" />
+                  <Button Classes="chip" Classes.active="{Binding IsPaperDark}" Content="어두운 종이"
+                          Command="{Binding SetPaperModeCommand}" CommandParameter="2" />
+                  <Button Classes="chip" Classes.active="{Binding IsPaperNight}" Content="밤만 어둡게"
+                          Command="{Binding SetPaperModeCommand}" CommandParameter="0" />
+                </UniformGrid>
+              </Border>
+              <TextBlock Classes="settinghint" IsVisible="{Binding IsPaperNight}"
+                         Text="저녁 7시부터 아침 7시까지 어두운 종이로 바뀌어요." />
+            </StackPanel>
 
             <!-- ─ 하루 ─ -->
             <StackPanel>
@@ -1251,7 +1268,7 @@
                   <Path Classes="chev" Data="{StaticResource ChevronIcon}"
                         Width="10" Height="10" Stretch="Uniform" VerticalAlignment="Center" />
                   <TextBlock Text="하루" FontSize="11"
-                             Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" />
+                             Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
                 </StackPanel>
               </Button>
               <Border Classes="group" IsVisible="{Binding IsDayGroupOpen}">
@@ -1266,7 +1283,7 @@
                                  MinWidth="46"
                                  TextAlignment="Center"
                                  VerticalAlignment="Center"
-                                 Foreground="{StaticResource TextPrimaryBrush}" />
+                                 Foreground="{DynamicResource TextPrimaryBrush}" />
                       <Button Classes="step" Content="+" Command="{Binding StepDayStartHourCommand}" CommandParameter="1" />
                     </StackPanel>
                   </Grid>
@@ -1315,7 +1332,7 @@
                   <Path Classes="chev" Data="{StaticResource ChevronIcon}"
                         Width="10" Height="10" Stretch="Uniform" VerticalAlignment="Center" />
                   <TextBlock Text="창" FontSize="11"
-                             Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" />
+                             Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
                 </StackPanel>
               </Button>
               <Border Classes="group" IsVisible="{Binding IsWindowGroupOpen}">
@@ -1341,7 +1358,7 @@
                   <Border Classes="groupline" />
 
                   <TextBlock Classes="settinglabel" Text="마우스를 뗐을 때 투명도" />
-                  <Border Background="{StaticResource PanelBrush}" CornerRadius="8" Padding="3">
+                  <Border Background="{DynamicResource PanelBrush}" CornerRadius="8" Padding="3">
                     <UniformGrid Columns="4">
                       <Button Classes="chip" Classes.active="{Binding IsOpacityFull}" Content="100%"
                               Command="{Binding SetIdleOpacityCommand}" CommandParameter="1.0" />
@@ -1375,7 +1392,7 @@
                   <Path Classes="chev" Data="{StaticResource ChevronIcon}"
                         Width="10" Height="10" Stretch="Uniform" VerticalAlignment="Center" />
                   <TextBlock Text="앱" FontSize="11"
-                             Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" />
+                             Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
                 </StackPanel>
               </Button>
               <Border Classes="group" IsVisible="{Binding IsAppGroupOpen}">
@@ -1392,7 +1409,7 @@
                     <TextBlock Classes="settinglabel" Text="어디서나 부르기" VerticalAlignment="Center" />
                     <Border Grid.Column="1" Classes="badge">
                       <TextBlock Text="{Binding HotKeyText}" FontSize="11"
-                                 Foreground="{StaticResource TextSecondaryBrush}" />
+                                 Foreground="{DynamicResource TextSecondaryBrush}" />
                     </Border>
                   </Grid>
                   <StackPanel Orientation="Horizontal" Spacing="7">
@@ -1412,7 +1429,7 @@
                     <TextBlock Classes="settinglabel" Text="휴대폰 연동" VerticalAlignment="Center" />
                     <Border Grid.Column="1" Classes="badge">
                       <TextBlock Text="{Binding PhoneLinkHeadline}" FontSize="11"
-                                 Foreground="{StaticResource TextSecondaryBrush}" />
+                                 Foreground="{DynamicResource TextSecondaryBrush}" />
                     </Border>
                   </Grid>
                   <TextBlock Classes="settinghint" Text="{Binding PhoneLinkStatus}" />
@@ -1429,7 +1446,7 @@
                     <TextBlock Classes="settinghint" Text="{Binding AppVersionText}" VerticalAlignment="Center" />
                     <TextBlock Grid.Column="1" Classes="settinghint" Text="{Binding UpdateStatus}"
                                Margin="8,0,8,0" VerticalAlignment="Center"
-                               Foreground="{StaticResource TextMutedBrush}" />
+                               Foreground="{DynamicResource TextMutedBrush}" />
                     <Button Grid.Column="2" Classes="chip" Content="지금 확인"
                             Command="{Binding CheckForUpdatesCommand}" Padding="11,6" />
                   </Grid>
@@ -1447,7 +1464,7 @@
                   <Path Classes="chev" Data="{StaticResource ChevronIcon}"
                         Width="10" Height="10" Stretch="Uniform" VerticalAlignment="Center" />
                   <TextBlock Text="백업" FontSize="11"
-                             Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" />
+                             Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
                 </StackPanel>
               </Button>
               <Border Classes="group" IsVisible="{Binding IsBackupGroupOpen}">
@@ -1487,7 +1504,7 @@
                   <Path Classes="chev" Data="{StaticResource ChevronIcon}"
                         Width="10" Height="10" Stretch="Uniform" VerticalAlignment="Center" />
                   <TextBlock Text="도움말" FontSize="11"
-                             Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center" />
+                             Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" />
                 </StackPanel>
               </Button>
               <Border Classes="group" IsVisible="{Binding IsHelpGroupOpen}">
@@ -1503,14 +1520,14 @@
                     <TextBlock Classes="settinghint" Text="어디서나 불러오기" VerticalAlignment="Center" />
                     <Border Grid.Column="1" Classes="badge">
                       <TextBlock Text="{Binding HotKeyText}" FontSize="11"
-                                 Foreground="{StaticResource TextSecondaryBrush}" />
+                                 Foreground="{DynamicResource TextSecondaryBrush}" />
                     </Border>
                   </Grid>
                   <Grid ColumnDefinitions="*,Auto">
                     <TextBlock Classes="settinghint" Text="이름 바꾸기 · 삭제" VerticalAlignment="Center" />
                     <Border Grid.Column="1" Classes="badge">
                       <TextBlock Text="항목 위에서 오른쪽 클릭" FontSize="11"
-                                 Foreground="{StaticResource TextSecondaryBrush}" />
+                                 Foreground="{DynamicResource TextSecondaryBrush}" />
                     </Border>
                   </Grid>
 

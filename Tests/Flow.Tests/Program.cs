@@ -98,6 +98,12 @@ internal static partial class Program
         Section("메모 · 할 일·루틴 연결");
         MemoLinkTests();
 
+        Section("화면 · 종이 색 고르기");
+        PaperTests();
+
+        Section("화면 · 두 벌의 종이");
+        PaletteTests();
+
         Section("반복 · 계산");
         RepeatEngineTests();
 
@@ -914,7 +920,7 @@ internal static partial class Program
         Check("직렬화 성공", TrySerialize(data, out var json), true);
 
         foreach (var field in new[] { "WindowLeft", "WindowTop", "WindowWidth", "WindowHeight",
-                                      "WindowSizedByUser", "CompactMode", "RunAtStartup",
+                                      "WindowSizedByUser", "CompactMode", "PaperMode", "RunAtStartup",
                                       "HotKey", "LastUpdateCheck", "LastBackupDate",
                                       "RemindHandled", "RemindSnoozedUntil", "MemoWindow" })
         {
@@ -930,6 +936,7 @@ internal static partial class Program
         }
 
         // ── 기기별 파일로 오갔다 돌아오는지
+        data.Settings.PaperMode = PaperRule.Dark;
         DeviceStore.Capture(data);
 
         var reloaded = new AppData { LastLogicalDate = today };
@@ -942,6 +949,7 @@ internal static partial class Program
         Check("메모 창 위치가 돌아옴", (reloaded.Settings.MemoWindowLeft, reloaded.Settings.MemoWindowTop), ((double?)300, (double?)200));
         Check("메모 창 크기가 돌아옴", (reloaded.Settings.MemoWindowWidth, reloaded.Settings.MemoWindowHeight), (900.0, 640.0));
         Check("컴팩트 모드가 돌아옴", reloaded.Settings.CompactMode, true);
+        Check("종이 색이 돌아옴", reloaded.Settings.PaperMode, PaperRule.Dark);
         Check("자동 시작이 돌아옴", reloaded.Settings.RunAtStartup, true);
         Check("단축키 조합이 돌아옴", reloaded.Settings.HotKey, "Ctrl+Shift+F9");
         Check("업데이트 확인 시각이 돌아옴", reloaded.Settings.LastUpdateCheck, data.Settings.LastUpdateCheck);

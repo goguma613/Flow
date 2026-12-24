@@ -145,6 +145,9 @@ public sealed class AppSettings
     /// <summary>머리말·탭·입력칸을 마우스가 올라올 때만 보여주는 모드. 큰 모니터와 노트북에서 다르다.</summary>
     [JsonIgnore] public bool CompactMode { get; set; }
 
+    /// <summary>종이 색. 뜻은 PaperRule 에. 남는 곳은 DeviceStore.</summary>
+    [JsonIgnore] public int PaperMode { get; set; }
+
     /// <summary>알림 전체 스위치. 끄면 엔진이 아무것도 내놓지 않고 기록도 남기지 않는다.</summary>
     public bool RemindersEnabled { get; set; } = true;
 

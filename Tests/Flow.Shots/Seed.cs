@@ -18,6 +18,9 @@ internal static class Seed
         data.Settings.AutoUpdate = false;
         data.Settings.AutoBackup = false;
 
+        // 비치는 창은 뒤의 검은 바탕이 섞여 색을 견줄 수 없다.
+        data.Settings.IdleOpacity = 1.0;
+
         var memos = new MemoStore(folder, () => true, () => DateTime.Now);
         var deploy = memos.Create(
             "AK넷 정책서 배포\n\n순서대로 하면 20분이면 끝난다. #업무\n\n" +
@@ -59,6 +62,10 @@ internal static class Seed
         var late = T("카드값 정산", 1, Priority.Medium, today);
         late.CarryOverCount = 3;
         data.Tasks.Add(late);
+        // 방금 알림이 온 줄. 자정 언저리에 찍으면 오늘 것이 아니게 되어 안 울릴 수 있다.
+        var ringing = T("약 먹기", 9, Priority.None, today, TimeOnly.FromDateTime(DateTime.Now.AddMinutes(-3)));
+        ringing.Remind = true;
+        data.Tasks.Add(ringing);
         data.Tasks.Add(T("김대표님께 전화", 2, Priority.None, today, new TimeOnly(15, 0)));
         data.Tasks.Add(T("사무실 프린터 토너를 주문하고 영수증을 경리 담당자에게 보내기", 3, Priority.Low, today));
         data.Tasks.Add(T("책상 정리", 4));

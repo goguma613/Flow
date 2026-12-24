@@ -1,11 +1,12 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
-using Avalonia.Styling;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Flow.Services;
 using Flow.ViewModels;
 using Flow.Views;
@@ -39,10 +40,15 @@ internal static class Program
         Environment.SetEnvironmentVariable("XDG_CONFIG_HOME", Directory.CreateTempSubdirectory("flow-shots-cfg-").FullName);
 
         BuildAvaloniaApp().SetupWithoutStarting();
-        Seed.Write(data);
 
         foreach (var paper in new[] { "light", "dark" }.Where(p => which is "both" || which == p))
+        {
+            // 앞 종이에서 남긴 창 크기 · 울린 알림 · 메모를 지우고 같은 아침에서 다시 시작한다.
+            foreach (var sub in Directory.GetDirectories(data)) Directory.Delete(sub, recursive: true);
+            if (File.Exists(DeviceStore.FilePath)) File.Delete(DeviceStore.FilePath);
+            Seed.Write(data);
             Shoot(paper);
+        }
 
         Directory.Delete(data, recursive: true);
         return 0;
@@ -51,13 +57,18 @@ internal static class Program
     public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<App>()
         .UseSkia()
         .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
-        .WithInterFont();
+        .With(new SkiaOptions { UseOpacitySaveLayer = true })
+        .With(Fonts.Options);
 
     private static void Shoot(string paper)
     {
-        Application.Current!.RequestedThemeVariant = paper == "dark" ? ThemeVariant.Dark : ThemeVariant.Light;
-
         using var vm = new MainViewModel();
+        ((App)Application.Current!).FollowPaper(vm);
+        vm.SetPaperModeCommand.Execute(paper == "dark" ? "2" : "1");
+
+        // 알림은 분이 바뀔 때 울린다. 기다리지 않고 그 일을 바로 시킨다.
+        typeof(MainViewModel).GetMethod("FireDueReminders", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .Invoke(vm, [DateTime.Now]);
         var window = new MainWindow { DataContext = vm };
         window.Show();
 
@@ -94,10 +105,48 @@ internal static class Program
         Snap("9-컴팩트");
         vm.CompactMode = false;
 
+        // 따로 뜨는 메뉴도 같은 종이 · 같은 글꼴인지.
+        vm.SelectTabCommand.Execute("0");
+        window.Height = 620;
+        Dispatcher.UIThread.RunJobs();
+        var row = window.GetVisualDescendants().OfType<Button>()
+            .First(b => b.ContextMenu is not null && b.DataContext is TaskRow);
+        row.ContextMenu!.Open(row);
+        Save(TopLevel.GetTopLevel(row.ContextMenu)!, $"C-메뉴-{paper}");
+        row.ContextMenu.Close();
+
+        // 글꼴에 없을 법한 글자와 세 굵기.
+        foreach (var weight in new[] { Avalonia.Media.FontWeight.Normal, Avalonia.Media.FontWeight.Medium, Avalonia.Media.FontWeight.Bold })
+            Console.WriteLine($"글꼴 {(int)weight} → {new Avalonia.Media.Typeface(Fonts.Body, weight: weight).GlyphTypeface.Weight:D}");
+        var glyphs = new Window
+        {
+            Width = 420, Height = 150, Background = Avalonia.Media.Brushes.White,
+            Content = new StackPanel
+            {
+                Margin = new Thickness(12),
+                Children =
+                {
+                    new TextBlock { Text = "가나다 — → … ⌄ · ▾ ◀ ▶ ↻ ✕ ₩ ㎡ ① 漢字 뷁 😀", FontSize = 18, Foreground = Avalonia.Media.Brushes.Black },
+                    new TextBlock { Text = "보통 굵기 Regular 400", FontSize = 18, Foreground = Avalonia.Media.Brushes.Black },
+                    new TextBlock { Text = "중간 굵기 Medium 500", FontSize = 18, FontWeight = Avalonia.Media.FontWeight.Medium, Foreground = Avalonia.Media.Brushes.Black },
+                    new TextBlock { Text = "굵은 글자 Bold 700", FontSize = 18, FontWeight = Avalonia.Media.FontWeight.Bold, Foreground = Avalonia.Media.Brushes.Black },
+                }
+            }
+        };
+        glyphs.Show();
+        Save(glyphs, $"D-글자-{paper}");
+        glyphs.Close();
+
         var memo = new MemoWindow(vm);
         memo.OpenMemo(vm.MemoRows.First(r => r.Title.StartsWith("AK")).Id);
         memo.Show();
         Save(memo, $"A-메모창-{paper}");
+
+        // 켜 둔 채 종이를 바꾼 그림. 처음부터 그 종이로 켠 1 · A 와 똑같아야 한다.
+        vm.SetPaperModeCommand.Execute(paper == "dark" ? "1" : "2");
+        Save(window, $"B-바꿈-{paper}");
+        vm.SetPaperModeCommand.Execute(paper == "dark" ? "2" : "1");
+        Save(memo, $"B-되돌림-메모창-{paper}");
         memo.Close();
         window.Close();
     }

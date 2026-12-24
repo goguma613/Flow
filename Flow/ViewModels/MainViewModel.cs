@@ -289,12 +289,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _timer.Tick += (_, _) =>
         {
             ScheduleNextTick();
+            RefreshPaper(DateTime.Now);
             SyncFromDisk();
             CheckRollover();
             SyncWithPhone();
             FireDueReminders(DateTime.Now);
         };
 
+        RefreshPaper(DateTime.Now);
         ScheduleNextTick();
         _timer.Start();
 
@@ -550,6 +552,37 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     [RelayCommand]
     private void ToggleCompact() => CompactMode = !CompactMode;
+
+    // ── 종이 색 ─────────────────────────────────────────────────────────
+
+    /// <summary>지금 어두운 종이를 쓰는 중인지. App 이 이것을 보고 창 전체의 색을 바꾼다.</summary>
+    [ObservableProperty] private bool _isDarkPaper;
+
+    public bool IsPaperNight => PaperRule.Normalize(_data.Settings.PaperMode) == PaperRule.NightOnly;
+    public bool IsPaperLight => PaperRule.Normalize(_data.Settings.PaperMode) == PaperRule.Light;
+    public bool IsPaperDark => PaperRule.Normalize(_data.Settings.PaperMode) == PaperRule.Dark;
+
+    [RelayCommand]
+    private void SetPaperMode(string value)
+    {
+        if (!int.TryParse(value, out var mode)) return;
+
+        _data.Settings.PaperMode = PaperRule.Normalize(mode);
+        RefreshPaper(DateTime.Now);
+        PersistDevice();
+    }
+
+    /// <summary>
+    /// 저녁 7시 · 아침 7시를 지났으면 종이를 바꾼다. 매 분, 창이 앞으로 올 때, 설정을 바꿀 때 부른다.
+    /// 다음 바뀔 시각을 재어 두지 않는 까닭: PC 가 잠들었다 깨면 그 시계는 어긋난다.
+    /// </summary>
+    public void RefreshPaper(DateTime now)
+    {
+        IsDarkPaper = PaperRule.IsDark(_data.Settings.PaperMode, now);
+        OnPropertyChanged(nameof(IsPaperNight));
+        OnPropertyChanged(nameof(IsPaperLight));
+        OnPropertyChanged(nameof(IsPaperDark));
+    }
 
     public bool RemindersEnabled
     {
@@ -829,6 +862,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>창이 다시 활성화되었다. 다른 PC에서 돌아온 참일 수 있으니 바로 맞춰 본다.</summary>
     public void OnActivated()
     {
+        RefreshPaper(DateTime.Now);
         SyncFromDisk();
         CheckRollover();
     }
@@ -1145,7 +1179,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             UpdateText = $"새 버전 {found.Major}.{found.Minor}.{found.Build} 준비됨";
             UpdateStatus = UpdateText;
 
-            // 준비되면 아래쪽 초록 막대가 대신 알려준다.
+            // 준비되면 아래쪽 형광 띠가 대신 알려준다.
             IsUpdateBusy = false;
             Announce(UpdateText);
             return;
