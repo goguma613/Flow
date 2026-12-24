@@ -203,12 +203,23 @@ public sealed class MemoEditorState
     /// 체크를 지금 모두 푼다(날짜와 상관없이, reset 은 그대로). 쓰던 글을 먼저 저장하고,
     /// 못 했으면(띠가 남음) 풀지 않는다. 푼 파일을 다시 읽어 본문·판을 맞춘다 — 그래서 다음 저장이 충돌이 아니다.
     /// </summary>
-    public bool UncheckAll()
+    public bool UncheckAll(out string before)
     {
+        before = "";
         if (!FlushFirst(out var id)) return false;
+        before = Body;
         if (!_store.UncheckAll(id)) return false;
         Reload();
         return true;
+    }
+
+    /// <summary>방금 한 일을 되돌려 본문을 before 로 돌려놓는다. 그사이 글이 달라졌으면(after 가 아니면) 손대지 않는다.</summary>
+    public bool PutBack(string after, string before)
+    {
+        if (!FlushFirst(out _) || Body != after) return false;
+        Edit(before);
+        Flush();
+        return !IsDirty && Body == before;
     }
 
     /// <summary>

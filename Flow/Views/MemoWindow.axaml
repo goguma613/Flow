@@ -469,7 +469,9 @@
                         ToolTip.Tip="이 메모의 체크를 모두 풀어요">
                   <Button.IsVisible>
                     <MultiBinding Converter="{x:Static BoolConverters.And}">
+                      <!-- 쓸 때는 서식 단추의 이름이 들어갈 자리를 준다. -->
                       <Binding Path="ShowToolbar" />
+                      <Binding Path="!IsEditing" />
                       <Binding Path="HasChecked" />
                     </MultiBinding>
                   </Button.IsVisible>

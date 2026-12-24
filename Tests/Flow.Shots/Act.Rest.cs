@@ -218,10 +218,23 @@ internal static partial class Act
         Check("체크", (editor.ReadLines.Last().Checked, editor.HasChecked), (true, true));
         Press(Text("체크 모두 풀기"));
         Check("모두 풀기", editor.HasChecked, false);
+        Press(Find<Button>(b => b.Classes.Contains("undodelete")));
+        Check("모두 푼 것을 되돌림", (editor.HasChecked, editor.HasDeleted), (true, false));
+        Press(Text("체크 모두 풀기"));
+        Press(Find<Button>(b => b.Classes.Contains("memocheck")));
+        Press(Find<Button>(b => b.Classes.Contains("memocheck")));
+        Press(Text("고치기"));
+        Pump();
+        memo.KeyTextInput(" 두 개");
+        Pump();
+        Check("고치기를 누르면 글 끝에서 적음", editor.EditText, "[ ] 우유 두 개");
+        Press(Find<Button>(b => b.Classes.Contains("undodelete")));
+        Check("그사이 고쳤으면 되돌리지 않음", (editor.EditText, editor.DeletedText), ("[ ] 우유 두 개", "그사이 메모가 바뀌어 되돌리지 못했어요"));
+        Press(Text("완료"));
 
         var before = vm.MemoRows.Count;
         Press(Find<Button>(b => (ToolTip.GetTip(b) as string)?.StartsWith("지우기") == true));
-        Check("지우면 알려 줌", (vm.MemoRows.Count, editor.HasDeleted, editor.DeletedText), (before - 1, true, "장보기 지움"));
+        Check("지우면 알려 줌", (vm.MemoRows.Count, editor.HasDeleted, editor.DeletedText), (before - 1, true, "지웠어요 · 장보기"));
         Press(Find<Button>(b => b.Classes.Contains("undodelete")));
         Check("되돌리면 다시 열림", (vm.MemoRows.Count, editor.HasDeleted, editor.ReadTitle), (before, false, "장보기"));
 
@@ -235,6 +248,16 @@ internal static partial class Act
         Press(Find<Button>(b => b.Classes.Contains("memoitem") && b.DataContext is MemoRow { Title: "AK넷 정책서 배포" }));
         Check("다른 메모를 누르면 열림", editor.ReadTitle, "AK넷 정책서 배포");
         Check("연결된 할 일을 말함", editor.LinkText, "할 일 \"AK넷 정책서 배포\"에 연결된 메모예요. 여기서 체크하면 거기에도 체크돼요.");
+        Press(Text("고치기"));
+        Pump();
+        Check("다른 메모의 커서 자리가 남지 않음", memo.FindControl<TextBox>("Writer")!.CaretIndex, editor.EditText.Length);
+        Check("쓸 때는 서식 이름이 보임", memo.FindControl<WrapPanel>("FormatBar")!.Classes.Contains("narrow"), false);
+        memo.FindControl<TextBox>("Writer")!.CaretIndex = 5;
+        Press(Text("완료"));
+        Press(Text("고치기"));
+        Pump();
+        Check("같은 메모는 보던 자리에서", memo.FindControl<TextBox>("Writer")!.CaretIndex, 5);
+        Press(Text("완료"));
         Press(Find<Button>(b => ToolTip.GetTip(b) as string == "메모 쓰는 법"));
         Check("쓰는 법", editor.IsHelpOpen, true);
         Press(Text("닫기"));

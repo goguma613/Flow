@@ -156,6 +156,7 @@ public partial class MemoWindow : Window
             return;
         }
 
+        if (_caretMemo is not null && _vm.OpenMemoId != _caretMemo) _caretMemo = null;
         if (e.PropertyName != nameof(MemoEditorViewModel.IsEditing) || !_vm.IsEditing) return;
 
         // 쓰기 칸이 보이게 된 다음에야 포커스가 간다.
@@ -170,9 +171,15 @@ public partial class MemoWindow : Window
                 _titleBox.SelectAll();
                 return;
             }
+            // 다른 메모를 고칠 때 앞 메모의 커서 자리가 남아 전화번호 가운데에 글이 들어갔다. 처음 고치는 메모는 끝에서.
+            if (_caretMemo is null) _writer.CaretIndex = _writer.Text?.Length ?? 0;
+            _caretMemo = _vm.OpenMemoId;
             _writer.Focus();
         }, DispatcherPriority.Background);
     }
+
+    /// <summary>쓰기 칸의 커서 자리가 어느 메모의 것인지. 다른 메모를 열면 비운다.</summary>
+    private Guid? _caretMemo;
 
     private void OnShortcutKeyDown(object? sender, KeyEventArgs e)
     {

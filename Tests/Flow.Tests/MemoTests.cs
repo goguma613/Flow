@@ -762,7 +762,7 @@ internal static partial class Program
         Check("체크된 칸이 있음", editor.HasChecked, true);
         editor.IsEditing = true;
         editor.Edit("절차\n[x] 하나\n  - [X] 둘\n[ ] 셋\n쓰던 줄");
-        Check("쓰는 중 모두 풀기", editor.UncheckAll(), true);
+        Check("쓰는 중 모두 풀기", editor.UncheckAll(out _), true);
         Check("쓰던 글은 저장되고 체크만 풀림", Body(memo.Doc.Id), "절차\n[ ] 하나\n  - [ ] 둘\n[ ] 셋\n쓰던 줄");
         Check("창 본문도 풀린 글", editor.Body, "절차\n[ ] 하나\n  - [ ] 둘\n[ ] 셋\n쓰던 줄");
         Check("본문에 [x] 없음", editor.Body.Contains("[x]") || editor.Body.Contains("[X]"), false);
@@ -770,7 +770,7 @@ internal static partial class Program
         Check("모두 푼 뒤 체크된 칸 없음", editor.HasChecked, false);
         editor.Edit(editor.Body + "\n이어서");
         Check("푼 뒤 저장은 충돌 없음", editor.Flush()?.Outcome, (SaveOutcome?)SaveOutcome.Saved);
-        Check("풀 것이 없으면 거짓", editor.UncheckAll(), false);
+        Check("풀 것이 없으면 거짓", editor.UncheckAll(out _), false);
         editor.ToggleCheck(1);
         Check("체크하면 다시 HasChecked", editor.HasChecked, true);
         editor.Edit("절차\n[ ] 하나\n  - [ ] 둘\n[ ] 셋\n쓰던 줄\n이어서");
@@ -784,7 +784,7 @@ internal static partial class Program
         blocked.Edit("막힌 절차\n[x] 하나\n못 쓴 줄");
         blocked.Flush();
         Check("저장 실패 띠", blocked.Banner, MemoEditorState.FailedBanner);
-        Check("저장 못 하면 풀지 않음", blocked.UncheckAll(), false);
+        Check("저장 못 하면 풀지 않음", blocked.UncheckAll(out _), false);
         Check("풀지 않은 채 쓰던 글 그대로", (blocked.Body, blocked.IsDirty), ("막힌 절차\n[x] 하나\n못 쓴 줄", true));
         Check("띠도 그대로", blocked.Banner, MemoEditorState.FailedBanner);
         Check("파일도 그대로", Body(blockedMemo.Doc.Id), "막힌 절차\n[x] 하나");

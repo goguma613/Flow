@@ -71,6 +71,9 @@ public sealed partial class MemoEditorViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _deletedText = "";
     [ObservableProperty] private bool _hasDeleted;
     private Guid? _deletedId;
+    private DateTime _deletedAt;
+    /// <summary>"체크 모두 풀기"를 되돌릴 때 쓸 앞뒤 본문. 지운 메모를 되돌리는 띠를 같이 쓴다.</summary>
+    private (Guid Id, string After, string Before)? _unchecked;
     private readonly DispatcherTimer _deletedTimer;
 
     /// <summary>본문 아래 '할 일 "…"에 연결된 메모예요.' 이 메모를 가리키는 것이 없으면 숨긴다.</summary>
@@ -382,9 +385,15 @@ public sealed partial class MemoEditorViewModel : ObservableObject, IDisposable
     {
         if (!HasMemo || IsTrashView || !_state.HasChecked) return;
         _saveTimer.Stop();
-        var done = _state.UncheckAll();
+        if (_state.CurrentId is not { } id) return;
+        var done = _state.UncheckAll(out var before);
         // 저장하고 보니 풀 체크가 없었으면(다른 곳에서 이미 풂) 실패가 아니다.
         AfterHeaderAction(done, _state.HasChecked ? "체크를 풀지 못했어요" : null);
+        if (!done) return;
+
+        ForgetDeleted();
+        _unchecked = (id, _state.Body, before);
+        ShowUndo("체크를 모두 풀었어요");
     }
 
     /// <summary>
@@ -403,6 +412,8 @@ public sealed partial class MemoEditorViewModel : ObservableObject, IDisposable
     private void Delete()
     {
         if (!HasMemo || IsTrashView || _state.CurrentId is not { } id) return;
+        // 지우면 같은 자리의 휴지통이 다음 메모 것이 된다. 두 번 눌러도 하나만 지운다.
+        if (_deletedId is not null && (DateTime.UtcNow - _deletedAt).TotalMilliseconds is >= 0 and < 500) return;
 
         var rows = Main.MemoRows;
         var at = rows.Select(r => r.Id).ToList().IndexOf(id);
@@ -426,17 +437,40 @@ public sealed partial class MemoEditorViewModel : ObservableObject, IDisposable
         if (next is { } nextId) _state.Open(nextId);   // 앞에서 저장했으니 여기서는 저장할 것이 없다
         Sync();
 
+        ForgetDeleted();
         _deletedId = id;
-        DeletedText = (title.Length > 0 ? title : "메모") + " 지움";
+        _deletedAt = DateTime.UtcNow;
+        ShowUndo("지웠어요 · " + (title.Length > 0 ? title : "메모"));
+    }
+
+    private void ShowUndo(string text)
+    {
+        DeletedText = text;
         HasDeleted = true;
         _deletedTimer.Stop();
         _deletedTimer.Start();
     }
 
-    /// <summary>방금 지운 메모를 되살려 다시 연다.</summary>
+    /// <summary>방금 지운 메모를 되살려 다시 연다. 체크를 모두 푼 뒤라면 체크를 돌려놓는다.</summary>
     [RelayCommand]
     private void UndoDelete()
     {
+        if (_unchecked is { } last)
+        {
+            if (_state.CurrentId != last.Id || IsTrashView)
+            {
+                IsTrashView = false;
+                SelectedTrash = null;
+                Open(last.Id);
+            }
+            _saveTimer.Stop();
+            var back = _state.CurrentId == last.Id && _state.PutBack(last.After, last.Before);
+            AfterHeaderAction(back, null);
+            ForgetDeleted();
+            if (!back) ShowUndo("그사이 메모가 바뀌어 되돌리지 못했어요");
+            return;
+        }
+
         if (_deletedId is not { } id) return;
         // 다른 PC 가 먼저 되살렸으면 휴지통에 없다. 그때는 그냥 연다.
         var alive = Main.Memos.Memos.Any(m => m.Id == id);
@@ -461,6 +495,7 @@ public sealed partial class MemoEditorViewModel : ObservableObject, IDisposable
     {
         _deletedTimer.Stop();
         _deletedId = null;
+        _unchecked = null;
         HasDeleted = false;
     }
 
