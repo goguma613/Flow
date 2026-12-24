@@ -32,8 +32,7 @@ internal static partial class Act
             Settle();
 
             StepsFolded();
-            // 10초마다 훑는 시계가 시험보다 먼저 바뀐 것을 읽으면 그때그때 결과가 달라진다. 훑기는 손으로 부른다.
-            ((Avalonia.Threading.DispatcherTimer)typeof(MainViewModel).GetField("_memoScanTimer", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_vm)!).Stop();
+            StopScanning();
             StepsOpen();
             StepsDaily();
             StepsWithMemoWindow();
@@ -181,8 +180,8 @@ internal static partial class Act
         const string run = "저녁 운동";
         ClickTitle(run);
         Click(Line(run).GetVisualDescendants().OfType<Button>().First(b => b.Classes.Contains("memo")));
-        var window = (MemoWindow)typeof(MainWindow).GetField("_memoWindow", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_window)!;
-        var editor = (MemoEditorViewModel)window.DataContext!;
+        var window = MemoWindow();
+        var editor = Editor();
         Settle();
         Check("메모 열기", (window.IsVisible, editor.OpenMemoId, Row(run).IsDone), (true, Row(run).MemoId, false));
 
@@ -206,13 +205,11 @@ internal static partial class Act
     private static void StepsCannotWrite()
     {
         const string run = "저녁 운동";
-        var store = typeof(MainViewModel).GetField("_store", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_vm)!;
-        var waiting = store.GetType().GetProperty("WaitingForFolder")!;
-        waiting.SetValue(store, true);
+        Waiting(true);
         ClickStep(run, "물 마시기");
         Check("저장 폴더가 없으면 체크가 그대로", (Mark(run, "물 마시기"), Row(run).StepsText), ('x', "3/3"));
         Check("폴더 까닭을 말함", _vm.StatusText, "저장 폴더를 기다리는 중이라 체크하지 못했어요");
-        waiting.SetValue(store, false);
+        Waiting(false);
     }
 
     /// <summary>지금 보이는 단계들. 체크된 것은 ✓ 를 붙인다.</summary>

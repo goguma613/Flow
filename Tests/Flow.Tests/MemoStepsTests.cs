@@ -16,6 +16,11 @@ internal static partial class Program
         Check("센 것", MemoSteps.Count(steps), "2/4");
         Check("다음 할 것", MemoSteps.Next(steps)?.Text, "단가표 확인");
 
+        var same = MemoSteps.Of("[ ] 확인\n[ ] 저장\n[ ] 확인");
+        Check("같은 글은 몇째인지로 찾음", MemoSteps.Find(same, 2, MemoSteps.Of("끼운 줄\n끼운 줄\n[ ] 확인\n[ ] 저장\n[ ] 확인"))?.Line, 4);
+        Check("같은 글의 수가 달라지면 모름", MemoSteps.Find(same, 2, MemoSteps.Of("[ ] 확인\n[ ] 저장")) is null, true);
+        Check("글이 없어졌으면 모름", MemoSteps.Find(same, 1, MemoSteps.Of("[ ] 확인\n[ ] 확인")) is null, true);
+
         Check("체크가 없으면 단계가 없다", MemoSteps.Of("거래처 연락처\n\n서린 02-123-4567\n- 점 줄").Count, 0);
         Check("빈 메모", MemoSteps.Of("").Count, 0);
         Check("글이 빈 체크뿐이면 단계가 없다", MemoSteps.Of("- [ ]\n[ ]  \n[]").Count, 0);

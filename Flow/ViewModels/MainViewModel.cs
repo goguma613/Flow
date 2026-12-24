@@ -456,8 +456,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>메모 폴더. 메모 창도 같은 것을 쓴다(한 곳에서만 훑고 쓰도록).</summary>
     public MemoStore Memos { get; }
 
-    /// <summary>메모를 열어 달라는 요청. null 이면 메모 창만 연다. 창은 MainWindow 가 만든다.</summary>
-    public event Action<Guid?>? MemoOpenRequested;
+    /// <summary>메모를 열어 달라는 요청(메모, 바로 쓰기). null 이면 메모 창만 연다. 창은 MainWindow 가 만든다.</summary>
+    public event Action<Guid?, bool>? MemoOpenRequested;
 
     /// <summary>훑기나 되돌리기로 메모 목록이 바뀌었을 때. 열려 있는 메모 창이 듣는다.</summary>
     public event Action? MemosChanged;
@@ -2210,7 +2210,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (CreateMemo(input) is not { } id) return;
 
         QuickAddText = "";
-        MemoOpenRequested?.Invoke(id);
+        MemoOpenRequested?.Invoke(id, true);
     }
 
     /// <summary>
@@ -2237,7 +2237,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         var known = Memos.Memos.FirstOrDefault(m => m.Id == id);
         if (known is null || known.Unreadable) return;
-        MemoOpenRequested?.Invoke(id);
+        MemoOpenRequested?.Invoke(id, false);
     }
 
     // ── 할 일·루틴에 메모 연결 ──
@@ -2274,8 +2274,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>펼쳐 둔 항목. 줄이 다시 만들어져도 펼쳐져 있게 Id 로 기억하고, 저장은 하지 않는다.</summary>
     private readonly HashSet<Guid> _openSteps = [];
 
-    /// <summary>방금 체크해 머무는 단계. 항목 Id → 메모의 줄 번호.</summary>
+    /// <summary>방금 체크해 머무는 단계. 메모 Id → 줄 번호. 같은 메모를 가리키는 다른 줄도 함께 머물러야 누른 자리가 밀리지 않는다.</summary>
     private readonly Dictionary<Guid, int> _heldSteps = [];
+
+    /// <summary>마지막으로 읽은 단계. 메모가 잠기면 단계가 없는 것이 아니라 모르는 것이다. 없다고 치면 펼치려던 사람이 할 일을 끝내 버린다.</summary>
+    private readonly Dictionary<Guid, IReadOnlyList<MemoStep>> _knownSteps = [];
 
     /// <summary>"매일 처음부터 다시"를 켠 항목. 접을 때까지 스위치를 남겨 되돌릴 수 있게 한다.</summary>
     private readonly HashSet<Guid> _dailySwitched = [];
@@ -2286,20 +2289,29 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     public bool KeepsDailySwitch(Guid id) => _dailySwitched.Contains(id);
 
-    public int? HeldStep(Guid id) => _heldSteps.TryGetValue(id, out var line) ? line : null;
+    public int? HeldStep(Guid? memoId) => memoId is { } id && _heldSteps.TryGetValue(id, out var line) ? line : null;
 
     public bool IsMemoDaily(Guid? memoId) => Memos.Memos.Any(m => m.Id == memoId && m.Daily);
 
-    /// <summary>그 메모의 단계들. 잠겼거나 덜 받아져 본문을 모르면 null.</summary>
-    public IReadOnlyList<MemoStep>? StepsOf(Guid? memoId)
-        => memoId is { } id && Memos.BodyOf(id) is { } body ? MemoSteps.Of(body) : null;
+    public IReadOnlyList<MemoStep> StepsOf(Guid? memoId)
+    {
+        if (memoId is not { } id) return [];
+        if (Memos.BodyOf(id) is { } body) _knownSteps[id] = MemoSteps.Of(body);
+        return _knownSteps.GetValueOrDefault(id, []);
+    }
+
+    /// <summary>그 메모를 가리키는, 단계를 보일 수 있는 줄들.</summary>
+    private List<RowBase> RowsOfMemo(Guid memoId) => TodayRoutines.Cast<RowBase>().Concat(TodayTasks).Concat(UpcomingTasks)
+        .Where(r => r.MemoId == memoId).ToList();
 
     public void ToggleSteps(RowBase row)
     {
         if (!_openSteps.Remove(row.Id)) _openSteps.Add(row.Id);
         _dailySwitched.Remove(row.Id);
-        _heldSteps.Remove(row.Id);
-        row.RefreshSteps();
+        if (row.MemoId is not { } id) return;
+
+        _heldSteps.Remove(id);
+        foreach (var same in RowsOfMemo(id)) same.RefreshSteps();
     }
 
     /// <summary>
@@ -2308,31 +2320,38 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// </summary>
     public void CheckStep(RowBase row, StepRow step)
     {
-        if (row.MemoId is not { } id || IsMemoBusy(id)) return;
+        if (row.MemoId is not { } id || IsMemoBusy(id, "체크해")) return;
+
+        // 오늘 몫 초기화가 아직이면 먼저 한다. 나중에 하면 방금 넣은 체크까지 풀린다.
+        if (_memoResetDay != _today) RetryDailyMemos();
 
         var done = !step.Done;
-        switch (Memos.SetLineChecked(id, step.Text, step.Line, done, _today))
+        if (Memos.Load(id) is not { } memo)
         {
-            case MemoCheckResult.Applied:
-                _heldSteps.Remove(row.Id);
-                if (done && !row.IsStepsOpen)
-                {
-                    _heldSteps[row.Id] = step.Line;
-                    _stepTimer.Stop();
-                    _stepTimer.Interval = StepDelay;
-                    _stepTimer.Start();
-                }
-                break;
-
-            case MemoCheckResult.Skipped:
-                Memos.Scan();
-                Announce("메모가 그새 바뀌어 다시 읽었어요");
-                break;
-
-            default:
-                Announce(MemoWriteFailure);
-                return;
+            RefreshMemos();
+            Announce(IsMemoAlive(id) ? MemoWriteFailure("체크하지") : "연결된 메모를 찾지 못했습니다");
+            return;
         }
+
+        var found = MemoSteps.Find(row.AllSteps, step.Line, MemoSteps.Of(memo.Doc.Body));
+        var result = found is null ? MemoCheckResult.Skipped : Memos.SetLineChecked(id, found.Text, found.Line, done);
+        if (result == MemoCheckResult.Applied)
+        {
+            _heldSteps.Remove(id);
+            if (done)
+            {
+                _heldSteps[id] = found!.Line;
+                _stepTimer.Stop();
+                _stepTimer.Interval = StepDelay;
+                _stepTimer.Start();
+            }
+        }
+        else if (result == MemoCheckResult.Skipped)
+        {
+            Memos.Scan();
+            Announce("메모가 그새 바뀌어 다시 읽었어요");
+        }
+        else Announce(MemoWriteFailure("체크하지"));
 
         RefreshMemos();
         MemosChanged?.Invoke();
@@ -2341,54 +2360,44 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>"매일 처음부터 다시". 메모 창의 매일 초기화와 같은 값이다. 켠 날에는 풀지 않는다.</summary>
     public void SetMemoDaily(RowBase row, bool daily)
     {
-        if (row.MemoId is not { } id || IsMemoBusy(id))
+        if (row.MemoId is not { } id || IsMemoBusy(id, "바꿔"))
         {
             row.RefreshSteps();
             return;
         }
 
-        _dailySwitched.Add(row.Id);
         var today = DayEngine.LogicalDate(DateTime.Now, DayStartHour);
-        if (!Memos.SetDaily(id, daily, today)) Announce(MemoWriteFailure);
+        if (Memos.SetDaily(id, daily, today)) _dailySwitched.Add(row.Id);
+        else Announce(MemoWriteFailure("바꾸지"));
 
         RefreshMemos();
         MemosChanged?.Invoke();
     }
 
-    private string MemoWriteFailure => _store.WaitingForFolder
-        ? "저장 폴더를 기다리는 중이라 체크하지 못했어요"
+    private string MemoWriteFailure(string what) => _store.WaitingForFolder
+        ? $"저장 폴더를 기다리는 중이라 {what} 못했어요"
         : "메모 파일을 쓰지 못했어요 · 잠시 뒤 다시 눌러 주세요";
 
     /// <summary>메모 창에서 고치는 중이면 쓰지 않는다. 쓰면 고치던 글과 엇갈려 충돌 사본이 생긴다.</summary>
-    private bool IsMemoBusy(Guid id)
+    private bool IsMemoBusy(Guid id, string what)
     {
         if (IsMemoDirty?.Invoke(id) != true) return false;
-        Announce("메모를 고치는 중이에요 · 다 고친 뒤 체크해 주세요");
+        Announce($"메모를 고치는 중이에요 · 다 고친 뒤 {what} 주세요");
         return true;
     }
 
     /// <summary>머물던 단계를 다음 단계로 넘긴다. 마지막 단계는 줄이 사라져 아래가 올라오므로 마우스가 떠날 때까지 기다린다.</summary>
     private void PassSteps()
     {
-        var waiting = false;
-        foreach (var row in TodayRoutines.Cast<RowBase>().Concat(TodayTasks).Concat(UpcomingTasks).ToList())
+        foreach (var id in _heldSteps.Keys.ToList())
         {
-            if (!_heldSteps.ContainsKey(row.Id)) continue;
-            if (IsListPointed?.Invoke() == true && StepsOf(row.MemoId) is { } steps && MemoSteps.Next(steps) is null)
-            {
-                waiting = true;
-                continue;
-            }
-            _heldSteps.Remove(row.Id);
-            row.RefreshSteps();
+            if (IsListPointed?.Invoke() == true && MemoSteps.Next(StepsOf(id)) is null) continue;
+            _heldSteps.Remove(id);
+            foreach (var row in RowsOfMemo(id)) row.RefreshSteps();
         }
 
-        if (waiting) _stepTimer.Interval = TimeSpan.FromMilliseconds(300);
-        else
-        {
-            _stepTimer.Stop();
-            _heldSteps.Clear();
-        }
+        if (_heldSteps.Count > 0) _stepTimer.Interval = TimeSpan.FromMilliseconds(300);
+        else _stepTimer.Stop();
     }
 
     /// <summary>메모 아이콘을 눌렀다. 그사이 지워졌을 수 있어 파일을 한 번 더 보고 연다.</summary>
@@ -2400,7 +2409,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             Memos.Load(id);
             if (Memos.Memos.Any(m => m.Id == id))
             {
-                MemoOpenRequested?.Invoke(id);
+                MemoOpenRequested?.Invoke(id, false);
                 return;
             }
         }
@@ -2424,7 +2433,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         row.MemoId = file.Doc.Id;
         Persist();
         RefreshMemos();
-        MemoOpenRequested?.Invoke(file.Doc.Id);
+        MemoOpenRequested?.Invoke(file.Doc.Id, true);
     }
 
     /// <summary>이미 있는 메모에 연결한다. 그 항목 하나만 바꾼다.</summary>
@@ -2524,10 +2533,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     private int _memoStamp;
 
-    /// <summary>위젯 아래 고정 메모 줄. 검색 · 태그와 상관없이 고정한 것 모두(최근 고친 순). 같으면 그대로 둔다.</summary>
+    /// <summary>위젯 아래 고정 메모 줄. 검색 · 태그와 상관없이 고정한 것 모두. 같으면 그대로 둔다.</summary>
     private void RefreshPinnedMemos(IReadOnlyList<MemoSummary> all)
     {
-        var pinned = all.Where(m => m.Pinned && !m.Unreadable).ToList();   // Memos 는 이미 최근 고친 순
+        // Memos 는 최근 고친 순. 이미 놓인 것은 그 자리에 둔다 — 단계를 체크할 때마다 메모가 고쳐져 단추가 자리를 바꾸면 잘못 누른다.
+        var placed = PinnedMemos.Select(p => p.Id).ToList();
+        var pinned = all.Where(m => m.Pinned && !m.Unreadable).OrderBy(m => placed.IndexOf(m.Id)).ToList();
         var same = PinnedMemos.Count == pinned.Count
             && PinnedMemos.Zip(pinned).All(p => p.First.Shows(p.Second));
         if (same) return;

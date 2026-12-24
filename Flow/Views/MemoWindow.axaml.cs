@@ -118,7 +118,13 @@ public partial class MemoWindow : Window
         }, RoutingStrategies.Tunnel);
     }
 
-    public void OpenMemo(Guid id) => _vm?.Open(id);
+    /// <param name="write">방금 만든 메모라 바로 쓰게 할지. 읽기로 열면 처음 치는 글이 아무 데도 안 들어간다.</param>
+    public void OpenMemo(Guid id, bool write = false)
+    {
+        if (_vm is null) return;
+        _vm.Open(id);
+        if (write && _vm.OpenMemoId == id) _vm.EnterEditing();
+    }
 
     /// <summary>이 창이 그 메모를 쓰는 중으로(저장 못 한 글·쓰기 모드) 들고 있는지. 매일 초기화가 그 메모를 이번에 건너뛴다.</summary>
     public bool HoldsForWriting(Guid id) => _vm is not null && _vm.HoldsForWriting(id);

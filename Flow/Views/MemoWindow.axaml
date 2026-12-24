@@ -480,7 +480,7 @@
                     </StackPanel>
                   </Button>
                   <Button Classes="chip format" Tag="Check" Click="OnFormatClick"
-                          ToolTip.Tip="체크 항목 ([ ] ) · 읽기 화면에서 눌러 체크합니다">
+                          ToolTip.Tip="체크 항목 ([ ] ) · 읽기 화면에서 눌러 체크하고, 할 일에 연결하면 오늘 화면에 단계로 보여요">
                     <StackPanel Orientation="Horizontal" Spacing="5">
                       <Border Classes="box" />
                       <TextBlock Classes="fmtname" Text="체크" />

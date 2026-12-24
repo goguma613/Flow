@@ -289,29 +289,32 @@ public abstract partial class RowBase : ObservableObject
 
     private IReadOnlyList<MemoStep> _allSteps = [];
 
-    /// <summary>메모 · 펼침 · 머무름이 바뀐 뒤 단계를 다시 맞춘다. 글이 같은 단계는 줄을 그대로 둔다. 새로 만들면 누르던 것과 초점이 사라진다.</summary>
+    /// <summary>화면을 맞출 때 본 단계들.</summary>
+    public IReadOnlyList<MemoStep> AllSteps => _allSteps;
+
+    /// <summary>메모 · 펼침 · 머무름이 바뀐 뒤 단계를 다시 맞춘다. 글이 같은 단계와 접힌 줄의 한 칸은 그대로 둔다. 새로 만들면 누르던 것과 초점이 사라진다.</summary>
     public void RefreshSteps()
     {
         if (!IsReady) return;
 
-        // null 은 잠긴 메모라 모른다는 뜻이다. 없다고 치면 펼치려던 사람이 할 일을 끝내 버린다.
-        if (!HasMemo) _allSteps = [];
-        else if (Owner.StepsOf(MemoId) is { } read) _allSteps = read;
+        _allSteps = HasMemo ? Owner.StepsOf(MemoId) : [];
 
         HasSteps = _allSteps.Count > 0 && !IsCompact && (!IsDone || Owner.IsLingering(Id));
         IsStepsOpen = HasSteps && Owner.IsStepsOpen(Id);
         StepsText = HasSteps ? MemoSteps.Count(_allSteps) : "";
         IsMemoDaily = HasSteps && Owner.IsMemoDaily(MemoId);
+        // 스위치는 누르는 순간 스스로 넘어간다. 바꾸지 못했으면 값이 그대로라도 알려야 제자리로 돌아온다.
+        OnPropertyChanged(nameof(IsMemoDaily));
         ShowDailySwitch = IsStepsOpen && IsRoutineItem && (!IsMemoDaily || Owner.KeepsDailySwitch(Id));
 
-        var held = Owner.HeldStep(Id) is { } line ? _allSteps.FirstOrDefault(s => s.Line == line && s.Done) : null;
+        var held = Owner.HeldStep(MemoId) is { } line ? _allSteps.FirstOrDefault(s => s.Line == line && s.Done) : null;
         var next = held ?? MemoSteps.Next(_allSteps);
         IReadOnlyList<MemoStep> shown = !HasSteps ? [] : IsStepsOpen ? _allSteps : next is null ? [] : [next with { Indent = 0 }];
 
         for (var i = 0; i < shown.Count; i++)
         {
             if (i == Steps.Count) Steps.Add(new StepRow(shown[i], this));
-            else if (!Steps[i].TryFollow(shown[i])) Steps[i] = new StepRow(shown[i], this);
+            else if (!Steps[i].TryFollow(shown[i], anyText: !IsStepsOpen)) Steps[i] = new StepRow(shown[i], this);
         }
         while (Steps.Count > shown.Count) Steps.RemoveAt(Steps.Count - 1);
     }
@@ -363,20 +366,24 @@ public sealed partial class StepRow : ObservableObject
     public StepRow(MemoStep step, RowBase row)
     {
         _row = row;
-        Text = step.Text;
-        Indent = step.Indent;
-        TryFollow(step);
+        TryFollow(step, anyText: true);
     }
 
     public int Line { get; private set; }
-    public string Text { get; }
-    public int Indent { get; }
+    [ObservableProperty] private string _text = "";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Inset))]
+    private int _indent;
+
     public Thickness Inset => new(Indent * 16, 0, 0, 0);
 
     /// <summary>글이 같은 단계면 줄 번호와 체크만 따라간다. 다른 단계면 false.</summary>
-    public bool TryFollow(MemoStep step)
+    public bool TryFollow(MemoStep step, bool anyText = false)
     {
-        if (step.Text != Text || step.Indent != Indent) return false;
+        if (!anyText && (step.Text != Text || step.Indent != Indent)) return false;
+        Text = step.Text;
+        Indent = step.Indent;
         Line = step.Line;
         Done = step.Done;
         return true;

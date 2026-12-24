@@ -205,7 +205,7 @@ public partial class MainWindow : Window
     }, DispatcherPriority.Background);
 
     /// <summary>메모 탭에서 메모를 눌렀거나 새로 만들었다. 메모 창을 (없으면 만들어) 앞으로 내고 그 메모를 연다.</summary>
-    private void OnMemoOpenRequested(Guid? id)
+    private void OnMemoOpenRequested(Guid? id, bool write)
     {
         if (ViewModel is not { } vm) return;
 
@@ -224,13 +224,13 @@ public partial class MainWindow : Window
             _memoWindow = window;
             vm.IsMemoDirty = dirty;
             vm.OpenMemoId = open;
-            if (id is { } first) window.OpenMemo(first);
+            if (id is { } first) window.OpenMemo(first, write);
             window.Show();
         }
         else
         {
             if (_memoWindow.WindowState == WindowState.Minimized) _memoWindow.WindowState = WindowState.Normal;
-            if (id is { } next) _memoWindow.OpenMemo(next);
+            if (id is { } next) _memoWindow.OpenMemo(next, write);
         }
 
         _memoWindow.Activate();

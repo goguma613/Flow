@@ -316,7 +316,7 @@ internal static partial class Act
     private static void Memo()
     {
         Guid? opened = null;
-        void Listen(Guid? id) => opened = id;
+        void Listen(Guid? id, bool write) => opened = id;
         _vm.MemoOpenRequested += Listen;
         Click(Line("김대표님께 전화").GetVisualDescendants().OfType<Button>().First(b => b.Classes.Contains("memolink")));
         Check("메모 아이콘이 메모를 연다", opened, Row("김대표님께 전화").MemoId);
