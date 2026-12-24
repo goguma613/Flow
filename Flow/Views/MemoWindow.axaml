@@ -465,7 +465,7 @@
             <Grid Name="ToolRow" Grid.Row="0" Margin="28,14,22,4" MinHeight="34" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
               <StackPanel Name="ToolRight" Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Top">
                 <!-- 한글 조합을 먼저 끝내도록 Click 으로 받는다. 풀 체크가 없으면 보이지 않는다. -->
-                <Button Classes="chip plain" Content="모두 풀기" Focusable="False" Click="OnUncheckAllClick"
+                <Button Classes="chip plain" Content="체크 모두 풀기" Focusable="False" Click="OnUncheckAllClick"
                         ToolTip.Tip="이 메모의 체크를 모두 풀어요">
                   <Button.IsVisible>
                     <MultiBinding Converter="{x:Static BoolConverters.And}">
@@ -792,17 +792,17 @@
                   <StackPanel Spacing="1">
                     <TextBlock Classes="helphead" Text="날마다 하는 순서라면" />
                     <TextBlock Classes="helpline" Text="위쪽의 매일 처음부터 다시(도는 화살표)를 켜 두면 하루가 바뀔 때 체크가 모두 풀려요." />
-                    <TextBlock Classes="helpline" Text="지금 풀고 싶으면 모두 풀기를 누르세요." />
+                    <TextBlock Classes="helpline" Text="지금 풀고 싶으면 체크 모두 풀기를 누르세요." />
                   </StackPanel>
                   <StackPanel Spacing="1">
                     <TextBlock Classes="helphead" Text="고정과 지우기" />
-                    <TextBlock Classes="helpline" Text="고정하면 목록 맨 위에 오고, 위젯 입력칸 위에도 늘 보여요." />
+                    <TextBlock Classes="helpline" Text="고정하면 목록 맨 위에 오고, 오늘 화면의 입력칸 위에도 보여요." />
                     <TextBlock Classes="helpline" Text="지운 메모는 휴지통에 30일 동안 남아요." />
                   </StackPanel>
                   <StackPanel Spacing="1">
                     <TextBlock Classes="helphead" Text="휴대폰에서" />
                     <TextBlock Classes="helpline" Text="휴대폰 메모 화면에서도 새로 쓰고 고칠 수 있어요." />
-                    <TextBlock Classes="helpline" Text="고정, 매일 처음부터 다시, 모두 풀기, 지우기도 돼요." />
+                    <TextBlock Classes="helpline" Text="고정, 매일 처음부터 다시, 체크 모두 풀기, 지우기도 돼요." />
                     <TextBlock Classes="helpline" Text="같은 메모를 양쪽에서 고쳤으면 '휴대폰 충돌 사본'으로 따로 남아요." />
                   </StackPanel>
                   <StackPanel Spacing="1">

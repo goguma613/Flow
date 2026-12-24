@@ -339,7 +339,6 @@ internal static partial class Act
     private static void SavedWhileLingering(string data)
     {
         Seed.Write(data);
-        int seeded;
         using (_vm = new MainViewModel())
         {
             _window = new MainWindow { DataContext = _vm };

@@ -16,7 +16,7 @@
           Classes.high="{Binding IsHigh}"
           Classes.medium="{Binding IsMedium}"
           Classes.low="{Binding IsLow}"
-          Click="OnLineClick"
+          Click="OnLineClick" PointerExited="OnLineExited"
           Command="{Binding PressCommand}">
     <Button.ContextMenu>
       <ContextMenu Opened="OnMenuOpened">

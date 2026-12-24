@@ -10,6 +10,12 @@ namespace Flow.Views;
 /// <summary>할 일 · 루틴 줄의 메뉴와 이름 바꾸기 칸. 오늘 · 예정의 줄과 루틴 탭의 줄이 같이 쓴다.</summary>
 internal static class RowMenus
 {
+    /// <summary>끝낸 줄을 눌러 되돌리는 참이면 표시한다. 마우스가 떠날 때까지 ⋯ 와 휴지통이 안 나온다. 누름은 명령보다 먼저 온다.</summary>
+    public static void MarkUndone(object? line)
+    {
+        if (line is Button { DataContext: RowBase row } button) button.Classes.Set("undone", row.IsDone);
+    }
+
     /// <summary>
     /// 줄 우클릭 메뉴가 열렸다. '메모 연결' 아래를 지금 메모 목록으로 새로 채운다 —
     /// 메뉴를 열 때만 만들어 메모가 많아도 줄마다 미리 들고 있지 않는다.

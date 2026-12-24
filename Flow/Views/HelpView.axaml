@@ -55,7 +55,7 @@
                 <Button Classes="line none" IsHitTestVisible="False" Focusable="False" Padding="0" Width="20" HorizontalAlignment="Center">
                   <Ellipse Classes="ring" Width="20" Height="20" />
                 </Button>
-                <TextBlock Classes="helpout" Text="안 정함" Margin="0" TextAlignment="Center" />
+                <TextBlock Classes="helpout" Text="없음" Margin="0" TextAlignment="Center" />
               </StackPanel>
               <StackPanel Spacing="5">
                 <Button Classes="line low" IsHitTestVisible="False" Focusable="False" Padding="0" Width="20" HorizontalAlignment="Center">
@@ -107,7 +107,7 @@
           </Border>
           <TextBlock Classes="helpbody" Text="중요도는 끝에 !1(높음), !2(보통), !3(낮음)으로 적어요. 이미 적은 할 일은 오른쪽 클릭에서 바꿔요." />
           <TextBlock Classes="helpbody" Text="날짜를 안 적으면 끝낼 때까지 오늘에 그대로 있어요. 예정 탭에서 날짜 없이 적으면 내일로 들어가요." />
-          <TextBlock Classes="helpbody" Text="오전 · 오후를 안 적으면 아직 안 온 쪽으로 읽어요. 어떻게 읽었는지는 적는 동안 입력칸 위에 나와요." />
+          <TextBlock Classes="helpbody" Text="오전 · 오후를 안 적으면 다가오는 시각으로 들어가요. 어떻게 들어가는지는 적는 동안 입력칸 위에 나와요." />
           <TextBlock Classes="helpbody" Text="반복을 말로 적기 어려우면 루틴 탭의 &quot;반복: 매일&quot;을 눌러 고르고 제목만 적으세요." />
         </StackPanel>
         <ToggleButton Name="Fold2" Classes="helpfold" Content="고치고 옮기기" />
@@ -145,7 +145,7 @@
             </StackPanel>
           </Border>
           <TextBlock Classes="helpbody" Text="이름을 고칠 때 Enter는 끝내기, Esc는 그만두기예요." />
-          <TextBlock Classes="helpbody" Text="맨 위 −는 시계 옆으로 숨기기, ✕는 끄기예요. 숨긴 창은 아래 단추로 어디서나 불러요." />
+          <TextBlock Classes="helpbody" Text="맨 위 −는 시계 옆으로 숨기기, ✕는 끄기예요. 숨긴 창은 시계 옆 아이콘이나 이 단축키로 불러요." />
           <TextBlock Classes="helpbody" FontWeight="Bold" Text="{Binding HotKeyText}" />
         </StackPanel>
         <ToggleButton Name="Fold3" Classes="helpfold" Content="순서가 있는 일은 단계로" />
@@ -153,7 +153,7 @@
           <TextBlock Classes="helpbody" Text="할 일이나 루틴에 체크 줄이 있는 메모를 연결하면, 줄 밑에 다음 단계가 나오고 오른쪽에 &quot;2/4&quot;처럼 몇 개 했는지 보여요." />
           <TextBlock Classes="helpbody" Text="제목을 누르면 단계가 모두 펼쳐져요. 이때 끝내기는 왼쪽 동그라미예요. 단계를 다 해도 저절로 끝나지는 않아요." />
           <TextBlock Classes="helpbody" Text="단계는 메모에서 고쳐요. 펼친 줄의 &quot;메모 열기 · 단계 고치기&quot;를 누르고, 메모에서 한 줄에 하나씩 &quot;[ ] 할 것&quot;처럼 적으세요." />
-          <TextBlock Classes="helpbody" Text="날마다 하는 순서라면 &quot;매일 처음부터 다시&quot;를 켜 두세요. 하루가 바뀔 때 체크가 모두 풀려요." />
+          <TextBlock Classes="helpbody" Text="날마다 하는 순서라면 펼친 줄이나 메모 창(도는 화살표)에서 &quot;매일 처음부터 다시&quot;를 켜 두세요. 하루가 바뀔 때 체크가 모두 풀려요." />
         </StackPanel>
         <ToggleButton Name="Fold4" Classes="helpfold" Content="하루가 바뀌면" />
         <StackPanel Classes="helpfoldbody" IsVisible="{Binding #Fold4.IsChecked}">
@@ -171,14 +171,14 @@
         <ToggleButton Name="Fold6" Classes="helpfold" Content="작게 쓰기" />
         <StackPanel Classes="helpfoldbody" IsVisible="{Binding #Fold6.IsChecked}">
           <TextBlock Classes="helpbody" Text="Ctrl+Shift+C를 누르거나 창을 아주 낮게 줄이면 날짜와 목록만 남아요. 왼쪽 아래 &quot;크게&quot;를 누르면 돌아와요." />
-          <TextBlock Classes="helpbody" Text="위쪽 단추들은 창에 마우스를 올리면, 탭과 입력칸은 창 맨 아래로 마우스를 내리면 나와요." />
+          <TextBlock Classes="helpbody" Text="설정 같은 단추는 창에 마우스를 올리면, 탭과 입력칸은 창 맨 아래로 마우스를 내리면 나와요." />
         </StackPanel>
         <ToggleButton Name="Fold7" Classes="helpfold" Content="메모" />
         <StackPanel Classes="helpfoldbody" IsVisible="{Binding #Fold7.IsChecked}">
           <TextBlock Classes="helpbody" Text="메모 탭 맨 아래 칸에 제목을 적고 Enter를 누르면 메모 창이 열려요. 첫 줄이 제목이에요." />
-          <TextBlock Classes="helpbody" Text="메모 창은 읽는 화면으로 열려요. 고치기 단추나 Ctrl+E로 쓰고, Esc로 돌아와요. 저장은 저절로 돼요." />
+          <TextBlock Classes="helpbody" Text="있던 메모는 읽는 화면으로 열려요. 고치기 단추나 Ctrl+E로 쓰고, Esc로 돌아와요. 저장은 저절로 돼요." />
           <TextBlock Classes="helpbody" Text="쓰는 화면의 [ ]는 누를 수 있는 체크 칸이 돼요. 위의 서식 단추로도 넣을 수 있어요." />
-          <TextBlock Classes="helpbody" Text="#업무처럼 태그를 붙여 묶고, 자주 보는 메모는 고정하세요. 고정한 메모는 입력칸 위에 늘 보여요." />
+          <TextBlock Classes="helpbody" Text="#업무처럼 태그를 붙여 묶고, 자주 보는 메모는 고정하세요. 고정한 메모는 오늘 화면의 입력칸 위에도 보여요." />
           <TextBlock Classes="helpbody" Text="지운 메모는 메모 창 왼쪽 아래 휴지통에 30일 동안 있어요." />
         </StackPanel>
         <ToggleButton Name="Fold8" Classes="helpfold" Content="휴대폰 · 다른 컴퓨터" />

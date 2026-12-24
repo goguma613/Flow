@@ -374,6 +374,9 @@ internal static partial class Program
         var k = QuickAddParser.Parse("지난달 지난 날짜는 다음 달로 25일 결산", today);
         Check("[지난 날짜] 다음 달로", k.Due, new DateOnly(2026, 9, 25));
 
+        var everyDay = QuickAddParser.Parse("날마다 산책하기", today);
+        Check("날마다", (everyDay.Title, everyDay.IsRoutine), ("산책하기", true));
+
         // ── 루틴 탭에서 입력할 때 (assumeRoutine)
         var r1 = QuickAddParser.Parse("물 2L 마시기", today, assumeRoutine: true);
         Check("[루틴탭] 그냥 적어도 루틴", r1.IsRoutine, true);

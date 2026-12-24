@@ -24,7 +24,7 @@ internal static partial class Program
             Check($"일요일 {sunday}은 맨 끝 칸", RoutineCalendar.Build([], sunday)[^1].IsToday, true);
 
         Check("다음 날", (RowWords.NextDay(today, today), RowWords.NextDay(today.AddDays(1), today), RowWords.NextDay(today.AddDays(2), today), RowWords.NextDay(today.AddDays(12), today)),
-            ("", "내일", "모레", "1/5"));
+            ("", "내일", "모레", "1/5 화"));
         var now = new DateTime(2026, 12, 24, 1, 30, 0);
         foreach (var (at, text) in new[]
                  {

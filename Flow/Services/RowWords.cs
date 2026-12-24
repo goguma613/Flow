@@ -81,13 +81,14 @@ public static class RowWords
     /// <summary>"8일째"는 여드레 밀린 것으로도 읽혀서 "연속"을 붙인다. 매일이 아닌 루틴은 날이 아니라 번을 센다.</summary>
     public static string Streak(int count, bool everyDay) => everyDay ? $"{count}일 연속" : $"{count}번 연속";
 
-    /// <summary>루틴 탭에서 오늘 차례가 아닌 루틴이 다음에 오는 날. "모레" · "1/5".</summary>
+    /// <summary>루틴 탭에서 오늘 차례가 아닌 루틴이 다음에 오는 날. "모레" · "1/5 화".</summary>
     public static string NextDay(DateOnly next, DateOnly today) => (next.DayNumber - today.DayNumber) switch
     {
         <= 0 => "",
         1 => "내일",
         2 => "모레",
-        _ => $"{next.Month}/{next.Day}"
+        // 요일이 없으면 단계 수("2/4")로 읽힌다.
+        _ => $"{next.Month}/{next.Day} {WeekDays[(int)next.DayOfWeek]}"
     };
 
     /// <summary>메모를 언제 고쳤는지. "방금" · "40분 전" · "3시간 전" · "어제" · "2일 전" · "11/3".</summary>

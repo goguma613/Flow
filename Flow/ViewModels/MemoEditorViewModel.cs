@@ -159,6 +159,7 @@ public sealed partial class MemoEditorViewModel : ObservableObject, IDisposable
         Main.MemoRows.CollectionChanged += OnRowsChanged;
         Main.MemoLinksChanged += RefreshLinks;
         Main.PhoneHeldChanged += RefreshPhoneWait;
+        Main.MinutePassed += RefreshEdited;
         RefreshTrash();
         Sync();
     }
@@ -174,7 +175,7 @@ public sealed partial class MemoEditorViewModel : ObservableObject, IDisposable
     /// <summary>태그를 적는 동안 보여 주는 기존 태그들.</summary>
     public ObservableCollection<MemoTagSuggestion> TagSuggestions { get; } = [];
 
-    /// <summary>열린 메모의 지금 본문(쓰던 글 포함). 읽기 모드 서식 단추가 쓴다.</summary>
+    /// <summary>열린 메모의 지금 본문(쓰던 글 포함).</summary>
     public string Body => _state.Body;
     public ObservableCollection<MemoTrashRow> TrashRows { get; } = [];
 
@@ -373,7 +374,7 @@ public sealed partial class MemoEditorViewModel : ObservableObject, IDisposable
         // 하루가 막 바뀌어 위젯이 아직 롤오버를 하지 않았어도 지금의 논리적 날짜를 적는다.
         var today = DayEngine.LogicalDate(DateTime.Now, Main.DayStartHour);
         var done = _state.SetDaily(!_state.IsDaily, today);
-        AfterHeaderAction(done, "매일 초기화를 바꾸지 못했어요");
+        AfterHeaderAction(done, "매일 처음부터 다시를 바꾸지 못했어요");
     }
 
     /// <summary>'모두 풀기'. 쓰던 글을 먼저 저장하고 체크를 지금 모두 푼다(날짜와 상관없이).</summary>
@@ -437,13 +438,20 @@ public sealed partial class MemoEditorViewModel : ObservableObject, IDisposable
     private void UndoDelete()
     {
         if (_deletedId is not { } id) return;
-        ForgetDeleted();
-        if (!Main.Memos.RestoreFromTrash(id))
+        // 다른 PC 가 먼저 되살렸으면 휴지통에 없다. 그때는 그냥 연다.
+        var alive = Main.Memos.Memos.Any(m => m.Id == id);
+        if (!alive && !Main.Memos.RestoreFromTrash(id))
         {
-            ShowTagHint("되살리지 못했어요");
+            // 단추를 남겨 다시 누를 수 있게 한다. 빈 화면이면 태그 칸이 없어 여기에 말한다.
+            DeletedText = "되살리지 못했어요";
+            _deletedTimer.Stop();
+            _deletedTimer.Start();
             return;
         }
 
+        ForgetDeleted();
+        IsTrashView = false;
+        SelectedTrash = null;
         Main.RefreshMemoList();
         RefreshTrash();
         Open(id);
@@ -670,7 +678,7 @@ public sealed partial class MemoEditorViewModel : ObservableObject, IDisposable
         HasBarTitle = BarTitle.Length > 0;
         ModeText = IsEditing ? "완료" : "고치기";
         ModeTip = IsEditing ? "Esc 나 Ctrl+E 로도 돼요" : "Ctrl+E 로도 돼요";
-        EditedText = EditedWords();
+        RefreshEdited();
 
         MarkCurrentRows();
         RefreshTagChips();
@@ -679,6 +687,8 @@ public sealed partial class MemoEditorViewModel : ObservableObject, IDisposable
         TrackHolding();
         RefreshPhoneWait();
     }
+
+    private void RefreshEdited() => EditedText = EditedWords();
 
     /// <summary>"40분 전에 고쳤어요". 어제 · 방금은 "에" 없이.</summary>
     private string EditedWords()
@@ -819,6 +829,7 @@ public sealed partial class MemoEditorViewModel : ObservableObject, IDisposable
         Main.MemoRows.CollectionChanged -= OnRowsChanged;
         Main.MemoLinksChanged -= RefreshLinks;
         Main.PhoneHeldChanged -= RefreshPhoneWait;
+        Main.MinutePassed -= RefreshEdited;
         foreach (var row in Main.MemoRows) row.IsCurrent = false;
         // 창이 닫히며 쓰던 메모를 놓았다. 기다리던 폰 체크를 바로 넣게 한다.
         if (_holding is not null) Main.MemoHoldChanged();

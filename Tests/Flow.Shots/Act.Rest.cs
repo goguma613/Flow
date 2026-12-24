@@ -47,6 +47,11 @@ internal static partial class Act
         Check("루틴 탭에서 끝내면 달력도", (_vm.AllRoutines.First(r => r.Title == "스트레칭 10분").IsDone, _vm.Calendar.First(d => d.IsToday).Done), (true, before + 1));
         Ring("스트레칭 10분");
         Check("다시 누르면 풀림", _vm.Calendar.First(d => d.IsToday).Done, before);
+        var hidden = Of("스트레칭 10분").GetVisualDescendants().OfType<Border>().First(b => b.Classes.Contains("actions"));
+        Check("되돌린 자리에 휴지통이 바로 안 나옴", hidden.IsHitTestVisible, false);
+        Leave();
+        MoveTo((Control)Of("스트레칭 10분"), 0.5);
+        Check("떠났다 오면 나옴", hidden.IsHitTestVisible, true);
         _vm.QuickAddText = "매일 책 읽기";
         _vm.QuickAddCommand.Execute(null);
         Settle();
@@ -110,11 +115,19 @@ internal static partial class Act
     {
         _vm.ToggleSettingsCommand.Execute(null);
         Settle();
+        var sheet = _window.FindControl<ScrollViewer>("SettingsScroll")!.FindAncestorOfType<Border>()!;
+        var behind = 0;
+        for (var i = 0; i < 60; i++)
+        {
+            Key(Avalonia.Input.Key.Tab);
+            if (_window.FocusManager?.GetFocusedElement() is Visual on && !sheet.IsVisualAncestorOf(on)) behind++;
+        }
+        Check("Tab 이 덮인 화면으로 안 감", behind, 0);
         var count = 0;
         foreach (var toggle in _window.GetVisualDescendants().OfType<ToggleButton>().Where(t => t.IsEffectivelyVisible && t.Classes.Contains("switch")).ToList())
         {
             // 부팅 시 켜기는 이 컴퓨터를 건드리고, 컴팩트는 창이 바뀐다.
-            var label = ((Visual)toggle.Parent!).GetVisualDescendants().OfType<TextBlock>().First().Text;
+            var label = ((Visual)toggle.Parent!).GetVisualDescendants().OfType<TextBlock>().First().Text?.Replace("\u2060", "");
             if (label is "컴퓨터를 켜면 같이 켜기" or "컴팩트 모드") continue;
             var was = toggle.IsChecked;
             Click(toggle);
@@ -134,7 +147,7 @@ internal static partial class Act
         Check("하루 시작", _vm.DayStartHourText, "새벽 5시");
         Click(Named<Button>("−"));
         Click(Named<Button>("80%"));
-        Check("투명도", _vm.IsOpacityMid, true);
+        Check("진하기", _vm.IsOpacityMid, true);
 
         Click(Named<Button>("다시 보기"));
         Check("설정에서 사용법으로", (_vm.IsSettingsOpen, _vm.IsHelpOpen), (false, true));
@@ -195,7 +208,7 @@ internal static partial class Act
         Check("서식 단추는 쓸 때만", memo.FindControl<WrapPanel>("FormatBar")!.IsVisible, false);
         Press(Find<Button>(b => b.Classes.Contains("memocheck")));
         Check("체크", (editor.ReadLines.Last().Checked, editor.HasChecked), (true, true));
-        Press(Text("모두 풀기"));
+        Press(Text("체크 모두 풀기"));
         Check("모두 풀기", editor.HasChecked, false);
 
         var before = vm.MemoRows.Count;
@@ -203,6 +216,13 @@ internal static partial class Act
         Check("지우면 알려 줌", (vm.MemoRows.Count, editor.HasDeleted, editor.DeletedText), (before - 1, true, "장보기 지움"));
         Press(Find<Button>(b => b.Classes.Contains("undodelete")));
         Check("되돌리면 다시 열림", (vm.MemoRows.Count, editor.HasDeleted, editor.ReadTitle), (before, false, "장보기"));
+
+        Press(Find<Button>(b => (ToolTip.GetTip(b) as string)?.StartsWith("지우기") == true));
+        editor.ToggleTrashCommand.Execute(null);
+        Pump();
+        editor.UndoDeleteCommand.Execute(null);
+        Pump();
+        Check("휴지통을 보다가 되돌려도", (editor.IsTrashView, editor.TrashLabel, editor.ReadTitle), (false, "휴지통 0", "장보기"));
 
         Press(Find<Button>(b => b.Classes.Contains("memoitem") && b.DataContext is MemoRow { Title: "AK넷 정책서 배포" }));
         Check("다른 메모를 누르면 열림", editor.ReadTitle, "AK넷 정책서 배포");

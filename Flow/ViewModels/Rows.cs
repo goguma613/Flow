@@ -240,6 +240,7 @@ public abstract partial class RowBase : ObservableObject
         _titleBeforeEdit = null;
         IsEditing = false;
         Show(ModelTitle, IsDone);
+        Owner.RowRenamed();
     }
 
     /// <summary>편집을 취소하고 원래 이름으로 되돌린다. (Esc)</summary>

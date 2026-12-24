@@ -155,23 +155,6 @@ public static class MemoEditing
             : new MemoEdit(sb.ToString(), newEnd, newStart);
     }
 
-    // ───────────────────────── 서식 단추 (읽기 모드)
-
-    /// <summary>본문 끝에 그 기호로 시작하는 새 줄을 붙이고 커서를 맨 끝에 둔다. 끝이 줄바꿈이 아니면 줄바꿈부터.</summary>
-    public static MemoEdit Append(string text, MemoLineKind kind)
-    {
-        text ??= "";
-        if (!IsFormat(kind)) return new MemoEdit(text, text.Length, text.Length);
-
-        var body = text;
-        if (body.Length > 0 && body[^1] is not ('\n' or '\r')) body += NewLineOf(text);
-
-        var lines = SplitLines(body);
-        var number = kind == MemoLineKind.Numbered ? NextNumber(body, lines, lines.Count - 1, "") : 0;
-        var result = body + MarkerOf(kind, number);
-        return new MemoEdit(result, result.Length, result.Length);
-    }
-
     // ───────────────────────── Enter 이어 쓰기
 
     /// <summary>

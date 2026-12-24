@@ -35,6 +35,9 @@ internal static partial class Act
             StopScanning();
             StepsOpen();
             StepsDaily();
+            // 앞에서 체크한 단계가 사라지는 때와 누르는 때가 겹치지 않게 한다.
+            Leave();
+            Wait(1.6);
             StepsWithMemoWindow();
             StepsCannotWrite();
             _window.Close();
@@ -197,7 +200,8 @@ internal static partial class Act
         Check("까닭을 말함", _vm.StatusText, "메모를 고치는 중이에요 · 다 고친 뒤 체크해 주세요");
         Program.Save(_window, "E-고치는중");
         window.Close();
-        Settle();
+        Leave();
+        Wait(1.6);
         ClickStep(run, "물 마시기");
         Check("창을 닫으면 됨", (Mark(run, "물 마시기"), Row(run).StepsText), ('x', "3/3"));
     }

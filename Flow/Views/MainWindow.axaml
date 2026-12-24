@@ -38,6 +38,15 @@
             BorderThickness="1"
             BorderBrush="{DynamicResource BorderBrush}"
             ClipToBounds="True">
+      <!-- 설정 같은 판이 덮고 있으면 뒤를 끈다. Tab 이 안 보이는 "종료"로 가서 Enter 에 꺼질 수 있다. -->
+      <Border.IsEnabled>
+        <MultiBinding Converter="{x:Static BoolConverters.And}">
+          <Binding Path="!IsHelpOpen" />
+          <Binding Path="!IsRestoreOpen" />
+          <Binding Path="!IsRepeatOpen" />
+          <Binding Path="!IsSettingsOpen" />
+        </MultiBinding>
+      </Border.IsEnabled>
 
       <!-- 줄 0 철심 띠 · 1 날짜 · 2 목록 · 3 업데이트(보통) · 4 입력 · 5 탭 · 6 업데이트(컴팩트).
            컴팩트에서는 목록이 2~6줄을 통째로 덮는다. 그래야 탭과 입력칸이
@@ -432,11 +441,11 @@
           <Border Classes="updateinfo" IsVisible="{Binding WaitingForFolder}"
                   BorderBrush="{DynamicResource WarnBorderBrush}">
             <StackPanel Spacing="3">
-              <TextBlock Text="저장 폴더를 아직 못 찾았습니다"
-                         FontSize="12" FontWeight="Medium"
+              <TextBlock Text="저장 폴더를 아직 못 찾았어요"
+                         FontSize="14" FontWeight="Medium"
                          Foreground="{DynamicResource WarnTextBrush}" />
-              <TextBlock Text="클라우드가 켜지면 이어서 씁니다. 그때까지 아무것도 저장하지 않습니다."
-                         FontSize="11" TextWrapping="Wrap"
+              <TextBlock Text="드라이브가 켜지면 이어서 써요. 그때까지 적은 것은 저장되지 않아요."
+                         FontSize="13" TextWrapping="Wrap" v:Words.Keep="True"
                          Foreground="{DynamicResource TextSecondaryBrush}" />
             </StackPanel>
           </Border>
@@ -445,12 +454,12 @@
             <StackPanel Spacing="6">
               <Grid ColumnDefinitions="*,Auto">
                 <TextBlock Text="{Binding UpdateBusyText}"
-                           FontSize="12"
+                           FontSize="13"
                            Foreground="{DynamicResource TextSecondaryBrush}"
                            VerticalAlignment="Center" />
                 <TextBlock Grid.Column="1"
                            Text="{Binding UpdatePercentText}"
-                           FontSize="12"
+                           FontSize="13"
                            Foreground="{DynamicResource AccentBrush}"
                            VerticalAlignment="Center"
                            IsVisible="{Binding IsUpdateDownloading}" />
@@ -659,7 +668,6 @@
             <TextBlock Classes="pagename" Text="반복" />
             <TextBlock Classes="sheetsub" Text="{Binding Title}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
           </StackPanel>
-          <Button Grid.Column="1" Classes="chip plain" Content="닫기" Command="{Binding CancelCommand}" VerticalAlignment="Top" />
         </Grid>
 
         <!-- 아래: 고른 반복 한 줄 + 취소 · 저장 -->
@@ -905,7 +913,7 @@
               <Grid ColumnDefinitions="*,Auto">
                 <StackPanel Spacing="1" VerticalAlignment="Center">
                   <TextBlock Classes="settinglabel" Text="창이 안 보일 때 소리" />
-                  <TextBlock Classes="settinghint" Text="창이 보이는 동안에는 소리 없이 줄만 물들어요." />
+                  <TextBlock Classes="settinghint" Text="창이 보이는 동안에는 소리 없이 그 줄만 노랗게 칠해요." />
                 </StackPanel>
                 <ToggleButton Grid.Column="1" Classes="switch" IsChecked="{Binding ReminderSound}" VerticalAlignment="Center" Margin="12,0,0,0" />
               </Grid>
@@ -942,7 +950,7 @@
               <StackPanel Spacing="8">
               <Grid ColumnDefinitions="*,Auto">
                 <StackPanel Spacing="1" VerticalAlignment="Center">
-                  <TextBlock Classes="settinglabel" Text="마우스를 뗐을 때 투명도" />
+                  <TextBlock Classes="settinglabel" Text="마우스를 뗐을 때 진하기" />
                 </StackPanel>
                 
               </Grid>
@@ -985,7 +993,7 @@
               <StackPanel Spacing="8">
               <Grid ColumnDefinitions="*,Auto">
                 <StackPanel Spacing="1" VerticalAlignment="Center">
-                  <TextBlock Classes="settinglabel" Text="어디서나 부르기" />
+                  <TextBlock Classes="settinglabel" Text="창 불러내는 단축키" />
                   <TextBlock Classes="settinghint" Text="{Binding HotKeyStatus}" IsVisible="{Binding HotKeyStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                 </StackPanel>
                 <TextBlock Grid.Column="1" Classes="settingvalue" Text="{Binding HotKeyText}" Margin="12,0,0,0" />

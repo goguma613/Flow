@@ -902,12 +902,6 @@ internal static partial class Program
         Check("CRLF 여러 줄", Tog("{가\r\n나}", MemoLineKind.Numbered), "{1. 가\r\n2. 나}");
 
         // 읽기 모드: 끝에 붙이기
-        Check("끝에 체크 줄", Shown(MemoEditing.Append("제목\n본문", MemoLineKind.Check)), "제목\n본문\n[ ] |");
-        Check("끝이 줄바꿈이면 그대로", Shown(MemoEditing.Append("제목\n", MemoLineKind.Bullet)), "제목\n- |");
-        Check("끝에 번호 이어서", Shown(MemoEditing.Append("1. 가\n2. 나", MemoLineKind.Numbered)), "1. 가\n2. 나\n3. |");
-        Check("끝에 큰 소제목", Shown(MemoEditing.Append("제목", MemoLineKind.Heading1)), "제목\n# |");
-        Check("CRLF 글 끝에 붙이기", Shown(MemoEditing.Append("제목\r\n본문", MemoLineKind.Heading2)), "제목\r\n본문\r\n## |");
-        Check("빈 글에 붙이기", Shown(MemoEditing.Append("", MemoLineKind.Check)), "[ ] |");
 
         // Enter 이어 쓰기
         Check("체크 다음 줄", Enter("[x] 사과|"), "[x] 사과\n[ ] |");

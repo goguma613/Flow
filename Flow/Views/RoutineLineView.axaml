@@ -10,6 +10,7 @@
           Classes.ringing="{Binding IsRinging}"
           Classes.done="{Binding IsDone}"
           Classes.off="{Binding !IsScheduledToday}"
+          Click="OnLineClick" PointerExited="OnLineExited"
           Command="{Binding ToggleCommand}">
     <Button.ContextMenu>
       <ContextMenu Opened="OnMenuOpened">

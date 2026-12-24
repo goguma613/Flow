@@ -343,7 +343,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             // "지금"이 "10분 지남"으로 넘어간다.
             if (HasRinging) RefreshRinging();
             // "방금"이 "1분 전"으로 넘어간다.
-            if (IsMemoTab) foreach (var row in MemoRows) row.Touch();
+            foreach (var row in MemoRows) row.Touch();
+            MinutePassed?.Invoke();
         };
 
         RefreshPaper(DateTime.Now);
@@ -386,8 +387,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         RebuildAll();
         RefreshMemos();
         if (result.Changed) Announce(result.DaysElapsed == 1
-            ? "새 하루 시작 · 루틴을 초기화했어요"
-            : $"{result.DaysElapsed}일치를 정산하고 초기화했어요");
+            ? "새 하루가 시작돼 루틴 체크를 풀었어요"
+            : $"{result.DaysElapsed}일이 지나 기록을 정리하고 체크를 풀었어요");
         else if (fromPhone.Changed > 0) Announce(PhoneLinkEngine.Describe(fromPhone));
         AnnounceUnsavedMemos();
 
@@ -408,7 +409,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             return;
         }
 
-        if (count > 0) Announce($"저장하지 못한 메모 {count}개를 따로 남겨 두었어요 · {folder} 의 파일을 데이터 폴더의 memos 로 옮기면 다시 보여요");
+        if (count > 0) Announce($"저장하지 못한 메모 {count}개를 따로 남겨 두었어요 · {folder} 의 파일을 저장 폴더의 memos로 옮기면 다시 보여요");
     }
 
     public ObservableCollection<RoutineRow> TodayRoutines { get; } = [];
@@ -440,6 +441,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     /// <summary>훑기나 되돌리기로 메모 목록이 바뀌었을 때. 열려 있는 메모 창이 듣는다.</summary>
     public event Action? MemosChanged;
+
+    /// <summary>분이 바뀌었다. 메모 창의 "방금 고쳤어요"가 멈춰 있지 않게.</summary>
+    public event Action? MinutePassed;
 
     /// <summary>되돌리기·폴더 옮기기·업데이트 직전. 열려 있는 메모 창이 쓰던 글을 먼저 저장한다.</summary>
     public event Action? MemoFlushRequested;
@@ -1018,8 +1022,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (result.Changed)
         {
             Announce(result.DaysElapsed == 1
-                ? "새 하루 시작 · 루틴을 초기화했어요"
-                : $"{result.DaysElapsed}일치를 정산하고 초기화했어요");
+                ? "새 하루가 시작돼 루틴 체크를 풀었어요"
+                : $"{result.DaysElapsed}일이 지나 기록을 정리하고 체크를 풀었어요");
         }
     }
 
@@ -1142,7 +1146,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             _ringing.Add(item.OwnerId);
         }
 
-        _ringingTitle = pending[0].Title;
 
         // 바뀐 것은 '울렸음' 표시뿐이다. 그것은 이 PC 것이라 클라우드로 보낼 필요가 없다.
         PersistDevice();
@@ -1545,7 +1548,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (_store.WaitingForFolder || _warnedRepeatSave) return;
 
         _warnedRepeatSave = true;
-        Announce("반복 정보를 저장하지 못했어요 · 다시 시도해요");
+        Announce("반복 정보를 저장하지 못했어요 · 다시 시도할게요");
     }
 
     /// <summary>
@@ -1713,7 +1716,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         else if (_phone.FindFolder() is null)
         {
             PhoneLinkHeadline = "연결 안 됨";
-            PhoneLinkStatus = "휴대폰 Flow 에서 연결하면 데이터 폴더 옆에 'Flow 폰' 폴더가 생겨요. 데이터 폴더가 구글 드라이브에 있을 때만 돼요.";
+            PhoneLinkStatus = "휴대폰 Flow에서 연결하면 저장 폴더 옆에 'Flow 폰' 폴더가 생겨요. 저장 위치가 구글 드라이브일 때만 돼요.";
         }
         else if (!_phone.HasView())
         {
@@ -1727,7 +1730,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             PhoneLinkHeadline = _phone.ViewWriteFailed ? "화면 파일을 못 씀" : "연결됨";
             PhoneLinkStatus = $"휴대폰 일 받은 때 {When(_phone.InboxReadAt)} · 화면 보낸 때 {When(_phone.ViewWrittenAt)}"
                 + (waiting > 0 ? $" · 기다리는 일 {waiting}개" : "")
-                + (_phone.ViewWriteFailed ? "\n드라이브가 파일을 잡고 있는 것 같아요 · 다시 해 봐요." : "");
+                + (_phone.ViewWriteFailed ? "\n드라이브가 파일을 잡고 있는 것 같아요 · 다시 해 볼게요." : "");
         }
     }
 
@@ -2916,10 +2919,15 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// 오늘 탭이 아닐 때만 보인다. 오늘 탭에서는 물든 줄이 보인다.
     /// </summary>
     private void RefreshRingingHeader() => RingingText = _ringing.Count == 0 ? ""
-        : _ringingTitle.Length > 0 && _ringing.Count == 1 ? $"지금 · {_ringingTitle}"
+        : _ringing.Count == 1 && RingingTitle() is { Length: > 0 } title ? $"지금 · {title}"
         : $"지금 · 알림 {_ringing.Count}건";
 
-    private string _ringingTitle = "";
+    /// <summary>울린 뒤에 이름을 고쳤을 수 있어 그때그때 찾는다.</summary>
+    private string? RingingTitle() => _data.Tasks.FirstOrDefault(t => _ringing.Contains(t.Id))?.Title
+        ?? _data.Routines.FirstOrDefault(r => _ringing.Contains(r.Id))?.Title;
+
+    /// <summary>줄 이름을 고쳤다.</summary>
+    internal void RowRenamed() => RefreshRingingHeader();
 
     /// <summary>
     /// 지금 적고 있는 것이 실제로 울릴지.

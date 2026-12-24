@@ -44,7 +44,7 @@ public static partial class QuickAddParser
     // 아래 날짜·시간 패턴들은 모두 앞뒤로 낱말 경계를 요구한다.
     // 그러지 않으면 "오전 11~12시 사이" 의 "12시", "2시간 작업" 의 "2시" 처럼
     // 다른 낱말 속을 파고들어 제목에서 글자를 훔쳐간다.
-    [GeneratedRegex(@"매일|평일|주말|매주")]
+    [GeneratedRegex(@"매일|날마다|평일|주말|매주")]
     private static partial Regex RoutineKeywordPattern();
 
     [GeneratedRegex(@"^\s*([월화수목금토일](?:[월화수목금토일]|요일|[\s,·、])*)\s")]
