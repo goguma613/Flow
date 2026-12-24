@@ -194,6 +194,7 @@ public partial class MainWindow : Window
         vm.RestartRequested += () => Dispatcher.UIThread.Post(ShutdownForUpdate);
         vm.ReminderFired += OnReminderFired;
         vm.FolderMissing += OnFolderMissing;
+        vm.QuickAddFocusRequested += () => Dispatcher.UIThread.Post(() => _quickAddBox?.Focus(), DispatcherPriority.Background);
         // 알림을 눌렀을 때 돌아올 자리를 먼저 걸어 둔다. 첫 알림보다 앞서야 한다.
         Notifier.HookActivation(() => Dispatcher.UIThread.Post(SummonToFront));
         vm.CompactModeChanged += OnCompactModeChanged;

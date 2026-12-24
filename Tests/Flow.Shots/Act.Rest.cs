@@ -56,6 +56,14 @@ internal static partial class Act
         _vm.QuickAddCommand.Execute(null);
         Settle();
         Check("루틴이 늘어남", _vm.AllRoutines.Any(r => r.Title == "책 읽기"), true);
+        _vm.PickRepeatCommand.Execute(null);
+        Settle();
+        Click(Named<Button>("매월"));
+        Click(Named<Button>("저장"));
+        _window.KeyTextInput("월세");
+        Key(Avalonia.Input.Key.Enter);
+        Check("반복을 고르면 바로 제목을 적음", _vm.AllRoutines.FirstOrDefault(r => r.Title == "월세")?.RepeatText.StartsWith("매월"), true);
+        Check("낱말을 잇는 곳", Words.Join("최근 20개를 \"밀림\"처럼 A B").Replace("\u2060", "+"), "최+근 20+개+를 \"+밀+림+\"+처+럼 A B");
     }
 
     private static void UpcomingTab()

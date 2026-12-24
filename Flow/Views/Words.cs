@@ -38,13 +38,18 @@ public static class Words
         StringBuilder? result = null;
         for (var i = 1; i < text.Length; i++)
         {
-            var glue = IsHangul(text[i - 1]) && IsHangul(text[i]);
+            var glue = Glued(text[i - 1], text[i]);
             if (glue && result is null) result = new StringBuilder(text, 0, i, text.Length * 2);
             if (glue) result!.Append(Joiner);
             result?.Append(text[i]);
         }
         return result?.ToString() ?? text;
     }
+
+    /// <summary>"20개" · "밀림\"처럼"도 한 낱말이다. 한글이 끼고 사이에 띄어쓰기가 없으면 붙인다.</summary>
+    private static bool Glued(char a, char b) => (IsHangul(a) || IsHangul(b)) && !IsGap(a) && !IsGap(b);
+
+    private static bool IsGap(char c) => c == Joiner || char.IsWhiteSpace(c);
 
     private static bool IsHangul(char c) => c is >= '가' and <= '힣';
 }

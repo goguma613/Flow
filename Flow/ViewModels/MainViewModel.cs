@@ -442,6 +442,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>훑기나 되돌리기로 메모 목록이 바뀌었을 때. 열려 있는 메모 창이 듣는다.</summary>
     public event Action? MemosChanged;
 
+    /// <summary>반복을 골랐으니 이제 제목을 적을 차례다. 입력칸을 누르지 않아도 되게.</summary>
+    public event Action? QuickAddFocusRequested;
+
     /// <summary>분이 바뀌었다. 메모 창의 "방금 고쳤어요"가 멈춰 있지 않게.</summary>
     public event Action? MinutePassed;
 
@@ -2123,6 +2126,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         {
             PendingRepeat = rule.Unit == RepeatUnit.Daily ? null : rule;
             UpdateQuickAddHint(QuickAddText);
+            QuickAddFocusRequested?.Invoke();
         });
 
     /// <summary>
