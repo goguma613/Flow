@@ -1,4 +1,4 @@
-<Window xmlns="https://github.com/avaloniaui"
+﻿<Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Flow.ViewModels"
         xmlns:views="using:Flow.Views"
@@ -240,6 +240,10 @@
     <Style Selector="Button.icon.daily.on">
       <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
     </Style>
+    <!-- 글자색만으로는 켜졌는지 알기 어렵다. 바탕을 깔아 눌린 채로 보이게 한다. -->
+    <Style Selector="Button.icon.daily.on /template/ Border#bg">
+      <Setter Property="Background" Value="{DynamicResource AccentDimBrush}" />
+    </Style>
     <!-- 풀 체크가 없으면 흐리게 -->
     <Style Selector="Button.uncheckall:disabled">
       <Setter Property="Opacity" Value="0.4" />
@@ -257,7 +261,7 @@
       <Setter Property="Width" Value="120" />
     </Style>
     <Style Selector="Border.tagadd:focus-within">
-      <Setter Property="BorderBrush" Value="{DynamicResource AccentDimBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
     </Style>
     <Style Selector="TextBox.tagbox">
       <Setter Property="FontSize" Value="12" />

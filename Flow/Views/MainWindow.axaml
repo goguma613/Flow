@@ -207,7 +207,6 @@
                         </Button>
                         <!-- 못 해서 남아 있는 반복. 할 일의 "밀림 n일"과 같은 모양이다. -->
                         <TextBlock Grid.Column="3" Classes="meta" Text="{Binding OverdueText}"
-                                   Foreground="{DynamicResource TextDisabledBrush}"
                                    Margin="0,0,6,0" IsVisible="{Binding HasOverdue}" />
                         <Border Grid.Column="4" Classes="badge" IsVisible="{Binding ShowTime}"
                                 Margin="0,0,6,0" Padding="5,2">
@@ -224,8 +223,7 @@
                           <Path Data="{StaticResource FlameIcon}"
                                 Fill="{DynamicResource TextMutedBrush}"
                                 Width="10" Height="10" Stretch="Uniform" />
-                          <TextBlock Text="{Binding Streak}" FontSize="11"
-                                     Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" />
+                          <TextBlock Classes="meta" Text="{Binding Streak}" FontSize="11" VerticalAlignment="Center" />
                         </StackPanel>
                         <Button Grid.Column="6" Classes="rowaction" Margin="6,0,0,0"
                                 Command="{Binding DeleteCommand}" ToolTip.Tip="삭제">
@@ -280,7 +278,6 @@
                           <TextBlock Text="📝" />
                         </Button>
                         <TextBlock Grid.Column="3" Classes="meta" Text="{Binding CarryOverText}"
-                                   Foreground="{DynamicResource TextDisabledBrush}"
                                    Margin="0,0,6,0" IsVisible="{Binding HasCarryOver}" />
                         <TextBlock Grid.Column="4" Text="{Binding RingText}"
                                    IsVisible="{Binding IsRinging}"
@@ -394,8 +391,7 @@
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
 
-              <TextBlock Text="{Binding StreakSummary}" Classes="meta" Margin="0,6,0,0"
-                         Foreground="{DynamicResource TextMutedBrush}" />
+              <TextBlock Text="{Binding StreakSummary}" Classes="meta" Margin="0,6,0,0" />
 
               <Border Height="1" Background="{DynamicResource BorderSoftBrush}" Margin="0,14" />
 
@@ -440,16 +436,11 @@
                           </Panel>
                           <!-- "매월 25일 · 다음 11/25" / "매월 20일 · 밀림 3일" / "반복 정보 없음" -->
                           <StackPanel Orientation="Horizontal" Spacing="5">
-                            <TextBlock Classes="meta" Text="{Binding RepeatText}"
-                                       Foreground="{DynamicResource TextMutedBrush}" />
-                            <TextBlock Classes="meta" Text="·" IsVisible="{Binding HasNext}"
-                                       Foreground="{DynamicResource TextDisabledBrush}" />
-                            <TextBlock Classes="meta" Text="{Binding NextText}" IsVisible="{Binding HasNext}"
-                                       Foreground="{DynamicResource TextDisabledBrush}" />
-                            <TextBlock Classes="meta" Text="·" IsVisible="{Binding HasOverdue}"
-                                       Foreground="{DynamicResource TextDisabledBrush}" />
-                            <TextBlock Classes="meta" Text="{Binding OverdueText}" IsVisible="{Binding HasOverdue}"
-                                       Foreground="{DynamicResource TextDisabledBrush}" />
+                            <TextBlock Classes="meta" Text="{Binding RepeatText}" />
+                            <TextBlock Classes="meta" Text="·" IsVisible="{Binding HasNext}" />
+                            <TextBlock Classes="meta" Text="{Binding NextText}" IsVisible="{Binding HasNext}" />
+                            <TextBlock Classes="meta" Text="·" IsVisible="{Binding HasOverdue}" />
+                            <TextBlock Classes="meta" Text="{Binding OverdueText}" IsVisible="{Binding HasOverdue}" />
                           </StackPanel>
                         </StackPanel>
                         <Button Grid.Column="2" Classes="memolink" Margin="0,0,6,0"
@@ -472,8 +463,7 @@
                           <Path Data="{StaticResource FlameIcon}"
                                 Fill="{DynamicResource TextMutedBrush}"
                                 Width="10" Height="10" Stretch="Uniform" />
-                          <TextBlock Text="{Binding Streak}" FontSize="11"
-                                     Foreground="{DynamicResource TextMutedBrush}" VerticalAlignment="Center" />
+                          <TextBlock Classes="meta" Text="{Binding Streak}" FontSize="11" VerticalAlignment="Center" />
                         </StackPanel>
                         <Button Grid.Column="5" Classes="rowaction" Margin="6,0,0,0"
                                 Command="{Binding DeleteCommand}" ToolTip.Tip="삭제">

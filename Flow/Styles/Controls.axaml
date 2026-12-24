@@ -375,7 +375,7 @@
     </Setter>
   </Style>
   <Style Selector="Border.quickaddshell:focus-within">
-    <Setter Property="BorderBrush" Value="{DynamicResource AccentDimBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
   </Style>
 
   <!-- ===== 진행률 ===== -->
@@ -803,7 +803,7 @@
   <Style Selector="Button.row.ringing:pointerover /template/ Border#bg">
     <Setter Property="Background" Value="{DynamicResource HighlightHoverBrush}" />
   </Style>
-  <Style Selector="Button.row.ringing TextBlock.title">
+  <Style Selector="Button.row.ringing TextBlock.title, Button.row.ringing TextBlock.meta">
     <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
   </Style>
 

@@ -51,7 +51,15 @@ internal static class Program
         }
 
         Directory.Delete(data, recursive: true);
-        return 0;
+
+        if (which != "both") return 0;
+        var same = true;
+        foreach (var paper in new[] { "light", "dark" })
+        {
+            same &= Same($"1-오늘-{paper}", $"B-바꿈-{paper}");
+            same &= Same($"A-메모창-{paper}", $"B-바꿈-메모창-{paper}");
+        }
+        return same ? 0 : 1;
     }
 
     public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<App>()
@@ -75,6 +83,13 @@ internal static class Program
         void Snap(string name) => Save(window, $"{name}-{paper}");
 
         Snap("1-오늘");
+
+        // 켜 둔 채 종이를 바꾼 그림. 처음부터 그 종이로 켠 1 과 같아야 한다(끝에서 Same 이 견준다).
+        var other = paper == "dark" ? "light" : "dark";
+        void Switch(string to) => vm.SetPaperModeCommand.Execute(to == "dark" ? "2" : "1");
+        Switch(other);
+        Save(window, $"B-바꿈-{other}");
+        Switch(paper);
         vm.ToggleCompletedCommand.Execute(null);
         vm.ToggleUpcomingOnTodayCommand.Execute(null);
         vm.QuickAddText = "내일 3시 미팅 !2";
@@ -142,13 +157,29 @@ internal static class Program
         memo.Show();
         Save(memo, $"A-메모창-{paper}");
 
-        // 켜 둔 채 종이를 바꾼 그림. 처음부터 그 종이로 켠 1 · A 와 똑같아야 한다.
-        vm.SetPaperModeCommand.Execute(paper == "dark" ? "1" : "2");
-        Save(window, $"B-바꿈-{paper}");
-        vm.SetPaperModeCommand.Execute(paper == "dark" ? "2" : "1");
-        Save(memo, $"B-되돌림-메모창-{paper}");
+        Switch(other);
+        Save(memo, $"B-바꿈-메모창-{other}");
         memo.Close();
         window.Close();
+    }
+
+    /// <summary>두 그림이 같은지. 둥근 가장자리는 그릴 때마다 몇 점쯤 달라 그만큼은 넘긴다.</summary>
+    private static bool Same(string a, string b)
+    {
+        using var x = SkiaSharp.SKBitmap.Decode(Path.Combine(_out, a + ".png"));
+        using var y = SkiaSharp.SKBitmap.Decode(Path.Combine(_out, b + ".png"));
+
+        var off = 0;
+        if (x.Width == y.Width && x.Height == y.Height)
+        {
+            var (p, q) = (x.Pixels, y.Pixels);
+            for (var i = 0; i < p.Length; i++)
+                if (Math.Abs(p[i].Red - q[i].Red) + Math.Abs(p[i].Green - q[i].Green) + Math.Abs(p[i].Blue - q[i].Blue) > 24) off++;
+        }
+        else off = int.MaxValue;
+
+        Console.WriteLine(off < 20 ? $"같음: {b}" : $"다름: {a} ≠ {b} ({off}점)");
+        return off < 20;
     }
 
     private static void Save(TopLevel window, string name)
