@@ -98,6 +98,19 @@ internal static partial class Program
         Section("메모 · 할 일·루틴 연결");
         MemoLinkTests();
 
+        Section("화면 · 종이 색 고르기");
+        PaperTests();
+
+        Section("화면 · 두 벌의 종이");
+        PaletteTests();
+
+        Section("화면 · 줄에 쓰는 말");
+        RowWordsTests();
+        OtherScreensTests();
+
+        Section("화면 · 메모의 단계");
+        MemoStepsTests();
+
         Section("반복 · 계산");
         RepeatEngineTests();
 
@@ -360,6 +373,25 @@ internal static partial class Program
 
         var k = QuickAddParser.Parse("지난달 지난 날짜는 다음 달로 25일 결산", today);
         Check("[지난 날짜] 다음 달로", k.Due, new DateOnly(2026, 9, 25));
+
+        foreach (var (say, day, due) in new[]
+                 {
+                     ("다음 달 28일 결산", new DateOnly(2026, 12, 24), new DateOnly(2027, 1, 28)),
+                     ("다음달 5일까지 결산", new DateOnly(2026, 12, 3), new DateOnly(2027, 1, 5)),
+                     ("다음 달 31일 결산", new DateOnly(2027, 1, 31), new DateOnly(2027, 2, 28)),
+                     ("다음 주 월요일 결산", new DateOnly(2026, 12, 24), new DateOnly(2026, 12, 28)),
+                     ("다음주 금요일에 결산", new DateOnly(2026, 12, 24), new DateOnly(2027, 1, 1)),
+                     ("다음 주 일요일 결산", new DateOnly(2026, 12, 21), new DateOnly(2027, 1, 3)),
+                     ("다음 주 월요일 결산", new DateOnly(2026, 12, 27), new DateOnly(2026, 12, 28)),
+                     ("다음 주 결산", new DateOnly(2026, 12, 24), new DateOnly(2026, 12, 31))
+                 })
+        {
+            var read = QuickAddParser.Parse(say, day);
+            Check($"[다음] {say} ({day:M/d})", (read.Title, read.Due), ("결산", (DateOnly?)due));
+        }
+
+        var everyDay = QuickAddParser.Parse("날마다 산책하기", today);
+        Check("날마다", (everyDay.Title, everyDay.IsRoutine), ("산책하기", true));
 
         // ── 루틴 탭에서 입력할 때 (assumeRoutine)
         var r1 = QuickAddParser.Parse("물 2L 마시기", today, assumeRoutine: true);
@@ -914,7 +946,7 @@ internal static partial class Program
         Check("직렬화 성공", TrySerialize(data, out var json), true);
 
         foreach (var field in new[] { "WindowLeft", "WindowTop", "WindowWidth", "WindowHeight",
-                                      "WindowSizedByUser", "CompactMode", "RunAtStartup",
+                                      "WindowSizedByUser", "CompactMode", "PaperMode", "RunAtStartup",
                                       "HotKey", "LastUpdateCheck", "LastBackupDate",
                                       "RemindHandled", "RemindSnoozedUntil", "MemoWindow" })
         {
@@ -930,6 +962,7 @@ internal static partial class Program
         }
 
         // ── 기기별 파일로 오갔다 돌아오는지
+        data.Settings.PaperMode = PaperRule.Dark;
         DeviceStore.Capture(data);
 
         var reloaded = new AppData { LastLogicalDate = today };
@@ -942,6 +975,7 @@ internal static partial class Program
         Check("메모 창 위치가 돌아옴", (reloaded.Settings.MemoWindowLeft, reloaded.Settings.MemoWindowTop), ((double?)300, (double?)200));
         Check("메모 창 크기가 돌아옴", (reloaded.Settings.MemoWindowWidth, reloaded.Settings.MemoWindowHeight), (900.0, 640.0));
         Check("컴팩트 모드가 돌아옴", reloaded.Settings.CompactMode, true);
+        Check("종이 색이 돌아옴", reloaded.Settings.PaperMode, PaperRule.Dark);
         Check("자동 시작이 돌아옴", reloaded.Settings.RunAtStartup, true);
         Check("단축키 조합이 돌아옴", reloaded.Settings.HotKey, "Ctrl+Shift+F9");
         Check("업데이트 확인 시각이 돌아옴", reloaded.Settings.LastUpdateCheck, data.Settings.LastUpdateCheck);

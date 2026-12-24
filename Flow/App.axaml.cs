@@ -4,6 +4,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Avalonia.Styling;
 using Flow.Services;
 using Flow.ViewModels;
 using Flow.Views;
@@ -26,6 +27,7 @@ public partial class App : Application
             desktop.ShutdownMode = ShutdownMode.OnExplicitShutdown;
 
             _viewModel = new MainViewModel();
+            FollowPaper(_viewModel);
             _window = new MainWindow { DataContext = _viewModel };
             desktop.MainWindow = _window;
 
@@ -55,6 +57,18 @@ public partial class App : Application
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    /// <summary>종이 색을 창 전체에 입히고, 밤낮이나 설정이 바뀌면 켜 둔 채로 따라간다.</summary>
+    internal void FollowPaper(MainViewModel viewModel)
+    {
+        void Apply() => RequestedThemeVariant = viewModel.IsDarkPaper ? ThemeVariant.Dark : ThemeVariant.Light;
+
+        viewModel.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(MainViewModel.IsDarkPaper)) Apply();
+        };
+        Apply();
     }
 
     /// <summary>

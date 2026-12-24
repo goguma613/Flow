@@ -1,0 +1,140 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!-- Flow 의 색은 모두 여기 있다. 흰 종이와 어두운 종이 두 벌이고 이름은 같아야 한다.
+       켜 둔 채 바뀌어야 하므로 쓰는 쪽은 반드시 DynamicResource 로 부른다. 시험(PaletteTests)이 지켜본다. -->
+  <ResourceDictionary.ThemeDictionaries>
+
+    <!-- ═════ 흰 종이 ═════ -->
+    <ResourceDictionary x:Key="Light">
+      <!-- 바탕 -->
+      <SolidColorBrush x:Key="PanelBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="DialogBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="BackSheetBrush" Color="#E3E8EF" />
+      <SolidColorBrush x:Key="StrapBrush" Color="#14171C" />
+      <SolidColorBrush x:Key="StrapHoverBrush" Color="#3A414D" />
+      <SolidColorBrush x:Key="OnStrapBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="SurfaceBrush" Color="#F4F6F9" />
+      <SolidColorBrush x:Key="SurfaceHoverBrush" Color="#ECEFF4" />
+      <SolidColorBrush x:Key="HoverBrush" Color="#EEF1F5" />
+      <SolidColorBrush x:Key="PressedBrush" Color="#DCE1E8" />
+      <SolidColorBrush x:Key="SurfaceActiveBrush" Color="#E3E8EF" />
+      <SolidColorBrush x:Key="BorderSoftBrush" Color="#DCE1E8" />
+      <SolidColorBrush x:Key="BorderBrush" Color="#C4CBD6" />
+      <SolidColorBrush x:Key="ScrollThumbBrush" Color="#B4BCC9" />
+      <SolidColorBrush x:Key="ScrimBrush" Color="#8014171C" />
+      <!-- 배경 전환의 출발점. Transparent 는 알파 0인 흰색이라 중간에 번쩍인다. RGB 는 목적지에 맞추고 알파만 0 으로 둔다 -->
+      <SolidColorBrush x:Key="FadeFromBrush" Color="#00EEF1F5" />
+      <SolidColorBrush x:Key="FadeFromStampBrush" Color="#00CE1F2D" />
+      <!-- 먹. 본문과 강조 -->
+      <SolidColorBrush x:Key="TextPrimaryBrush" Color="#14171C" />
+      <SolidColorBrush x:Key="TextBodyBrush" Color="#14171C" />
+      <SolidColorBrush x:Key="TextSecondaryBrush" Color="#59616E" />
+      <SolidColorBrush x:Key="TextMutedBrush" Color="#59616E" />
+      <SolidColorBrush x:Key="TextDisabledBrush" Color="#667080" />
+      <SolidColorBrush x:Key="RingBrush" Color="#14171C" />
+      <SolidColorBrush x:Key="AccentBrush" Color="#14171C" />
+      <SolidColorBrush x:Key="AccentHoverBrush" Color="#333A46" />
+      <SolidColorBrush x:Key="AccentPressedBrush" Color="#000000" />
+      <SolidColorBrush x:Key="AccentDimBrush" Color="#CFD6E0" />
+      <SolidColorBrush x:Key="OnAccentBrush" Color="#FFFFFF" />
+      <!-- 도장. 끝냈다는 표시와 삭제 -->
+      <SolidColorBrush x:Key="StampBrush" Color="#CE1F2D" />
+      <SolidColorBrush x:Key="OnStampBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="OverdueBgBrush" Color="#FCE9EA" />
+      <SolidColorBrush x:Key="OverdueHoverBrush" Color="#F8D6D9" />
+      <SolidColorBrush x:Key="OverdueTextBrush" Color="#B01825" />
+      <!-- 형광펜. 알림이 온 줄과 눈여겨볼 소식. 이 위의 글자는 모두 먹으로 쓴다 -->
+      <SolidColorBrush x:Key="HighlightBrush" Color="#FFEE9A" />
+      <SolidColorBrush x:Key="HighlightHoverBrush" Color="#FFE679" />
+      <!-- 토요일 · 일요일 -->
+      <SolidColorBrush x:Key="SaturdayBrush" Color="#1B55C2" />
+      <SolidColorBrush x:Key="SundayBrush" Color="#C41C2A" />
+      <!-- 알림 띠. 주의(충돌 · 저장 실패)는 노랑, 안내(휴대폰 일 기다림)는 파랑 -->
+      <SolidColorBrush x:Key="WarnBgBrush" Color="#FFF6D6" />
+      <SolidColorBrush x:Key="WarnBorderBrush" Color="#E3C565" />
+      <SolidColorBrush x:Key="WarnTextBrush" Color="#5E4700" />
+      <SolidColorBrush x:Key="InfoBgBrush" Color="#EAF1FD" />
+      <SolidColorBrush x:Key="InfoBorderBrush" Color="#B5CCF5" />
+      <SolidColorBrush x:Key="InfoTextBrush" Color="#1B4796" />
+      <!-- 종이 색 고르기의 작은 그림. 지금 종이와 상관없이 늘 같은 색이다 -->
+      <SolidColorBrush x:Key="PaperLightBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="OnPaperLightBrush" Color="#14171C" />
+      <SolidColorBrush x:Key="PaperDarkBrush" Color="#262B34" />
+      <SolidColorBrush x:Key="OnPaperDarkBrush" Color="#F1F3F6" />
+      <!-- Fluent 이 그리는 오른쪽 클릭 메뉴와 설명 풍선도 같은 종이로 -->
+      <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="MenuFlyoutPresenterBorderBrush" Color="#C4CBD6" />
+      <SolidColorBrush x:Key="ToolTipBackground" Color="#14171C" />
+      <SolidColorBrush x:Key="ToolTipForeground" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="ToolTipBorderBrush" Color="#14171C" />
+    </ResourceDictionary>
+
+    <!-- ═════ 어두운 종이 ═════ -->
+    <ResourceDictionary x:Key="Dark">
+      <!-- 바탕 -->
+      <SolidColorBrush x:Key="PanelBrush" Color="#262B34" />
+      <SolidColorBrush x:Key="DialogBrush" Color="#262B34" />
+      <SolidColorBrush x:Key="BackSheetBrush" Color="#1B1F26" />
+      <SolidColorBrush x:Key="StrapBrush" Color="#12151A" />
+      <SolidColorBrush x:Key="StrapHoverBrush" Color="#343B46" />
+      <SolidColorBrush x:Key="OnStrapBrush" Color="#F1F3F6" />
+      <SolidColorBrush x:Key="SurfaceBrush" Color="#2D333D" />
+      <SolidColorBrush x:Key="SurfaceHoverBrush" Color="#343B46" />
+      <SolidColorBrush x:Key="HoverBrush" Color="#323944" />
+      <SolidColorBrush x:Key="PressedBrush" Color="#434C5A" />
+      <SolidColorBrush x:Key="SurfaceActiveBrush" Color="#3B434F" />
+      <SolidColorBrush x:Key="BorderSoftBrush" Color="#3D4552" />
+      <SolidColorBrush x:Key="BorderBrush" Color="#3D4552" />
+      <SolidColorBrush x:Key="ScrollThumbBrush" Color="#566072" />
+      <SolidColorBrush x:Key="ScrimBrush" Color="#B30C0E12" />
+      <!-- 배경 전환의 출발점. Transparent 는 알파 0인 흰색이라 중간에 번쩍인다. RGB 는 목적지에 맞추고 알파만 0 으로 둔다 -->
+      <SolidColorBrush x:Key="FadeFromBrush" Color="#00323944" />
+      <SolidColorBrush x:Key="FadeFromStampBrush" Color="#00FF7B78" />
+      <!-- 먹. 본문과 강조 -->
+      <SolidColorBrush x:Key="TextPrimaryBrush" Color="#F1F3F6" />
+      <SolidColorBrush x:Key="TextBodyBrush" Color="#F1F3F6" />
+      <SolidColorBrush x:Key="TextSecondaryBrush" Color="#B3BBC8" />
+      <SolidColorBrush x:Key="TextMutedBrush" Color="#B3BBC8" />
+      <SolidColorBrush x:Key="TextDisabledBrush" Color="#A0A9B8" />
+      <SolidColorBrush x:Key="RingBrush" Color="#F1F3F6" />
+      <SolidColorBrush x:Key="AccentBrush" Color="#F1F3F6" />
+      <SolidColorBrush x:Key="AccentHoverBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="AccentPressedBrush" Color="#D5DAE2" />
+      <SolidColorBrush x:Key="AccentDimBrush" Color="#4A5362" />
+      <SolidColorBrush x:Key="OnAccentBrush" Color="#14171C" />
+      <!-- 도장. 끝냈다는 표시와 삭제 -->
+      <SolidColorBrush x:Key="StampBrush" Color="#FF7B78" />
+      <SolidColorBrush x:Key="OnStampBrush" Color="#1B1F26" />
+      <SolidColorBrush x:Key="OverdueBgBrush" Color="#4A2A2F" />
+      <SolidColorBrush x:Key="OverdueHoverBrush" Color="#5C343A" />
+      <SolidColorBrush x:Key="OverdueTextBrush" Color="#FFA5A2" />
+      <!-- 형광펜. 알림이 온 줄과 눈여겨볼 소식. 이 위의 글자는 모두 먹으로 쓴다 -->
+      <SolidColorBrush x:Key="HighlightBrush" Color="#5A4E17" />
+      <SolidColorBrush x:Key="HighlightHoverBrush" Color="#665919" />
+      <!-- 토요일 · 일요일 -->
+      <SolidColorBrush x:Key="SaturdayBrush" Color="#8DB4FF" />
+      <SolidColorBrush x:Key="SundayBrush" Color="#FF7B78" />
+      <!-- 알림 띠. 주의(충돌 · 저장 실패)는 노랑, 안내(휴대폰 일 기다림)는 파랑 -->
+      <SolidColorBrush x:Key="WarnBgBrush" Color="#3A321C" />
+      <SolidColorBrush x:Key="WarnBorderBrush" Color="#6B5523" />
+      <SolidColorBrush x:Key="WarnTextBrush" Color="#F3D48B" />
+      <SolidColorBrush x:Key="InfoBgBrush" Color="#1E2A3A" />
+      <SolidColorBrush x:Key="InfoBorderBrush" Color="#2F4A6B" />
+      <SolidColorBrush x:Key="InfoTextBrush" Color="#A9C8F0" />
+      <!-- 종이 색 고르기의 작은 그림. 지금 종이와 상관없이 늘 같은 색이다 -->
+      <SolidColorBrush x:Key="PaperLightBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="OnPaperLightBrush" Color="#14171C" />
+      <SolidColorBrush x:Key="PaperDarkBrush" Color="#262B34" />
+      <SolidColorBrush x:Key="OnPaperDarkBrush" Color="#F1F3F6" />
+      <!-- Fluent 이 그리는 오른쪽 클릭 메뉴와 설명 풍선도 같은 종이로 -->
+      <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="#2D333D" />
+      <SolidColorBrush x:Key="MenuFlyoutPresenterBorderBrush" Color="#4A5362" />
+      <SolidColorBrush x:Key="ToolTipBackground" Color="#F1F3F6" />
+      <SolidColorBrush x:Key="ToolTipForeground" Color="#14171C" />
+      <SolidColorBrush x:Key="ToolTipBorderBrush" Color="#F1F3F6" />
+    </ResourceDictionary>
+
+  </ResourceDictionary.ThemeDictionaries>
+
+</ResourceDictionary>

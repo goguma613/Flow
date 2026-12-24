@@ -11,7 +11,9 @@ public sealed partial class MemoRow : ObservableObject
     private readonly MainViewModel _owner;
 
     /// <summary>컴팩트 모드에서는 줄 높이를 줄인다. 다른 탭의 줄과 같은 규칙.</summary>
-    [ObservableProperty] private bool _isCompact;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasPreview))]
+    private bool _isCompact;
 
     /// <summary>메모 창에 지금 열려 있는 메모. 메모 창 목록에서만 칠한다.</summary>
     [ObservableProperty] private bool _isCurrent;
@@ -28,7 +30,22 @@ public sealed partial class MemoRow : ObservableObject
         IsPinned = summary.Pinned;
         IsDaily = summary.Daily;
         IsUnreadable = summary.Unreadable;
+        Touch(summary.Updated);
     }
+
+    private DateTime _updated;
+
+    /// <summary>"2일 전". 메모 탭에서만 쓴다.</summary>
+    [ObservableProperty] private string _agoText = "";
+
+    /// <summary>고친 때만 달라졌을 때와 시간이 흘렀을 때. 줄을 새로 만들지 않고 글만 바꾼다.</summary>
+    public void Touch(DateTime? updated = null)
+    {
+        if (updated is { } at) _updated = at.Kind == DateTimeKind.Utc ? at.ToLocalTime() : at;
+        AgoText = RowWords.Ago(_updated, DateTime.Now);
+    }
+
+    public bool HasPreview => Preview.Length > 0 && !IsCompact;
 
     public Guid Id { get; }
     public string Title { get; }
@@ -49,7 +66,7 @@ public sealed partial class MemoRow : ObservableObject
     private void Open() => _owner.OpenMemo(Id);
 }
 
-/// <summary>태그 칩 하나. 눌린 태그는 다시 누르면 풀린다.</summary>
+/// <summary>태그 칩 하나. 눌린 태그는 다시 누르면 풀린다. 빈 태그는 맨 앞의 "전체"다.</summary>
 public sealed partial class MemoTagChip : ObservableObject
 {
     private readonly MainViewModel _owner;
@@ -62,7 +79,7 @@ public sealed partial class MemoTagChip : ObservableObject
     }
 
     public string Tag { get; }
-    public string Text => "#" + Tag;
+    public string Text => Tag.Length == 0 ? "전체" : "#" + Tag;
     public bool IsActive { get; }
 
     [RelayCommand]

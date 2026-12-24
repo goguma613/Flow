@@ -118,7 +118,13 @@ public partial class MemoWindow : Window
         }, RoutingStrategies.Tunnel);
     }
 
-    public void OpenMemo(Guid id) => _vm?.Open(id);
+    /// <param name="write">방금 만든 메모라 바로 쓰게 할지. 읽기로 열면 처음 치는 글이 아무 데도 안 들어간다.</param>
+    public void OpenMemo(Guid id, bool write = false)
+    {
+        if (_vm is null) return;
+        _vm.Open(id);
+        if (write && _vm.OpenMemoId == id) _vm.EnterEditing();
+    }
 
     /// <summary>이 창이 그 메모를 쓰는 중으로(저장 못 한 글·쓰기 모드) 들고 있는지. 매일 초기화가 그 메모를 이번에 건너뛴다.</summary>
     public bool HoldsForWriting(Guid id) => _vm is not null && _vm.HoldsForWriting(id);
@@ -150,6 +156,7 @@ public partial class MemoWindow : Window
             return;
         }
 
+        if (_caretMemo is not null && _vm.OpenMemoId != _caretMemo) _caretMemo = null;
         if (e.PropertyName != nameof(MemoEditorViewModel.IsEditing) || !_vm.IsEditing) return;
 
         // 쓰기 칸이 보이게 된 다음에야 포커스가 간다.
@@ -164,9 +171,15 @@ public partial class MemoWindow : Window
                 _titleBox.SelectAll();
                 return;
             }
+            // 다른 메모를 고칠 때 앞 메모의 커서 자리가 남아 전화번호 가운데에 글이 들어갔다. 처음 고치는 메모는 끝에서.
+            if (_caretMemo is null) _writer.CaretIndex = _writer.Text?.Length ?? 0;
+            _caretMemo = _vm.OpenMemoId;
             _writer.Focus();
         }, DispatcherPriority.Background);
     }
+
+    /// <summary>쓰기 칸의 커서 자리가 어느 메모의 것인지. 다른 메모를 열면 비운다.</summary>
+    private Guid? _caretMemo;
 
     private void OnShortcutKeyDown(object? sender, KeyEventArgs e)
     {
@@ -252,7 +265,13 @@ public partial class MemoWindow : Window
     /// </summary>
     private void OnFormatBarLayout(object? sender, EventArgs e)
     {
-        if (_formatBar is null || _toolRow is null || _toolRight is null || !_formatBar.IsVisible) return;
+        if (_formatBar is null || _toolRow is null || _toolRight is null) return;
+        if (!_formatBar.IsVisible)
+        {
+            // 읽는 화면의 "방금 고쳤어요"까지 아랫줄로 밀리지 않게.
+            if (_toolRow.Classes.Contains("tight")) _toolRow.Classes.Remove("tight");
+            return;
+        }
         var row = _toolRow.Bounds.Width;
         if (row <= 0) return;
 
@@ -296,25 +315,13 @@ public partial class MemoWindow : Window
     // ───────────────────────── 서식 단추 · Enter 이어 쓰기
 
     /// <summary>
-    /// 서식 단추. 쓰는 중이면 커서 줄(고른 줄들)의 기호를 켜고 끈다.
-    /// 읽는 중이면 쓰기 모드로 바꾸고 본문 끝에 그 기호로 시작하는 새 줄을 붙인다.
+    /// 서식 단추. 커서 줄(고른 줄들)의 기호를 켜고 끈다. 쓰는 화면에만 있다.
     /// 단추는 포커스를 가져가지 않아(Focusable=False) 쓰기 칸의 선택이 그대로 남는다.
     /// </summary>
     private void OnFormatClick(object? sender, RoutedEventArgs e)
     {
         if (sender is not Button { Tag: string name } || !Enum.TryParse<MemoLineKind>(name, out var kind)) return;
-        if (_vm is null || _writer is null || _vm.IsTrashView || !_vm.HasMemo) return;
-
-        if (!_vm.IsEditing)
-        {
-            _vm.EnterEditing();
-            if (!_vm.IsEditing) return;
-            // 서식은 본문칸에만 — 제목칸 아래 글 끝에 새 줄을 붙인다.
-            var appended = MemoEditing.Append(_vm.EditText, kind);
-            ApplyWriterEdit(appended);
-            FocusWriterSoon(appended);
-            return;
-        }
+        if (_vm is null || _writer is null || _vm.IsTrashView || !_vm.HasMemo || !_vm.IsEditing) return;
 
         // 한글을 조합하던 중이면 그 글자를 먼저 들여보낸다. 마우스로 단추를 눌러서는 조합이 끝나지 않으므로
         // 입력기에 '조합 끝내기'를 청하고, 그 글자가 쓰기 칸에 들어온 뒤(Background)에 글과 커서를 다시 읽는다.

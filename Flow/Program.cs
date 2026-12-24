@@ -39,6 +39,8 @@ internal static class Program
                 RenderingMode = [Win32RenderingMode.Software],
                 CompositionMode = [Win32CompositionMode.RedirectionSurface]
             })
-            .WithInterFont()
+            // 없으면 창 투명도가 판 하나하나에 따로 먹어, 설정 같은 판 뒤로 목록 글자가 비친다.
+            .With(new SkiaOptions { UseOpacitySaveLayer = true })
+            .With(Fonts.Options)
             .LogToTrace();
 }

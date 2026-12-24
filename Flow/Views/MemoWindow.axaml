@@ -1,4 +1,4 @@
-<Window xmlns="https://github.com/avaloniaui"
+﻿<Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:Flow.ViewModels"
         xmlns:views="using:Flow.Views"
@@ -13,7 +13,7 @@
         WindowDecorations="None"
         Background="Transparent"
         TransparencyLevelHint="Transparent"
-        FontFamily="Inter, Malgun Gothic, Segoe UI">
+        FontFamily="{StaticResource BodyFont}">
 
   <Window.Resources>
     <StreamGeometry x:Key="MaximizeIcon">M 4,4 L 12,4 L 12,12 L 4,12 Z</StreamGeometry>
@@ -21,23 +21,71 @@
   </Window.Resources>
 
   <Window.Styles>
-    <!-- 지금 연 메모 줄 -->
-    <Style Selector="Button.row.current /template/ Border#bg">
-      <Setter Property="Background" Value="{StaticResource SurfaceActiveBrush}" />
+    <!-- 왼쪽 목록은 뒷장. 지금 연 메모만 앞장 종이로 올라온다. -->
+    <Style Selector="Button.memoitem">
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="Margin" Value="0" />
+      <Setter Property="Padding" Value="16,10,14,11" />
+    </Style>
+    <Style Selector="Button.memoitem:pointerover /template/ Border#bg">
+      <Setter Property="Background" Value="{DynamicResource PressedBrush}" />
+    </Style>
+    <Style Selector="Button.memoitem.current /template/ Border#bg">
+      <Setter Property="Background" Value="{DynamicResource PanelBrush}" />
+    </Style>
+    <Style Selector="Button.memoitem TextBlock.title">
+      <Setter Property="FontSize" Value="15" />
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    </Style>
+    <Style Selector="Button.memoitem.current TextBlock.title">
+      <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+    <Style Selector="Button.memoitem.unreadable">
+      <Setter Property="Opacity" Value="0.55" />
+    </Style>
+    <Style Selector="Border.listpane">
+      <Setter Property="Background" Value="{DynamicResource BackSheetBrush}" />
+    </Style>
+    <Style Selector="Border.listpane Border.searchbox">
+      <Setter Property="Margin" Value="0" />
+    </Style>
+    <!-- 뒷장 위의 칩은 종이 색이라야 보인다. -->
+    <Style Selector="Border.listpane Button.chip.tag /template/ Border#bg">
+      <Setter Property="Background" Value="{DynamicResource PanelBrush}" />
+    </Style>
+    <Style Selector="Border.listpane Button.chip.tag:pointerover /template/ Border#bg">
+      <Setter Property="Background" Value="{DynamicResource PressedBrush}" />
+    </Style>
+    <Style Selector="Border.listpane Button.chip.tag.active /template/ Border#bg">
+      <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+    </Style>
+    <Style Selector="Button.newmemo">
+      <Setter Property="Width" Value="36" />
+      <Setter Property="Height" Value="36" />
+      <Setter Property="Margin" Value="8,0,0,0" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+    </Style>
+    <Style Selector="Button.newmemo:pointerover /template/ Border#bg">
+      <Setter Property="Background" Value="{DynamicResource AccentHoverBrush}" />
+    </Style>
+    <Style Selector="Button.newmemo Path">
+      <Setter Property="Stroke" Value="{DynamicResource OnAccentBrush}" />
+      <Setter Property="StrokeThickness" Value="2" />
     </Style>
 
     <!-- 읽기 모드 글 -->
     <Style Selector="TextBlock.memotext">
-      <Setter Property="FontSize" Value="14" />
-      <Setter Property="LineHeight" Value="22" />
+      <Setter Property="FontSize" Value="15" />
+      <Setter Property="LineHeight" Value="24" />
       <Setter Property="TextWrapping" Value="Wrap" />
-      <Setter Property="Foreground" Value="{StaticResource TextBodyBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextBodyBrush}" />
     </Style>
     <!-- 번호·점·체크 기호 칸. 셋 다 같은 너비(24)라 글이 같은 자리에서 시작한다. -->
     <Style Selector="TextBlock.memomarker">
-      <Setter Property="FontSize" Value="14" />
-      <Setter Property="LineHeight" Value="22" />
-      <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+      <Setter Property="FontSize" Value="15" />
+      <Setter Property="LineHeight" Value="24" />
+      <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
       <Setter Property="HorizontalAlignment" Value="Left" />
       <Setter Property="Margin" Value="0,0,4,0" />
     </Style>
@@ -46,71 +94,68 @@
       <Setter Property="TextAlignment" Value="Center" />
     </Style>
 
-    <!-- 체크 줄: 줄 전체가 눌리는 단추지만 위아래 틈은 다른 줄과 같게(1 + 22 + 1) -->
+    <!-- 체크 줄: 줄 전체가 눌리는 단추. 줄마다 실선을 그어 어디까지 눌리는지 보인다. -->
+    <Style Selector="Border.checkline">
+      <Setter Property="BorderThickness" Value="0,0,0,1" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderSoftBrush}" />
+    </Style>
+    <Style Selector="Border.checkline.first">
+      <Setter Property="Margin" Value="0,4,0,0" />
+      <Setter Property="BorderThickness" Value="0,1,0,1" />
+    </Style>
     <Style Selector="Button.row.memocheck">
-      <Setter Property="Padding" Value="6,1" />
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="Margin" Value="0" />
+      <Setter Property="Padding" Value="0,7" />
       <Setter Property="VerticalContentAlignment" Value="Top" />
     </Style>
     <Style Selector="Button.row.memocheck TextBlock.title">
-      <Setter Property="FontSize" Value="14" />
+      <Setter Property="FontSize" Value="15" />
       <Setter Property="MaxLines" Value="0" />
-      <Setter Property="LineHeight" Value="22" />
+      <Setter Property="LineHeight" Value="24" />
       <Setter Property="VerticalAlignment" Value="Top" />
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
     </Style>
-    <!-- 체크 원: 14px 에 가는 선. 한글은 줄 칸 안에서 아래쪽에 앉으므로 산술적 가운데(4)보다 1px 내려 글자 가운데에 맞춘다. -->
-    <Style Selector="Button.row.memocheck Border.ring">
-      <Setter Property="Width" Value="14" />
-      <Setter Property="Height" Value="14" />
-      <Setter Property="CornerRadius" Value="7" />
-      <Setter Property="BorderThickness" Value="1.2" />
-      <Setter Property="BorderBrush" Value="{StaticResource TextSecondaryBrush}" />
+    <Style Selector="Button.row.memocheck.done TextBlock.title">
+      <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+      <Setter Property="TextDecorations" Value="{x:Null}" />
+    </Style>
+    <!-- 네모: 오늘 화면의 단계와 같은 모양. 동그라미는 할 일, 네모는 그 안의 단계다. -->
+    <Style Selector="Button.row.memocheck Border.tick">
       <Setter Property="HorizontalAlignment" Value="Left" />
-      <Setter Property="Margin" Value="0,5,0,0" />
+      <Setter Property="VerticalAlignment" Value="Top" />
+      <Setter Property="Margin" Value="0,4,12,0" />
     </Style>
-    <Style Selector="Button.row.memocheck:pointerover Border.ring">
-      <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+    <Style Selector="Button.row.memocheck:pointerover Border.tick">
+      <Setter Property="BorderBrush" Value="{DynamicResource StampBrush}" />
     </Style>
-    <Style Selector="Button.row.memocheck.done Border.ring">
-      <Setter Property="Background" Value="{StaticResource AccentBrush}" />
-      <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
-    </Style>
-
-    <!-- 목록 줄의 고정 표시: 도구 줄과 같은 핀 그림, 작게 -->
-    <Style Selector="Path.rowpin">
-      <Setter Property="Width" Value="11" />
-      <Setter Property="Height" Value="11" />
-      <Setter Property="Stretch" Value="Uniform" />
-      <Setter Property="Stroke" Value="{StaticResource AccentBrush}" />
-      <Setter Property="Fill" Value="{StaticResource AccentBrush}" />
-      <Setter Property="StrokeThickness" Value="1.2" />
-      <Setter Property="StrokeLineCap" Value="Round" />
-      <Setter Property="StrokeJoin" Value="Round" />
-      <Setter Property="VerticalAlignment" Value="Center" />
+    <Style Selector="Button.row.memocheck.done Border.tick Path">
+      <Setter Property="IsVisible" Value="True" />
     </Style>
 
     <!-- 사용법 판 -->
     <Style Selector="TextBlock.helphead">
-      <Setter Property="FontSize" Value="13" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+      <Setter Property="FontSize" Value="15" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
       <Setter Property="Margin" Value="0,0,0,3" />
     </Style>
     <Style Selector="TextBlock.helpline">
-      <Setter Property="FontSize" Value="12.5" />
-      <Setter Property="LineHeight" Value="20" />
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="LineHeight" Value="21" />
       <Setter Property="TextWrapping" Value="Wrap" />
-      <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
     </Style>
     <Style Selector="TextBlock.helpcode">
       <Setter Property="FontFamily" Value="Cascadia Mono, Consolas, Malgun Gothic, monospace" />
-      <Setter Property="FontSize" Value="12" />
-      <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
       <Setter Property="VerticalAlignment" Value="Center" />
       <Setter Property="Margin" Value="0,3,12,3" />
     </Style>
     <Style Selector="TextBlock.helplabel">
-      <Setter Property="FontSize" Value="12.5" />
-      <Setter Property="Foreground" Value="{StaticResource TextBodyBrush}" />
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="Foreground" Value="{DynamicResource TextBodyBrush}" />
       <Setter Property="VerticalAlignment" Value="Center" />
       <Setter Property="Margin" Value="0,3,28,3" />
     </Style>
@@ -120,9 +165,10 @@
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="BorderThickness" Value="0" />
       <Setter Property="Padding" Value="0" />
-      <Setter Property="FontSize" Value="14" />
-      <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
-      <Setter Property="CaretBrush" Value="{StaticResource AccentBrush}" />
+      <Setter Property="FontSize" Value="15" />
+      <Setter Property="LineHeight" Value="24" />
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+      <Setter Property="CaretBrush" Value="{DynamicResource AccentBrush}" />
       <Setter Property="AcceptsReturn" Value="True" />
       <Setter Property="AcceptsTab" Value="False" />
       <Setter Property="TextWrapping" Value="Wrap" />
@@ -138,21 +184,22 @@
     </Style>
     <!-- 제목칸: 읽기 화면의 제목과 같은 크기 -->
     <Style Selector="TextBox.memoeditor.memotitle">
-      <Setter Property="FontSize" Value="22" />
-      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="FontSize" Value="25" />
+      <Setter Property="LineHeight" Value="34" />
+      <Setter Property="FontWeight" Value="Bold" />
       <Setter Property="AcceptsReturn" Value="False" />
     </Style>
     <Style Selector="TextBox.memoeditor:pointerover /template/ Border#PART_BorderElement">
       <Setter Property="Background" Value="Transparent" />
     </Style>
 
-    <!-- 창 테두리: 위젯과 같은 둥근 어두운 판(불투명). 최대화하면 모서리를 편다. -->
+    <!-- 창 테두리: 위젯과 같은 종이(불투명). 최대화하면 모서리를 편다. -->
     <Style Selector="Border.frame">
-      <Setter Property="CornerRadius" Value="16" />
+      <Setter Property="CornerRadius" Value="6" />
       <!-- 위젯 판과 같은 색이되 비치지 않게. 둥근 모서리 바깥만 창이 투명하다. -->
-      <Setter Property="Background" Value="{StaticResource PanelBrush}" />
+      <Setter Property="Background" Value="{DynamicResource PanelBrush}" />
       <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
       <Setter Property="ClipToBounds" Value="True" />
     </Style>
     <Style Selector="Border.frame.maximized">
@@ -179,24 +226,24 @@
       <Setter Property="Focusable" Value="False" />
     </Style>
     <Style Selector="Button.format TextBlock.glyph">
-      <Setter Property="FontSize" Value="11" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="Foreground" Value="{StaticResource TextMutedBrush}" />
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="Foreground" Value="{DynamicResource TextMutedBrush}" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="Button.format:pointerover TextBlock.glyph">
-      <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
     </Style>
     <Style Selector="Button.format Border.box">
-      <Setter Property="Width" Value="10" />
-      <Setter Property="Height" Value="10" />
-      <Setter Property="CornerRadius" Value="3" />
+      <Setter Property="Width" Value="12" />
+      <Setter Property="Height" Value="12" />
+      <Setter Property="CornerRadius" Value="2" />
       <Setter Property="BorderThickness" Value="1.3" />
-      <Setter Property="BorderBrush" Value="{StaticResource TextMutedBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource TextMutedBrush}" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="Button.format:pointerover Border.box">
-      <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
     </Style>
     <!-- 오른쪽 단추까지 한 줄에 안 들어갈 만큼 좁으면(ToolRow.tight) 서식 단추를 아랫줄로 -->
     <Style Selector="Grid.tight Panel#FormatHost">
@@ -213,54 +260,62 @@
       <Setter Property="MinWidth" Value="30" />
     </Style>
 
-    <!-- 태그 칩. 본문에만 적힌 태그는 테두리만 두고 흐리게. -->
+    <!-- 태그 칩. 본문에만 적힌 태그는 바탕 없이. -->
     <Style Selector="Border.tagchip">
-      <Setter Property="Background" Value="{StaticResource SurfaceActiveBrush}" />
-      <Setter Property="BorderBrush" Value="{StaticResource SurfaceActiveBrush}" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Background" Value="{DynamicResource BackSheetBrush}" />
+      <Setter Property="CornerRadius" Value="3" />
       <Setter Property="Padding" Value="8,2" />
-      <Setter Property="Margin" Value="0,0,5,5" />
-      <Setter Property="MinHeight" Value="24" />
+      <Setter Property="Margin" Value="0,0,6,5" />
+      <Setter Property="MinHeight" Value="26" />
     </Style>
     <Style Selector="Border.tagchip TextBlock">
-      <Setter Property="FontSize" Value="12" />
-      <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
     <Style Selector="Border.tagchip.body">
       <Setter Property="Background" Value="Transparent" />
-      <Setter Property="BorderBrush" Value="{StaticResource BorderSoftBrush}" />
+      <Setter Property="Padding" Value="0,2,2,2" />
     </Style>
     <Style Selector="Border.tagchip.body TextBlock">
-      <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
     </Style>
 
-    <!-- ↻ 매일 초기화: 켜지면 강조색 -->
+    <!-- 매일 처음부터 다시: 켜지면 강조색 -->
     <Style Selector="Button.icon.daily.on">
-      <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
     </Style>
-    <!-- 풀 체크가 없으면 흐리게 -->
-    <Style Selector="Button.uncheckall:disabled">
-      <Setter Property="Opacity" Value="0.4" />
+    <!-- 글자색만으로는 켜졌는지 알기 어렵다. 바탕을 깔아 눌린 채로 보이게 한다. -->
+    <Style Selector="Button.icon.daily.on /template/ Border#bg">
+      <Setter Property="Background" Value="{DynamicResource BackSheetBrush}" />
     </Style>
-
     <!-- 태그 더하기 칸 -->
     <Style Selector="Border.tagadd">
-      <Setter Property="Background" Value="{StaticResource SurfaceBrush}" />
-      <Setter Property="BorderBrush" Value="{StaticResource BorderSoftBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderSoftBrush}" />
       <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="CornerRadius" Value="3" />
       <Setter Property="Padding" Value="8,0" />
       <Setter Property="Margin" Value="0,0,5,5" />
-      <Setter Property="Height" Value="24" />
-      <Setter Property="Width" Value="120" />
+      <Setter Property="Height" Value="26" />
+      <Setter Property="Width" Value="112" />
     </Style>
     <Style Selector="Border.tagadd:focus-within">
-      <Setter Property="BorderBrush" Value="{StaticResource AccentDimBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
     </Style>
     <Style Selector="TextBox.tagbox">
-      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <!-- 알림 띠 -->
+    <Style Selector="Border.band">
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Margin" Value="28,4,22,6" />
+      <Setter Property="Padding" Value="12,8" />
+    </Style>
+    <Style Selector="Border.band TextBlock">
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="TextWrapping" Value="Wrap" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
   </Window.Styles>
@@ -270,61 +325,52 @@
     <Border Name="Frame" Classes="frame">
       <Grid RowDefinitions="Auto,*">
 
-        <!-- ════════ 제목 줄: 끌어서 옮기고, 두 번 누르면 최대화 ════════ -->
-        <Grid Name="TitleBar" Grid.Row="0" ColumnDefinitions="Auto,*,Auto"
-              Background="Transparent" Height="40" Margin="16,2,8,0">
-          <!-- 위젯 아이콘과 같은 초록 원 체크 -->
-          <Border Width="16" Height="16" CornerRadius="8" Background="{StaticResource AccentBrush}"
-                  VerticalAlignment="Center" IsHitTestVisible="False">
-            <Path Data="{StaticResource CheckIcon}" Width="9" Height="9" Stretch="Uniform"
-                  Stroke="{StaticResource PanelBrush}" StrokeThickness="1.8" StrokeLineCap="Round" StrokeJoin="Round"
-                  HorizontalAlignment="Center" VerticalAlignment="Center" />
-          </Border>
-          <Panel Grid.Column="1" Margin="10,0,12,0" VerticalAlignment="Center" IsHitTestVisible="False">
-            <TextBlock Text="{Binding BarTitle}" IsVisible="{Binding HasBarTitle}"
-                       FontSize="13" FontWeight="Medium" MaxLines="1" TextTrimming="CharacterEllipsis"
-                       Foreground="{StaticResource TextBodyBrush}" />
-            <TextBlock Text="Flow 메모" IsVisible="{Binding !HasBarTitle}"
-                       FontSize="13" Foreground="{StaticResource TextMutedBrush}" />
-          </Panel>
-          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="1" VerticalAlignment="Center">
-            <Button Name="MinimizeButton" Classes="icon" ToolTip.Tip="최소화">
-              <Path Data="{StaticResource MinimizeIcon}" Width="16" Height="16" Stretch="None" />
+        <!-- ════════ 철심 띠: 끌어서 옮기고, 두 번 누르면 최대화 ════════ -->
+        <Border Name="TitleBar" Grid.Row="0" Classes="strap">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <Button Classes="strapicon" Focusable="False" Click="OnHelpClick" ToolTip.Tip="메모 쓰는 법">
+              <TextBlock Classes="straptext" Text="?" FontWeight="Bold" />
             </Button>
-            <Button Name="MaximizeButton" Classes="icon maxbutton" ToolTip.Tip="최대화">
-              <Panel>
-                <Path Classes="maximize" Data="{StaticResource MaximizeIcon}" Width="16" Height="16" Stretch="None" />
-                <Path Classes="restore" Data="{StaticResource RestoreIcon}" Width="16" Height="16" Stretch="None" />
-              </Panel>
-            </Button>
-            <Button Name="CloseButton" Classes="icon danger" ToolTip.Tip="닫기">
-              <Path Data="{StaticResource CloseIcon}" Width="11" Height="11" Stretch="Uniform" />
-            </Button>
-          </StackPanel>
-        </Grid>
+            <Panel Grid.Column="1" Margin="10,0" IsHitTestVisible="False">
+              <TextBlock Classes="straptext" Text="{Binding BarTitle}" IsVisible="{Binding HasBarTitle}" />
+              <TextBlock Classes="straptext" Text="메모" IsVisible="{Binding !HasBarTitle}" />
+            </Panel>
+            <StackPanel Grid.Column="2" Orientation="Horizontal">
+              <Button Name="MinimizeButton" Classes="strapicon" ToolTip.Tip="최소화">
+                <Path Data="{StaticResource MinimizeIcon}" Width="16" Height="16" Stretch="None" />
+              </Button>
+              <Button Name="MaximizeButton" Classes="strapicon maxbutton" ToolTip.Tip="최대화">
+                <Panel>
+                  <Path Classes="maximize" Data="{StaticResource MaximizeIcon}" Width="16" Height="16" Stretch="None" />
+                  <Path Classes="restore" Data="{StaticResource RestoreIcon}" Width="16" Height="16" Stretch="None" />
+                </Panel>
+              </Button>
+              <Button Name="CloseButton" Classes="strapicon" ToolTip.Tip="닫기">
+                <Path Data="{StaticResource CloseIcon}" Width="11" Height="11" Stretch="Uniform" />
+              </Button>
+            </StackPanel>
+          </Grid>
+        </Border>
 
         <Grid Grid.Row="1" ColumnDefinitions="260,*">
 
         <!-- ════════ 왼쪽: 검색 · 태그 · 목록 · 휴지통 ════════ -->
-        <Border Grid.Column="0" Background="Transparent"
-                BorderBrush="{StaticResource BorderSoftBrush}" BorderThickness="0,0,1,0">
-          <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="14,4,14,10">
+        <Border Grid.Column="0" Classes="listpane">
+          <Grid RowDefinitions="Auto,Auto,*,Auto">
 
-            <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,8">
-              <Border Classes="quickaddshell">
-                <TextBox Classes="quickadd"
-                         PlaceholderText="메모 찾기 — 제목, 본문, #태그"
-                         Text="{Binding Main.MemoSearch}" />
+            <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="14,14,14,10">
+              <Border Classes="searchbox">
+                <TextBox Classes="quickadd" PlaceholderText="찾기"
+                         Text="{Binding Main.MemoSearch}" ToolTip.Tip="제목과 본문에서 찾아요. #태그로도 찾아요" />
               </Border>
               <!-- + 새 메모: 만들어 쓰기 모드로 연다('새 메모' 가 골라져 있어 바로 제목을 친다) -->
-              <Button Grid.Column="1" Classes="icon" Width="30" Height="30" Margin="6,0,0,0"
-                      VerticalAlignment="Center" Command="{Binding NewMemoCommand}" ToolTip.Tip="새 메모">
-                <Path Data="{StaticResource PlusIcon}" Width="14" Height="14" Stretch="Uniform" />
+              <Button Grid.Column="1" Classes="icon newmemo" Command="{Binding NewMemoCommand}" ToolTip.Tip="새 메모">
+                <Path Data="{StaticResource PlusIcon}" Width="15" Height="15" Stretch="Uniform" />
               </Button>
             </Grid>
 
             <ItemsControl Grid.Row="1" ItemsSource="{Binding Main.MemoTagChips}"
-                          IsVisible="{Binding Main.HasMemoTags}" Margin="0,0,0,6">
+                          IsVisible="{Binding Main.HasMemoTags}" Margin="14,0,8,6">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
                   <WrapPanel Orientation="Horizontal" />
@@ -334,37 +380,39 @@
                 <DataTemplate DataType="vm:MemoTagChip">
                   <Button Classes="chip tag" Classes.active="{Binding IsActive}"
                           Content="{Binding Text}" Command="{Binding ToggleCommand}"
-                          HorizontalAlignment="Left" Padding="9,4" Margin="0,0,4,4" />
+                          HorizontalAlignment="Left" Margin="0,0,5,5" />
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
 
-            <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled" Padding="6,0">
+            <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled">
               <Panel>
                 <!-- 메모 목록(위젯과 같은 것) -->
                 <StackPanel IsVisible="{Binding !IsTrashView}">
                   <ItemsControl ItemsSource="{Binding Main.MemoRows}">
                     <ItemsControl.ItemTemplate>
                       <DataTemplate DataType="vm:MemoRow">
-                        <Button Classes="row"
+                        <Button Classes="row memoitem"
                                 Classes.current="{Binding IsCurrent}"
                                 Classes.unreadable="{Binding IsUnreadable}"
                                 Command="{Binding OpenCommand}">
-                          <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
-                            <TextBlock Classes="title" MaxLines="1" TextWrapping="NoWrap"
-                                       FontSize="13" Text="{Binding Title}" />
-                            <TextBlock Grid.Row="1" Text="{Binding Preview}" FontSize="11"
-                                       MaxLines="1" TextTrimming="CharacterEllipsis"
-                                       Foreground="{StaticResource TextMutedBrush}" />
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="5"
-                                        Margin="8,0,0,0" VerticalAlignment="Center">
-                              <TextBlock Text="↻" FontSize="12" IsVisible="{Binding IsDaily}"
-                                         Foreground="{StaticResource TextSecondaryBrush}"
-                                         ToolTip.Tip="매일 초기화" />
-                              <Path Classes="rowpin" Data="{StaticResource PinIcon}" IsVisible="{Binding IsPinned}"
-                                    ToolTip.Tip="고정" />
-                            </StackPanel>
-                          </Grid>
+                          <StackPanel Spacing="1">
+                            <Grid ColumnDefinitions="*,Auto">
+                              <DockPanel HorizontalAlignment="Left">
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" Margin="7,0,0,0">
+                                  <Path Classes="memopin" Data="{StaticResource PinIcon}" Width="11" Height="11" Stretch="Uniform"
+                                        IsVisible="{Binding IsPinned}" ToolTip.Tip="고정한 메모" />
+                                  <Path Classes="memopin" Data="{StaticResource DailyIcon}" Width="12" Height="12" Stretch="Uniform"
+                                        IsVisible="{Binding IsDaily}" ToolTip.Tip="하루가 바뀌면 체크가 모두 풀려요" />
+                                </StackPanel>
+                                <TextBlock Classes="title" MaxLines="1" TextWrapping="NoWrap"
+                                           TextTrimming="CharacterEllipsis" Text="{Binding Title}" />
+                              </DockPanel>
+                              <TextBlock Grid.Column="1" Classes="settinghint" Margin="8,0,0,0" VerticalAlignment="Center"
+                                         TextWrapping="NoWrap" Text="{Binding AgoText}" />
+                            </Grid>
+                            <TextBlock Classes="memopreview" Text="{Binding Preview}" />
+                          </StackPanel>
                         </Button>
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>
@@ -378,30 +426,28 @@
                   <ItemsControl ItemsSource="{Binding TrashRows}">
                     <ItemsControl.ItemTemplate>
                       <DataTemplate DataType="vm:MemoTrashRow">
-                        <Button Classes="row" Classes.current="{Binding IsSelected}"
+                        <Button Classes="row memoitem" Classes.current="{Binding IsSelected}"
                                 Command="{Binding SelectCommand}">
-                          <StackPanel>
+                          <StackPanel Spacing="1">
                             <TextBlock Classes="title" MaxLines="1" TextWrapping="NoWrap"
-                                       FontSize="13" Text="{Binding Title}" />
-                            <TextBlock Text="{Binding Preview}" FontSize="11"
-                                       MaxLines="1" TextTrimming="CharacterEllipsis"
-                                       Foreground="{StaticResource TextMutedBrush}" />
+                                       TextTrimming="CharacterEllipsis" Text="{Binding Title}" />
+                            <TextBlock Classes="memopreview" Text="{Binding Preview}" />
                           </StackPanel>
                         </Button>
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>
                   </ItemsControl>
                   <TextBlock Classes="empty" IsVisible="{Binding TrashEmpty}"
-                             Text="휴지통이 비어 있습니다" />
+                             Text="휴지통이 비어 있어요" />
                 </StackPanel>
               </Panel>
             </ScrollViewer>
 
             <Button Grid.Row="3" Classes="link" Classes.open="{Binding IsTrashView}"
-                    Margin="0,6,0,0" Command="{Binding ToggleTrashCommand}">
+                    Margin="14,6,14,10" HorizontalAlignment="Left" Command="{Binding ToggleTrashCommand}">
               <StackPanel Orientation="Horizontal" Spacing="7">
                 <Path Data="{StaticResource TrashIcon}" Width="13" Height="13" Stretch="Uniform"
-                      Stroke="{StaticResource TextMutedBrush}" StrokeThickness="1.3"
+                      Stroke="{DynamicResource TextMutedBrush}" StrokeThickness="1.3"
                       StrokeLineCap="Round" StrokeJoin="Round" VerticalAlignment="Center"
                       IsVisible="{Binding !IsTrashView}" />
                 <TextBlock Text="{Binding TrashLabel}" VerticalAlignment="Center" />
@@ -414,69 +460,78 @@
           <!-- ════════ 오른쪽: 도구 줄 · 띠 · 제목 · 태그 · 본문 ════════ -->
           <Grid Grid.Column="1" RowDefinitions="Auto,Auto,Auto,Auto,*">
 
-            <!-- 서식 단추(왼쪽) · 고치기/완료 · 고정 · 삭제(오른쪽). 좁으면 서식 단추는 기호만, 더 좁으면 아랫줄로(창이 정한다). -->
-            <Grid Name="ToolRow" Grid.Row="0" Margin="22,4,16,4" MinHeight="30" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+            <!-- 읽을 때는 언제 고쳤는지, 쓸 때는 서식 단추(왼쪽) · 메모에 하는 일과 고치기/완료(오른쪽).
+                 좁으면 서식 단추는 기호만, 더 좁으면 아랫줄로(창이 정한다). -->
+            <Grid Name="ToolRow" Grid.Row="0" Margin="28,14,22,4" MinHeight="34" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
               <StackPanel Name="ToolRight" Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Top">
-                <Button Classes="chip accent" Content="되살리기" Padding="12,5"
-                        IsVisible="{Binding ShowRestore}" Command="{Binding RestoreCommand}" />
-                <!-- 고치기(읽기 모드)는 보통 칩, 완료(쓰기 모드)는 강조색 — 지금 모드가 한눈에 -->
-                <Button Classes="chip" Classes.accent="{Binding IsEditing}" Content="{Binding ModeText}" Padding="12,5"
-                        IsVisible="{Binding ShowToolbar}" Command="{Binding ToggleEditCommand}"
-                        ToolTip.Tip="{Binding ModeTip}" />
+                <!-- 한글 조합을 먼저 끝내도록 Click 으로 받는다. 풀 체크가 없으면 보이지 않는다. -->
+                <Button Classes="chip plain" Content="체크 모두 풀기" Focusable="False" Click="OnUncheckAllClick"
+                        ToolTip.Tip="이 메모의 체크를 모두 풀어요">
+                  <Button.IsVisible>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                      <!-- 쓸 때는 서식 단추의 이름이 들어갈 자리를 준다. -->
+                      <Binding Path="ShowToolbar" />
+                      <Binding Path="!IsEditing" />
+                      <Binding Path="HasChecked" />
+                    </MultiBinding>
+                  </Button.IsVisible>
+                </Button>
                 <Button Classes="icon" Classes.pinned="{Binding IsPinned}"
                         IsVisible="{Binding ShowToolbar}" Command="{Binding TogglePinCommand}"
-                        ToolTip.Tip="고정">
-                  <Path Data="{StaticResource PinIcon}" Width="13" Height="13" Stretch="Uniform" />
+                        ToolTip.Tip="고정하면 목록 맨 위와 입력칸 위에 늘 보여요">
+                  <Path Data="{StaticResource PinIcon}" Width="14" Height="14" Stretch="Uniform" />
                 </Button>
-                <!-- 매일 초기화(켜지면 강조색) · 모두 풀기(체크된 칸이 있을 때만). 한글 조합을 먼저 끝내도록 Click 으로 받는다. -->
-                <Button Classes="icon daily" Classes.on="{Binding IsDaily}" Content="↻" FontSize="15"
+                <Button Classes="icon daily" Classes.on="{Binding IsDaily}"
                         Focusable="False" IsVisible="{Binding ShowToolbar}" Click="OnDailyClick"
-                        ToolTip.Tip="매일 초기화 — 하루가 바뀌면 체크가 풀려요" />
-                <Button Classes="chip uncheckall" Content="모두 풀기" Padding="10,5"
-                        Focusable="False" IsVisible="{Binding ShowToolbar}" IsEnabled="{Binding HasChecked}"
-                        Click="OnUncheckAllClick" ToolTip.Tip="체크를 모두 풀어요"
-                        ToolTip.ShowOnDisabled="True" />
+                        ToolTip.Tip="매일 처음부터 다시 — 하루가 바뀌면 체크가 모두 풀려요">
+                  <Path Data="{StaticResource DailyIcon}" Width="15" Height="15" Stretch="Uniform" />
+                </Button>
                 <Button Classes="icon danger"
                         IsVisible="{Binding ShowToolbar}" Command="{Binding DeleteCommand}"
-                        ToolTip.Tip="삭제 (휴지통으로)">
-                  <Path Data="{StaticResource TrashIcon}" Width="14" Height="14" Stretch="Uniform" />
+                        ToolTip.Tip="지우기 — 휴지통에 30일 동안 있어요">
+                  <Path Data="{StaticResource TrashIcon}" Width="15" Height="15" Stretch="Uniform" />
                 </Button>
-                <Button Classes="icon" Content="?" Focusable="False" Click="OnHelpClick" ToolTip.Tip="사용법" />
+                <Button Classes="chip plain accent" Content="되살리기"
+                        IsVisible="{Binding ShowRestore}" Command="{Binding RestoreCommand}" />
+                <Button Classes="chip plain accent mode" Content="{Binding ModeText}" Margin="6,0,0,0"
+                        IsVisible="{Binding ShowToolbar}" Command="{Binding ToggleEditCommand}"
+                        ToolTip.Tip="{Binding ModeTip}" />
               </StackPanel>
 
               <Panel Name="FormatHost">
-                <TextBlock Classes="meta" Text="휴지통 · 읽기 전용" IsVisible="{Binding IsTrashView}" />
-                <WrapPanel Name="FormatBar" Orientation="Horizontal" IsVisible="{Binding ShowToolbar}" Margin="0,0,8,0">
+                <TextBlock Classes="settinghint" VerticalAlignment="Center" Text="휴지통에 있는 메모예요" IsVisible="{Binding ShowRestore}" />
+                <TextBlock Classes="settinghint" VerticalAlignment="Center" Text="{Binding EditedText}" IsVisible="{Binding ShowReader}" />
+                <WrapPanel Name="FormatBar" Orientation="Horizontal" IsVisible="{Binding ShowWriter}" Margin="-8,0,8,0">
                   <Button Classes="chip format" Tag="Heading1" Click="OnFormatClick"
-                          ToolTip.Tip="큰 소제목 (# ) · 쓰는 중이면 커서 줄을 바꾸고, 다시 누르면 풉니다">
+                          ToolTip.Tip="큰 소제목 (# ) · 커서가 있는 줄이 바뀌고, 다시 누르면 풀려요">
                     <StackPanel Orientation="Horizontal" Spacing="5">
                       <TextBlock Classes="glyph" Text="#" />
                       <TextBlock Classes="fmtname" Text="큰 소제목" />
                     </StackPanel>
                   </Button>
                   <Button Classes="chip format" Tag="Heading2" Click="OnFormatClick"
-                          ToolTip.Tip="소제목 (## ) · 쓰는 중이면 커서 줄을 바꾸고, 다시 누르면 풉니다">
+                          ToolTip.Tip="소제목 (## ) · 커서가 있는 줄이 바뀌고, 다시 누르면 풀려요">
                     <StackPanel Orientation="Horizontal" Spacing="5">
                       <TextBlock Classes="glyph" Text="##" />
                       <TextBlock Classes="fmtname" Text="소제목" />
                     </StackPanel>
                   </Button>
                   <Button Classes="chip format" Tag="Numbered" Click="OnFormatClick"
-                          ToolTip.Tip="번호 목록 (1. ) · 위 번호에 이어 매깁니다">
+                          ToolTip.Tip="번호 (1. ) · 위 번호에 이어 매겨요">
                     <StackPanel Orientation="Horizontal" Spacing="5">
                       <TextBlock Classes="glyph" Text="1." />
                       <TextBlock Classes="fmtname" Text="번호" />
                     </StackPanel>
                   </Button>
                   <Button Classes="chip format" Tag="Bullet" Click="OnFormatClick"
-                          ToolTip.Tip="점 목록 (- )">
+                          ToolTip.Tip="점 (- )">
                     <StackPanel Orientation="Horizontal" Spacing="5">
                       <TextBlock Classes="glyph" Text="•" />
                       <TextBlock Classes="fmtname" Text="점" />
                     </StackPanel>
                   </Button>
                   <Button Classes="chip format" Tag="Check" Click="OnFormatClick"
-                          ToolTip.Tip="체크 항목 ([ ] ) · 읽기 화면에서 눌러 체크합니다">
+                          ToolTip.Tip="체크 칸 ([ ] ) · 읽는 화면에서 눌러 체크해요. 할 일에 연결하면 오늘 화면에 단계로 나와요">
                     <StackPanel Orientation="Horizontal" Spacing="5">
                       <Border Classes="box" />
                       <TextBlock Classes="fmtname" Text="체크" />
@@ -488,23 +543,21 @@
 
             <!-- 띠: 충돌·지워짐·저장 실패가 위, 쓰는 중이라 기다리는 휴대폰의 일(체크·고치기 등)이 아래(둘 다 있으면 쌓인다) -->
             <StackPanel Grid.Row="1">
-              <Border IsVisible="{Binding HasBanner}"
-                      Background="{StaticResource WarnBgBrush}" BorderBrush="{StaticResource WarnBorderBrush}" BorderThickness="1"
-                      CornerRadius="8" Margin="22,2,16,8" Padding="12,8">
+              <Border Classes="band" IsVisible="{Binding HasBanner}"
+                      Background="{DynamicResource WarnBgBrush}" BorderBrush="{DynamicResource WarnBorderBrush}">
                 <Grid ColumnDefinitions="*,Auto">
-                  <TextBlock Text="{Binding Banner}" FontSize="13" TextWrapping="Wrap"
-                             Foreground="{StaticResource WarnTextBrush}" VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding Banner}"
+                             Foreground="{DynamicResource WarnTextBrush}" VerticalAlignment="Center" />
                   <Button Grid.Column="1" Classes="icon" Width="22" Height="22" Margin="8,0,0,0"
                           Command="{Binding DismissBannerCommand}" ToolTip.Tip="닫기">
                     <Path Data="{StaticResource CloseIcon}" Width="9" Height="9" Stretch="Uniform" />
                   </Button>
                 </Grid>
               </Border>
-              <Border IsVisible="{Binding HasPhoneWait}"
-                      Background="{StaticResource InfoBgBrush}" BorderBrush="{StaticResource InfoBorderBrush}" BorderThickness="1"
-                      CornerRadius="8" Margin="22,2,16,8" Padding="12,8">
-                <TextBlock Text="{Binding PhoneWait}" FontSize="13" TextWrapping="Wrap"
-                           Foreground="{StaticResource InfoTextBrush}" VerticalAlignment="Center" />
+              <Border Classes="band" IsVisible="{Binding HasPhoneWait}"
+                      Background="{DynamicResource InfoBgBrush}" BorderBrush="{DynamicResource InfoBorderBrush}">
+                <TextBlock Text="{Binding PhoneWait}"
+                           Foreground="{DynamicResource InfoTextBrush}" VerticalAlignment="Center" />
               </Border>
             </StackPanel>
 
@@ -514,9 +567,9 @@
 
             <!-- 읽기 모드 제목 -->
             <TextBlock Name="ReadTitleText" Grid.Row="2" Text="{Binding ReadTitle}" IsVisible="{Binding ShowReader}"
-                       FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="3"
+                       FontSize="25" LineHeight="34" FontWeight="Bold" TextWrapping="Wrap" MaxLines="3"
                        TextTrimming="CharacterEllipsis" Margin="28,6,28,0"
-                       Foreground="{StaticResource TextPrimaryBrush}" />
+                       Foreground="{DynamicResource TextPrimaryBrush}" />
 
             <!-- 태그 칸. 머리말 태그는 ✕ 로 빼고, 본문에만 적힌 #태그는 흐리게 보인다. -->
             <StackPanel Grid.Row="3" IsVisible="{Binding ShowTagField}" Margin="28,10,28,0" Spacing="2">
@@ -532,10 +585,10 @@
                       <Border Classes="tagchip" Classes.body="{Binding IsBodyOnly}" ToolTip.Tip="{Binding Tip}">
                         <StackPanel Orientation="Horizontal" Spacing="2">
                           <TextBlock Text="{Binding Text}" />
-                          <Button Classes="icon" Width="16" Height="16" CornerRadius="4" Margin="0,0,-4,0"
+                          <Button Classes="icon" Width="20" Height="20" CornerRadius="3" Margin="0,0,-5,0"
                                   IsVisible="{Binding Removable}" Command="{Binding RemoveCommand}"
                                   ToolTip.Tip="태그 빼기">
-                            <Path Data="{StaticResource CloseIcon}" Width="7" Height="7" Stretch="Uniform" />
+                            <Path Data="{StaticResource CloseIcon}" Width="8" Height="8" Stretch="Uniform" />
                           </Button>
                         </StackPanel>
                       </Border>
@@ -543,7 +596,7 @@
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
                 <Border Classes="tagadd" IsVisible="{Binding CanEditTags}">
-                  <TextBox Name="TagBox" Classes="quickadd tagbox" PlaceholderText="+ 태그 추가"
+                  <TextBox Name="TagBox" Classes="quickadd tagbox" PlaceholderText="태그 붙이기"
                            Text="{Binding TagInput}" ToolTip.Tip="이름을 적고 Enter" />
                 </Border>
               </WrapPanel>
@@ -557,20 +610,15 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                   <DataTemplate DataType="vm:MemoTagSuggestion">
-                    <Button Classes="chip" Content="{Binding Text}" Command="{Binding AddCommand}"
-                            HorizontalAlignment="Left" Padding="9,4" Margin="0,0,4,4"
+                    <Button Classes="chip plain" Content="{Binding Text}" Command="{Binding AddCommand}"
+                            Margin="0,0,5,5"
                             ToolTip.Tip="이 태그 붙이기" />
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
 
               <TextBlock Text="{Binding TagHint}" IsVisible="{Binding HasTagHint}"
-                         FontSize="11" Foreground="{StaticResource WarnTextBrush}" Margin="0,0,0,4" />
-
-              <!-- 이 메모를 가리키는 루틴·할 일. 위젯에서 우클릭 → 메모 연결로 만든다. -->
-              <TextBlock Text="{Binding LinkText}" IsVisible="{Binding HasLinks}"
-                         FontSize="11.5" TextWrapping="Wrap" Margin="0,0,0,2"
-                         Foreground="{StaticResource TextMutedBrush}" />
+                         FontSize="13" Foreground="{DynamicResource WarnTextBrush}" Margin="0,0,0,4" />
             </StackPanel>
 
             <Panel Grid.Row="4">
@@ -582,7 +630,7 @@
               <Panel Name="ReadArea" Background="Transparent" IsVisible="{Binding ShowReader}">
                 <!-- 오른쪽 크기 조절 띠(5px)를 비켜 스크롤바를 둔다 -->
                 <ScrollViewer HorizontalScrollBarVisibility="Disabled" Margin="0,0,6,0">
-                  <StackPanel Margin="28,6,28,28">
+                  <StackPanel Margin="28,8,28,28">
                     <!-- 기호 칸 너비를 모든 줄이 함께 쓴다: 100. 처럼 넓은 번호가 있으면 모든 줄의 글이 같이 밀린다. -->
                     <ItemsControl ItemsSource="{Binding ReadLines}" Grid.IsSharedSizeScope="True">
                   <ItemsControl.ItemTemplate>
@@ -597,18 +645,18 @@
                       </DataTemplate>
 
                       <DataTemplate x:Key="Heading1" DataType="vm:MemoLineView">
-                        <TextBlock Text="{Binding Text}" FontSize="18" FontWeight="Bold"
-                                   TextWrapping="Wrap" Margin="0,10,0,4"
-                                   Foreground="{StaticResource TextPrimaryBrush}" />
+                        <TextBlock Text="{Binding Text}" FontSize="19" FontWeight="Bold"
+                                   TextWrapping="Wrap" Margin="0,12,0,4"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" />
                       </DataTemplate>
 
                       <DataTemplate x:Key="Heading2" DataType="vm:MemoLineView">
                         <TextBlock Text="{Binding Text}" FontSize="16" FontWeight="Bold"
                                    TextWrapping="Wrap" Margin="0,8,0,3"
-                                   Foreground="{StaticResource TextPrimaryBrush}" />
+                                   Foreground="{DynamicResource TextPrimaryBrush}" />
                       </DataTemplate>
 
-                      <!-- 번호·점·체크: [들여쓰기][기호 칸 24 이상, 모든 줄 같은 너비][글]. 줄 높이는 모두 1 + 22 + 1. -->
+                      <!-- 번호·점·체크: [들여쓰기][기호 칸 24 이상, 모든 줄 같은 너비][글].  -->
                       <DataTemplate x:Key="Numbered" DataType="vm:MemoLineView">
                         <Grid Margin="0,1">
                           <Grid.ColumnDefinitions>
@@ -636,34 +684,52 @@
                       </DataTemplate>
 
                       <DataTemplate x:Key="Check" DataType="vm:MemoLineView">
+                        <Border Classes="checkline" Classes.first="{Binding IsFirstCheck}">
                         <Button Classes="row memocheck" Classes.done="{Binding Checked}"
                                 Command="{Binding ToggleCommand}" IsEnabled="{Binding CanToggle}">
                           <Grid>
                             <Grid.ColumnDefinitions>
                               <ColumnDefinition Width="Auto" />
-                              <ColumnDefinition Width="Auto" MinWidth="24" SharedSizeGroup="MemoMarker" />
+                              <ColumnDefinition Width="Auto" />
                               <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <Border Width="{Binding IndentWidth}" />
-                            <Border Grid.Column="1" Classes="ring">
-                              <Path Data="{StaticResource CheckIcon}" Width="8" Height="8" Stretch="Uniform"
-                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <Border Grid.Column="1" Classes="tick">
+                              <Path Data="{StaticResource CheckIcon}" Width="9" Height="9" Stretch="Uniform" />
                             </Border>
                             <TextBlock Grid.Column="2" Classes="title" Text="{Binding Text}" />
                           </Grid>
                         </Button>
+                        </Border>
                       </DataTemplate>
 
                     </views:MemoLineTemplates>
                   </ItemsControl.ItemTemplate>
                     </ItemsControl>
+                    <!-- 이 메모를 가리키는 루틴·할 일. 위젯에서 오른쪽 클릭 → 메모 연결로 만든다. -->
+                    <TextBlock Classes="settinghint" FontSize="14" LineHeight="21" Margin="0,18,0,0"
+                               Text="{Binding LinkText}" IsVisible="{Binding HasLinks}" />
                   </StackPanel>
                 </ScrollViewer>
               </Panel>
 
               <!-- 쓰기 모드 본문칸(제목 줄 아래). 제목칸은 위 읽기 제목 자리에 있다. -->
-              <TextBox Name="Writer" Classes="memoeditor" IsVisible="{Binding ShowWriter}"
-                       PlaceholderText="내용" Text="{Binding EditText}" Margin="28,8,20,16" />
+              <DockPanel IsVisible="{Binding ShowWriter}">
+                <TextBlock DockPanel.Dock="Bottom" Classes="settinghint" Margin="28,0,28,14"
+                           Text="저장은 저절로 돼요. 줄 앞의 [ ]는 완료를 누르면 체크 칸이 돼요." />
+                <TextBox Name="Writer" Classes="memoeditor" IsVisible="{Binding ShowWriter}"
+                         PlaceholderText="내용" Text="{Binding EditText}" Margin="28,8,20,12" />
+              </DockPanel>
+
+              <!-- 잘못 지웠을 때 -->
+              <Border Classes="undobar" Margin="28,0,28,16" MaxWidth="420" IsVisible="{Binding HasDeleted}">
+                <DockPanel>
+                  <Button DockPanel.Dock="Right" Classes="undodelete" Command="{Binding UndoDeleteCommand}">
+                    <TextBlock Text="되돌리기" />
+                  </Button>
+                  <TextBlock Text="{Binding DeletedText}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" />
+                </DockPanel>
+              </Border>
 
             </Panel>
           </Grid>
@@ -671,32 +737,29 @@
 
         <!-- ════════ 사용법 판: ? 단추로 열고, ✕ · Esc · 바깥을 누르면 닫는다. 제목 줄은 가리지 않는다. ════════ -->
         <Panel Grid.Row="1" IsVisible="{Binding IsHelpOpen}">
-          <Border Name="HelpScrim" Background="{StaticResource ScrimBrush}" />
-          <Border Background="{StaticResource DialogBrush}" CornerRadius="14"
-                  BorderThickness="1" BorderBrush="{StaticResource BorderBrush}"
-                  BoxShadow="0 10 30 0 #80000000"
+          <Border Name="HelpScrim" Background="{DynamicResource ScrimBrush}" />
+          <Border Background="{DynamicResource DialogBrush}" CornerRadius="6"
+                  BorderThickness="1" BorderBrush="{DynamicResource BorderBrush}"
                   MaxWidth="440" Margin="24,6,24,22"
                   HorizontalAlignment="Stretch" VerticalAlignment="Center">
-            <DockPanel Margin="18,14,12,16">
-              <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,0,12">
-                <TextBlock Text="메모 쓰는 법" FontSize="16" FontWeight="Medium" VerticalAlignment="Center"
-                           Foreground="{StaticResource TextPrimaryBrush}" />
-                <Button Grid.Column="1" Classes="icon" Focusable="False" Command="{Binding CloseHelpCommand}" ToolTip.Tip="닫기 (Esc)">
-                  <Path Data="{StaticResource CloseIcon}" Width="11" Height="11" Stretch="Uniform" />
-                </Button>
+            <DockPanel Margin="20,16,8,18">
+              <Grid DockPanel.Dock="Top" ColumnDefinitions="*,Auto" Margin="0,0,12,12">
+                <TextBlock Text="메모 쓰는 법" FontFamily="{StaticResource TitleFont}" FontSize="22" VerticalAlignment="Center"
+                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                <Button Grid.Column="1" Classes="chip plain" Content="닫기" Focusable="False" Command="{Binding CloseHelpCommand}" ToolTip.Tip="Esc" />
               </Grid>
-              <ScrollViewer HorizontalScrollBarVisibility="Disabled" Padding="0,0,8,0">
+              <ScrollViewer HorizontalScrollBarVisibility="Disabled" Padding="0,0,12,0">
                 <StackPanel Spacing="14">
                   <StackPanel Spacing="1">
                     <TextBlock Classes="helphead" Text="쓰기와 읽기" />
-                    <TextBlock Classes="helpline" Text="새 메모는 왼쪽 위 + 로 만들어요. 바로 제목을 치면 돼요." />
-                    <TextBlock Classes="helpline" Text="고치기 단추나 Ctrl+E 로 고쳐요." />
-                    <TextBlock Classes="helpline" Text="다 쓰면 Esc. 저장은 알아서 돼요." />
+                    <TextBlock Classes="helpline" Text="새 메모는 왼쪽 위 +로 만들어요. 바로 제목을 적으면 돼요." />
+                    <TextBlock Classes="helpline" Text="오른쪽 위 고치기나 Ctrl+E로 고쳐요." />
+                    <TextBlock Classes="helpline" Text="다 쓰면 완료나 Esc. 저장은 저절로 돼요." />
                   </StackPanel>
                   <StackPanel Spacing="1">
                     <TextBlock Classes="helphead" Text="모양 내기" />
-                    <TextBlock Classes="helpline" Text="위쪽 버튼으로 소제목·번호·점·체크를 붙여요." />
-                    <TextBlock Classes="helpline" Text="직접 적어도 똑같이 바뀌어요." />
+                    <TextBlock Classes="helpline" Text="고치는 동안 위쪽 단추로 소제목 · 번호 · 점 · 체크를 붙여요." />
+                    <TextBlock Classes="helpline" Text="아래처럼 직접 적어도 똑같아요." />
                     <Border Classes="helpblock" Margin="0,6,0,0" HorizontalAlignment="Left">
                       <Grid ColumnDefinitions="Auto,Auto,Auto,Auto" RowDefinitions="Auto,Auto,Auto">
                         <TextBlock Grid.Row="0" Grid.Column="0" Classes="helpcode" Text="#" />
@@ -714,35 +777,35 @@
                   </StackPanel>
                   <StackPanel Spacing="1">
                     <TextBlock Classes="helphead" Text="목록 이어 쓰기" />
-                    <TextBlock Classes="helpline" Text="번호·점·체크 줄에서 Enter를 치면 다음 줄도 이어져요." />
-                    <TextBlock Classes="helpline" Text="빈 줄에서 한 번 더 Enter를 치면 목록이 끝나요." />
+                    <TextBlock Classes="helpline" Text="번호 · 점 · 체크 줄에서 Enter를 누르면 다음 줄도 이어져요." />
+                    <TextBlock Classes="helpline" Text="빈 줄에서 한 번 더 누르면 끝나요." />
                     <TextBlock Classes="helpline" Text="줄만 바꾸고 싶으면 Shift + Enter." />
                   </StackPanel>
                   <StackPanel Spacing="1">
                     <TextBlock Classes="helphead" Text="태그와 찾기" />
-                    <TextBlock Classes="helpline" Text="제목 아래 '+ 태그 추가'에 적고 Enter." />
-                    <TextBlock Classes="helpline" Text="왼쪽 검색칸에 #태그를 치면 그 태그 메모만 보여요." />
+                    <TextBlock Classes="helpline" Text="제목 아래 '태그 붙이기' 칸에 적고 Enter." />
+                    <TextBlock Classes="helpline" Text="왼쪽 찾기에 #태그를 적으면 그 태그 메모만 보여요." />
                   </StackPanel>
                   <StackPanel Spacing="1">
                     <TextBlock Classes="helphead" Text="할 일과 연결" />
-                    <TextBlock Classes="helpline" Text="위젯에서 할 일을 우클릭 → 메모 연결." />
-                    <TextBlock Classes="helpline" Text="연결되면 📝 를 눌러 바로 열 수 있어요." />
+                    <TextBlock Classes="helpline" Text="위젯에서 할 일을 오른쪽 클릭하고 메모 연결을 고르세요." />
+                    <TextBlock Classes="helpline" Text="이 메모의 체크 칸이 할 일 밑에 단계로 나와요." />
                   </StackPanel>
                   <StackPanel Spacing="1">
-                    <TextBlock Classes="helphead" Text="매일 하는 절차라면" />
-                    <TextBlock Classes="helpline" Text="↻ 를 켜 두면 하루가 바뀔 때 체크가 저절로 풀려요." />
-                    <TextBlock Classes="helpline" Text="지금 다 풀고 싶으면 '모두 풀기'." />
+                    <TextBlock Classes="helphead" Text="날마다 하는 순서라면" />
+                    <TextBlock Classes="helpline" Text="위쪽의 매일 처음부터 다시(도는 화살표)를 켜 두면 하루가 바뀔 때 체크가 모두 풀려요." />
+                    <TextBlock Classes="helpline" Text="지금 풀고 싶으면 체크 모두 풀기를 누르세요." />
                   </StackPanel>
                   <StackPanel Spacing="1">
-                    <TextBlock Classes="helphead" Text="고정과 삭제" />
-                    <TextBlock Classes="helpline" Text="고정하면 목록 맨 위에 와요." />
+                    <TextBlock Classes="helphead" Text="고정과 지우기" />
+                    <TextBlock Classes="helpline" Text="고정하면 목록 맨 위에 오고, 오늘 화면의 입력칸 위에도 보여요." />
                     <TextBlock Classes="helpline" Text="지운 메모는 휴지통에 30일 동안 남아요." />
                   </StackPanel>
                   <StackPanel Spacing="1">
                     <TextBlock Classes="helphead" Text="휴대폰에서" />
-                    <TextBlock Classes="helpline" Text="메모 탭의 + 로 새로 쓰고, '고치기'로 고쳐요." />
-                    <TextBlock Classes="helpline" Text="… 에서 고정·매일 초기화·모두 풀기·삭제도 돼요." />
-                    <TextBlock Classes="helpline" Text="여기서 같이 고쳤으면 '휴대폰 충돌 사본'으로 따로 남아요." />
+                    <TextBlock Classes="helpline" Text="휴대폰 메모 화면에서도 새로 쓰고 고칠 수 있어요." />
+                    <TextBlock Classes="helpline" Text="고정, 매일 처음부터 다시, 체크 모두 풀기, 지우기도 돼요." />
+                    <TextBlock Classes="helpline" Text="같은 메모를 양쪽에서 고쳤으면 '휴대폰 충돌 사본'으로 따로 남아요." />
                   </StackPanel>
                   <StackPanel Spacing="1">
                     <TextBlock Classes="helphead" Text="단축키" />

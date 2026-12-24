@@ -1,0 +1,78 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Flow.ViewModels"
+             x:Class="Flow.Views.RoutineLineView"
+             x:DataType="vm:RoutineRow">
+
+  <!-- 루틴 탭의 한 줄. 제목 · 반복 · 이어 온 날. 오늘 차례가 아니면 흐리게 두고 다음에 오는 날을 쓴다. -->
+  <Button Name="Line" Classes="line all"
+          Classes.compact="{Binding IsCompact}"
+          Classes.ringing="{Binding IsRinging}"
+          Classes.done="{Binding IsDone}"
+          Classes.off="{Binding !IsScheduledToday}"
+          Click="OnLineClick" PointerExited="OnLineExited"
+          Command="{Binding ToggleCommand}">
+    <Button.ContextMenu>
+      <ContextMenu Opened="OnMenuOpened">
+        <MenuItem Header="이름 바꾸기" Command="{Binding BeginRenameCommand}" />
+        <MenuItem Header="10분 뒤에 다시 알림" Command="{Binding SnoozeCommand}" IsVisible="{Binding IsRinging}" />
+        <MenuItem Header="알림 끄기" Command="{Binding MuteCommand}" IsVisible="{Binding HasReminder}" />
+        <MenuItem Header="반복 바꾸기" Command="{Binding ChangeRepeatCommand}" />
+        <MenuItem Header="할 일로 옮기기" Command="{Binding MoveToTaskCommand}" />
+        <MenuItem Header="메모 연결" Tag="memo" />
+        <Separator />
+        <MenuItem Classes="delete" Header="삭제" Command="{Binding DeleteCommand}" />
+      </ContextMenu>
+    </Button.ContextMenu>
+
+    <Border Classes="linetop">
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+
+        <Panel Classes="mark" ToolTip.Tip="{Binding MarkTip}">
+          <Ellipse Classes="ring" IsVisible="{Binding IsScheduledToday}" />
+          <Border Classes="stamp">
+            <Path Data="{StaticResource StampCheckIcon}" Width="10" Height="8" Stretch="Uniform"
+                  HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+        </Panel>
+
+        <Panel Grid.Column="1" Grid.ColumnSpan="{Binding EditSpan}" ZIndex="2">
+          <TextBlock Classes="title" Text="{Binding Title}" IsVisible="{Binding !IsEditing}"
+                     ToolTip.Tip="{Binding TitleTip}" ToolTip.ShowDelay="700" />
+          <TextBox Classes="rename" Text="{Binding Title}" IsVisible="{Binding IsEditing}"
+                   AttachedToVisualTree="OnRenameAttached"
+                   KeyDown="OnRenameKeyDown"
+                   LostFocus="OnRenameLostFocus" />
+        </Panel>
+
+        <StackPanel Grid.Column="2" Classes="routineright" Orientation="Horizontal">
+          <TextBlock Classes="right every" Text="{Binding EveryText}" />
+          <TextBlock Classes="right now" Text="{Binding RingText}" IsVisible="{Binding IsRinging}" />
+          <Border Classes="late" IsVisible="{Binding ShowLate}">
+            <TextBlock Text="{Binding OverdueText}" />
+          </Border>
+          <TextBlock Classes="right streak" Text="{Binding StreakText}" IsVisible="{Binding ShowStreak}" />
+          <TextBlock Classes="right" Text="{Binding NextText}" IsVisible="{Binding HasNext}" />
+        </StackPanel>
+
+        <Button Grid.Column="3" Classes="memolink" IsVisible="{Binding HasMemo}"
+                Command="{Binding OpenMemoCommand}" ToolTip.Tip="연결한 메모 열기">
+          <Path Data="{StaticResource MemoIcon}" Width="11" Height="13" Stretch="Uniform" />
+        </Button>
+
+        <Panel Grid.Column="1" Grid.ColumnSpan="2" ZIndex="3">
+          <Border Classes="actions" IsVisible="{Binding !IsEditing}">
+            <StackPanel Orientation="Horizontal">
+              <Button Classes="rowaction" Click="OnMoreClick" ToolTip.Tip="메뉴">
+                <Path Classes="solid" Data="{StaticResource MoreIcon}" Width="13" Height="3" Stretch="Uniform" />
+              </Button>
+              <Button Classes="rowaction" Command="{Binding DeleteCommand}" ToolTip.Tip="삭제">
+                <Path Data="{StaticResource TrashIcon}" Width="13" Height="13" Stretch="Uniform" />
+              </Button>
+            </StackPanel>
+          </Border>
+        </Panel>
+      </Grid>
+    </Border>
+  </Button>
+</UserControl>
