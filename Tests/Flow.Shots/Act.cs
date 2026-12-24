@@ -24,6 +24,7 @@ namespace Flow;
 internal static partial class Act
 {
     private static int _bad;
+    private static int _seeded;
     private static MainWindow _window = null!;
     private static MainViewModel _vm = null!;
 
@@ -338,6 +339,7 @@ internal static partial class Act
     private static void SavedWhileLingering(string data)
     {
         Seed.Write(data);
+        int seeded;
         using (_vm = new MainViewModel())
         {
             _window = new MainWindow { DataContext = _vm };
@@ -348,21 +350,22 @@ internal static partial class Act
             // 반복 규칙은 따로 파일에 있다. 되돌릴 수 있는 동안에는 남고, 끄면 지워져야 한다.
             var rules = Path.Combine(data, "repeats");
             int Files() => Directory.Exists(rules) ? Directory.GetFiles(rules).Length : 0;
+            _seeded = Files();
             _vm.QuickAddText = "매월 25일 카드 명세서";
             _vm.QuickAddCommand.Execute(null);
             _vm.FlushNow();
             RoutineRow? Monthly() => _vm.AllRoutines.FirstOrDefault(r => r.Title.Contains("명세서"));
-            Check("매월 루틴", (Monthly()?.RepeatText, Files()), ("매월 25일", 1));
+            Check("매월 루틴", (Monthly()?.RepeatText, Files()), ("매월 25일", _seeded + 1));
             Monthly()!.DeleteCommand.Execute(null);
             Wait(1.5);
-            Check("지워도 규칙은 잠깐 남음", (Monthly() is null, Files()), (true, 1));
+            Check("지워도 규칙은 잠깐 남음", (Monthly() is null, Files()), (true, _seeded + 1));
             _vm.RestoreDeletedCommand.Execute(null);
             _vm.FlushNow();
-            Check("되돌리면 반복도 그대로", (Monthly()?.RepeatText, Files()), ("매월 25일", 1));
+            Check("되돌리면 반복도 그대로", (Monthly()?.RepeatText, Files()), ("매월 25일", _seeded + 1));
             Monthly()!.DeleteCommand.Execute(null);
             _window.Close();
         }
-        Check("끄면 규칙도 지워짐", Directory.GetFiles(Path.Combine(data, "repeats")).Length, 0);
+        Check("끄면 규칙도 지워짐", Directory.GetFiles(Path.Combine(data, "repeats")).Length, _seeded);
         var saved = JsonSerializer.Deserialize(File.ReadAllText(Path.Combine(data, "data.json")), AppJsonContext.Default.AppData)!;
         Check("머무는 동안 꺼도 저장됨", saved.Tasks.First(t => t.Title == "카드값 정산").Done, true);
     }

@@ -52,6 +52,7 @@ internal static class Seed
         data.Routines.Add(run);
         // 오래 이어 온 평일 루틴과 달마다 오는 것. 루틴 탭의 줄이 길 때와 밀렸을 때를 본다.
         var closing = R("정산 마감", 0, 5);
+        closing.Archived = true;   // "반복 규칙은 따로 파일에 있다"는 표시
         closing.Repeat = new RepeatRule { Unit = RepeatUnit.MonthDates, MonthDays = [today.AddDays(9).Day], Anchor = today.AddDays(9), Sticky = true };
         data.Routines.Add(closing);
         var weekly = R("주간 보고", 3, 4);
@@ -91,6 +92,7 @@ internal static class Seed
             });
 
         change?.Invoke(data, today);
+        new RepeatStore(folder, () => true).Sync(data);   // 반복 규칙은 data.json 이 아니라 따로 둔다
         File.WriteAllText(Path.Combine(folder, "data.json"),
             JsonSerializer.Serialize(data, AppJsonContext.Default.AppData));
     }
