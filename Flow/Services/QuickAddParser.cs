@@ -60,6 +60,13 @@ public static partial class QuickAddParser
     [GeneratedRegex(@"(?:^|\s)(오늘|내일|모레|글피|다음\s*주)(?:에|까지|부터|경|쯤)?(?=$|\s|[,.·、])")]
     private static partial Regex RelativeDatePattern();
 
+    // "다음 달 28일" · "다음 주 월요일". 따로 읽으면 이번 달 28일, 이레 뒤가 된다. 먼저 한 덩어리로 읽는다.
+    [GeneratedRegex(@"(?:^|\s)다음\s*달\s*(\d{1,2})\s*일(?:에|까지|부터|경|쯤)?(?=$|\s|[,.·、])")]
+    private static partial Regex NextMonthDayPattern();
+
+    [GeneratedRegex(@"(?:^|\s)다음\s*주\s*([월화수목금토일])요일(?:에|까지|부터|경|쯤)?(?=$|\s|[,.·、])")]
+    private static partial Regex NextWeekdayPattern();
+
     [GeneratedRegex(@"(?:^|\s)(\d{1,2})\s*월\s*(\d{1,2})\s*일(?:에|까지|부터|경|쯤)?(?=$|\s|[,.·、])")]
     private static partial Regex MonthDayPattern();
 
@@ -215,7 +222,25 @@ public static partial class QuickAddParser
     {
         DateOnly? found = null;
 
-        var result = Consume(text, RelativeDatePattern(), m =>
+        var result = Consume(text, NextMonthDayPattern(), m =>
+        {
+            var next = today.AddMonths(1);
+            var day = int.Parse(m.Groups[1].Value);
+            // 그 달에 없는 31일은 말일로 읽는다.
+            if (day is >= 1 and <= 31)
+                found = new DateOnly(next.Year, next.Month, Math.Min(day, DateTime.DaysInMonth(next.Year, next.Month)));
+        });
+        if (found is not null) { due = found; return result; }
+
+        result = Consume(text, NextWeekdayPattern(), m =>
+        {
+            // 한 주는 월요일에 시작한다. 일요일에 적은 "다음 주 월요일"은 내일이다.
+            var monday = today.AddDays(7 - ((int)today.DayOfWeek + 6) % 7);
+            found = monday.AddDays(((int)DayMap[m.Groups[1].Value[0]] + 6) % 7);
+        });
+        if (found is not null) { due = found; return result; }
+
+        result = Consume(text, RelativeDatePattern(), m =>
         {
             found = m.Groups[1].Value.Replace(" ", "") switch
             {

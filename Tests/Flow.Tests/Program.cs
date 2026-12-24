@@ -374,6 +374,22 @@ internal static partial class Program
         var k = QuickAddParser.Parse("지난달 지난 날짜는 다음 달로 25일 결산", today);
         Check("[지난 날짜] 다음 달로", k.Due, new DateOnly(2026, 9, 25));
 
+        foreach (var (say, day, due) in new[]
+                 {
+                     ("다음 달 28일 결산", new DateOnly(2026, 12, 24), new DateOnly(2027, 1, 28)),
+                     ("다음달 5일까지 결산", new DateOnly(2026, 12, 3), new DateOnly(2027, 1, 5)),
+                     ("다음 달 31일 결산", new DateOnly(2027, 1, 31), new DateOnly(2027, 2, 28)),
+                     ("다음 주 월요일 결산", new DateOnly(2026, 12, 24), new DateOnly(2026, 12, 28)),
+                     ("다음주 금요일에 결산", new DateOnly(2026, 12, 24), new DateOnly(2027, 1, 1)),
+                     ("다음 주 일요일 결산", new DateOnly(2026, 12, 21), new DateOnly(2027, 1, 3)),
+                     ("다음 주 월요일 결산", new DateOnly(2026, 12, 27), new DateOnly(2026, 12, 28)),
+                     ("다음 주 결산", new DateOnly(2026, 12, 24), new DateOnly(2026, 12, 31))
+                 })
+        {
+            var read = QuickAddParser.Parse(say, day);
+            Check($"[다음] {say} ({day:M/d})", (read.Title, read.Due), ("결산", (DateOnly?)due));
+        }
+
         var everyDay = QuickAddParser.Parse("날마다 산책하기", today);
         Check("날마다", (everyDay.Title, everyDay.IsRoutine), ("산책하기", true));
 
