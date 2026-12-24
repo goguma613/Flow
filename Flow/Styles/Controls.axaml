@@ -25,7 +25,7 @@
        Fluent 기본 테마도 :pointerover 에서 ContentPresenter 배경을 흰색으로 칠한다.
        같은 속성을 두 스타일이 다투면 흰색이 번쩍했다가 우리 색으로 넘어가며 깜빡인다.
        템플릿을 통째로 우리 것으로 바꿔 경쟁 자체를 없앤다. -->
-  <Style Selector="Button.icon, Button.strapicon, Button.tab, Button.row, Button.line, Button.fold, Button.rowaction, Button.memolink, Button.link, Button.chip, Button.step, Button.updatebar, Button.undodelete">
+  <Style Selector="Button.icon, Button.strapicon, Button.tab, Button.row, Button.line, Button.fold, Button.rowaction, Button.memolink, Button.link, Button.chip, Button.step, Button.updatebar, Button.undodelete, Button.ringhit, Button.stepline">
     <Setter Property="Template">
       <ControlTemplate>
         <Border Name="bg"
@@ -1139,6 +1139,119 @@
   </Style>
   <Style Selector="Button.line.ringing:pointerover /template/ Border#bg">
     <Setter Property="Background" Value="{DynamicResource HighlightHoverBrush}" />
+  </Style>
+
+  <!-- ===== 단계 (연결한 메모의 체크 줄) =====
+       단계가 있는 줄은 동그라미만 완료고 나머지는 펼치기다. 그래서 동그라미는 그 위에 올렸을 때만 빨개진다. -->
+  <Style Selector="Button.line.steps:pointerover Ellipse.ring">
+    <Setter Property="Stroke" Value="{DynamicResource RingBrush}" />
+  </Style>
+  <Style Selector="Button.line.steps Panel.mark:pointerover Ellipse.ring">
+    <Setter Property="Stroke" Value="{DynamicResource StampBrush}" />
+  </Style>
+  <Style Selector="Button.ringhit">
+    <Setter Property="Background" Value="{DynamicResource FadeFromBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="3" />
+    <Setter Property="Margin" Value="-8,-7,-12,-7" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="VerticalAlignment" Value="Stretch" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="StackPanel.stepcount">
+    <Setter Property="Orientation" Value="Horizontal" />
+    <Setter Property="Spacing" Value="7" />
+    <Setter Property="Height" Value="20" />
+    <Setter Property="VerticalAlignment" Value="Top" />
+    <Setter Property="Margin" Value="8,0,0,0" />
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="StackPanel.stepcount TextBlock">
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+  </Style>
+  <Style Selector="StackPanel.stepcount Path.chev">
+    <Setter Property="Stroke" Value="{DynamicResource TextPrimaryBrush}" />
+    <Setter Property="StrokeThickness" Value="1.5" />
+    <Setter Property="StrokeLineCap" Value="Round" />
+    <Setter Property="StrokeJoin" Value="Round" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="StackPanel.stepcount Path.chev.open">
+    <Setter Property="RenderTransform" Value="rotate(180deg)" />
+  </Style>
+  <Style Selector="StackPanel.steps">
+    <Setter Property="Margin" Value="0,-4,0,3" />
+  </Style>
+  <Style Selector="Button.stepline">
+    <Setter Property="Background" Value="{DynamicResource FadeFromBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="3" />
+    <Setter Property="Margin" Value="32,0,0,0" />
+    <Setter Property="Padding" Value="8,5" />
+    <Setter Property="MinHeight" Value="30" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Button.stepline:pointerover /template/ Border#bg">
+    <Setter Property="Background" Value="{DynamicResource HoverBrush}" />
+  </Style>
+  <Style Selector="Button.stepline:pressed /template/ Border#bg">
+    <Setter Property="Background" Value="{DynamicResource PressedBrush}" />
+  </Style>
+  <Style Selector="Button.stepline:focus-visible /template/ Border#bg, Button.ringhit:focus-visible /template/ Border#bg">
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Margin" Value="-1" />
+  </Style>
+  <Style Selector="Button.stepline TextBlock">
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="LineHeight" Value="20" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+  </Style>
+  <Style Selector="Button.stepline.done TextBlock, StackPanel.steps.done Button.stepline TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource TextDisabledBrush}" />
+  </Style>
+  <Style Selector="Border.tick">
+    <Setter Property="Width" Value="17" />
+    <Setter Property="Height" Value="17" />
+    <Setter Property="Margin" Value="0,1,9,0" />
+    <Setter Property="VerticalAlignment" Value="Top" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="BorderThickness" Value="1.5" />
+    <Setter Property="BorderBrush" Value="{DynamicResource RingBrush}" />
+  </Style>
+  <Style Selector="Border.tick Path">
+    <Setter Property="Stroke" Value="{DynamicResource StampBrush}" />
+    <Setter Property="StrokeThickness" Value="2" />
+    <Setter Property="StrokeLineCap" Value="Round" />
+    <Setter Property="StrokeJoin" Value="Round" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+  <Style Selector="Button.stepline.done Border.tick Path">
+    <Setter Property="IsVisible" Value="True" />
+  </Style>
+  <Style Selector="Button.stepline.memo Path">
+    <Setter Property="Stroke" Value="{DynamicResource TextPrimaryBrush}" />
+    <Setter Property="StrokeThickness" Value="1.2" />
+    <Setter Property="StrokeLineCap" Value="Round" />
+    <Setter Property="StrokeJoin" Value="Round" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Grid.dailyline">
+    <Setter Property="Margin" Value="40,0,8,0" />
+    <Setter Property="MinHeight" Value="34" />
+  </Style>
+  <Style Selector="Grid.dailyline TextBlock">
+    <Setter Property="FontSize" Value="14" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
   </Style>
 
   <!-- 목록 맨 아래의 "예정 n개 · 끝낸 일 n개" -->

@@ -392,6 +392,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _foldTimer = new DispatcherTimer { Interval = FoldDelay };
         _foldTimer.Tick += (_, _) => FoldFinished();
 
+        _stepTimer = new DispatcherTimer { Interval = StepDelay };
+        _stepTimer.Tick += (_, _) => PassSteps();
+
         _deletedTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(8) };
         _deletedTimer.Tick += (_, _) => ForgetDeleted();
 
@@ -2261,6 +2264,133 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         MemoLinksChanged?.Invoke();
     }
 
+    // ── 단계 (연결한 메모의 체크 줄) ──
+
+    /// <summary>접힌 줄에서 체크한 단계가 다음 단계로 바뀌기 전에 머무는 시간. 바로 바뀌면 두 번 누른 사람이 두 단계를 체크한다.</summary>
+    private static readonly TimeSpan StepDelay = TimeSpan.FromSeconds(1.2);
+
+    private readonly DispatcherTimer _stepTimer;
+
+    /// <summary>펼쳐 둔 항목. 줄이 다시 만들어져도 펼쳐져 있게 Id 로 기억하고, 저장은 하지 않는다.</summary>
+    private readonly HashSet<Guid> _openSteps = [];
+
+    /// <summary>방금 체크해 머무는 단계. 항목 Id → 메모의 줄 번호.</summary>
+    private readonly Dictionary<Guid, int> _heldSteps = [];
+
+    /// <summary>"매일 처음부터 다시"를 켠 항목. 접을 때까지 스위치를 남겨 되돌릴 수 있게 한다.</summary>
+    private readonly HashSet<Guid> _dailySwitched = [];
+
+    public bool IsLingering(Guid id) => _lingering.Contains(id);
+
+    public bool IsStepsOpen(Guid id) => _openSteps.Contains(id);
+
+    public bool KeepsDailySwitch(Guid id) => _dailySwitched.Contains(id);
+
+    public int? HeldStep(Guid id) => _heldSteps.TryGetValue(id, out var line) ? line : null;
+
+    public bool IsMemoDaily(Guid? memoId) => Memos.Memos.Any(m => m.Id == memoId && m.Daily);
+
+    /// <summary>그 메모의 단계들. 잠겼거나 덜 받아져 본문을 모르면 null.</summary>
+    public IReadOnlyList<MemoStep>? StepsOf(Guid? memoId)
+        => memoId is { } id && Memos.BodyOf(id) is { } body ? MemoSteps.Of(body) : null;
+
+    public void ToggleSteps(RowBase row)
+    {
+        if (!_openSteps.Remove(row.Id)) _openSteps.Add(row.Id);
+        _dailySwitched.Remove(row.Id);
+        _heldSteps.Remove(row.Id);
+        row.RefreshSteps();
+    }
+
+    /// <summary>
+    /// 단계를 체크하거나 푼다. 휴대폰의 체크를 받아 넣는 것과 같은 길로 메모에 쓴다.
+    /// 화면은 메모에 쓴 뒤 메모를 보고 맞추므로, 쓰지 못하면 체크되지 않은 채로 남는다.
+    /// </summary>
+    public void CheckStep(RowBase row, StepRow step)
+    {
+        if (row.MemoId is not { } id || IsMemoBusy(id)) return;
+
+        var done = !step.Done;
+        switch (Memos.SetLineChecked(id, step.Text, step.Line, done, _today))
+        {
+            case MemoCheckResult.Applied:
+                _heldSteps.Remove(row.Id);
+                if (done && !row.IsStepsOpen)
+                {
+                    _heldSteps[row.Id] = step.Line;
+                    _stepTimer.Stop();
+                    _stepTimer.Interval = StepDelay;
+                    _stepTimer.Start();
+                }
+                break;
+
+            case MemoCheckResult.Skipped:
+                Memos.Scan();
+                Announce("메모가 그새 바뀌어 다시 읽었어요");
+                break;
+
+            default:
+                Announce(MemoWriteFailure);
+                return;
+        }
+
+        RefreshMemos();
+        MemosChanged?.Invoke();
+    }
+
+    /// <summary>"매일 처음부터 다시". 메모 창의 매일 초기화와 같은 값이다. 켠 날에는 풀지 않는다.</summary>
+    public void SetMemoDaily(RowBase row, bool daily)
+    {
+        if (row.MemoId is not { } id || IsMemoBusy(id))
+        {
+            row.RefreshSteps();
+            return;
+        }
+
+        _dailySwitched.Add(row.Id);
+        var today = DayEngine.LogicalDate(DateTime.Now, DayStartHour);
+        if (!Memos.SetDaily(id, daily, today)) Announce(MemoWriteFailure);
+
+        RefreshMemos();
+        MemosChanged?.Invoke();
+    }
+
+    private string MemoWriteFailure => _store.WaitingForFolder
+        ? "저장 폴더를 기다리는 중이라 체크하지 못했어요"
+        : "메모 파일을 쓰지 못했어요 · 잠시 뒤 다시 눌러 주세요";
+
+    /// <summary>메모 창에서 고치는 중이면 쓰지 않는다. 쓰면 고치던 글과 엇갈려 충돌 사본이 생긴다.</summary>
+    private bool IsMemoBusy(Guid id)
+    {
+        if (IsMemoDirty?.Invoke(id) != true) return false;
+        Announce("메모를 고치는 중이에요 · 다 고친 뒤 체크해 주세요");
+        return true;
+    }
+
+    /// <summary>머물던 단계를 다음 단계로 넘긴다. 마지막 단계는 줄이 사라져 아래가 올라오므로 마우스가 떠날 때까지 기다린다.</summary>
+    private void PassSteps()
+    {
+        var waiting = false;
+        foreach (var row in TodayRoutines.Cast<RowBase>().Concat(TodayTasks).Concat(UpcomingTasks).ToList())
+        {
+            if (!_heldSteps.ContainsKey(row.Id)) continue;
+            if (IsListPointed?.Invoke() == true && StepsOf(row.MemoId) is { } steps && MemoSteps.Next(steps) is null)
+            {
+                waiting = true;
+                continue;
+            }
+            _heldSteps.Remove(row.Id);
+            row.RefreshSteps();
+        }
+
+        if (waiting) _stepTimer.Interval = TimeSpan.FromMilliseconds(300);
+        else
+        {
+            _stepTimer.Stop();
+            _heldSteps.Clear();
+        }
+    }
+
     /// <summary>메모 아이콘을 눌렀다. 그사이 지워졌을 수 있어 파일을 한 번 더 보고 연다.</summary>
     public void OpenLinkedMemo(RowBase row)
     {
@@ -2818,6 +2948,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         PushToPhone();
         _statusTimer.Stop();
         _foldTimer.Stop();
+        _stepTimer.Stop();
         _busyTimer.Stop();
         _updateTimer?.Stop();
         _memoScanTimer.Stop();

@@ -13,6 +13,7 @@ namespace Flow;
 /// <summary>
 /// 위젯을 켜 두고 한 줄씩 시키는 대로 누른다. 처음 보는 사람이 실제로 써 보게 할 때 쓴다.
 /// click x y · right x y · move x y · wheel x y 칸 · type 글 · key 이름 · shot 이름 · quit
+/// window 메모 · window 위젯 으로 누를 창을 바꾼다.
 /// 자리는 두 배로 찍힌 그림의 점이다.
 /// </summary>
 internal static class Play
@@ -29,6 +30,7 @@ internal static class Play
         window.Show();
         window.SetRenderScaling(Zoom);
 
+        var onMemo = false;
         while (true)
         {
             var read = Task.Run(Console.In.ReadLineAsync);
@@ -37,7 +39,20 @@ internal static class Play
             Dispatcher.UIThread.PushFrame(frame);
             if (read.Result is not { } line || line == "quit") break;
 
-            try { Do(window, line.Trim()); }
+            try
+            {
+                var memo = typeof(MainWindow).GetField("_memoWindow", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+                    .GetValue(window) as Window;
+                if (line.StartsWith("window "))
+                {
+                    onMemo = line.Trim() == "window 메모";
+                    if (onMemo && memo is null) Console.WriteLine("모르는 말: 메모 창이 열려 있지 않음");
+                    continue;
+                }
+                memo?.SetRenderScaling(Zoom);
+                if (memo is null) onMemo = false;
+                Do(onMemo ? memo! : window, line.Trim());
+            }
             catch (Exception error) { Console.WriteLine($"못 알아들음: {line} ({error.Message})"); }
         }
 
@@ -45,7 +60,7 @@ internal static class Play
         return 0;
     }
 
-    private static void Do(MainWindow window, string line)
+    private static void Do(Window window, string line)
     {
         var space = line.IndexOf(' ');
         var (verb, rest) = space < 0 ? (line, "") : (line[..space], line[(space + 1)..]);

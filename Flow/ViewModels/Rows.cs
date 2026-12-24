@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Linq;
+using Avalonia;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Flow.Models;
@@ -35,7 +37,11 @@ public abstract partial class RowBase : ObservableObject
     [ObservableProperty] private bool _isDone;
     [ObservableProperty] private string _title = "";
 
-    partial void OnIsCompactChanged(bool value) => RefreshRight();
+    partial void OnIsCompactChanged(bool value)
+    {
+        RefreshRight();
+        RefreshSteps();
+    }
 
     partial void OnIsRingingChanged(bool value) => RefreshRight();
 
@@ -157,11 +163,22 @@ public abstract partial class RowBase : ObservableObject
     /// <summary>알림이 걸려 있는지. 우클릭 메뉴의 '알림 끄기'가 이걸 본다.</summary>
     public abstract bool HasReminder { get; }
 
-    /// <summary>행 전체가 클릭 대상이다. 작은 원을 정확히 노릴 필요가 없다.</summary>
+    /// <summary>동그라미. 언제나 완료다.</summary>
     [RelayCommand]
     private void Toggle()
     {
         if (CanToggle) IsDone = !IsDone;
+    }
+
+    /// <summary>
+    /// 줄. 보통은 줄 전체가 완료라 작은 원을 정확히 노릴 필요가 없다.
+    /// 단계가 있는 줄은 펼치거나 접는다. 끝낸 줄은 단계가 있어도 되돌리기다.
+    /// </summary>
+    [RelayCommand]
+    private void Press()
+    {
+        if (HasSteps && !IsDone) Owner.ToggleSteps(this);
+        else Toggle();
     }
 
     protected virtual bool CanToggle => true;
@@ -239,7 +256,73 @@ public abstract partial class RowBase : ObservableObject
     // ── 메모 연결 ──
 
     /// <summary>메모 아이콘을 그릴지. 연결이 있고 그 메모가 지금 목록에 있을 때만. 없거나 휴지통이면 연결 값은 두고 숨긴다.</summary>
-    [ObservableProperty] private bool _hasMemo;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowMemoIcon))]
+    private bool _hasMemo;
+
+    // ── 단계 (연결한 메모의 체크 줄) ──
+
+    /// <summary>단계를 보일지. 컴팩트와 "끝낸 일"에서는 보통 줄이다.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowMemoIcon))]
+    [NotifyPropertyChangedFor(nameof(StepsTip))]
+    private bool _hasSteps;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(StepsTip))]
+    private bool _isStepsOpen;
+
+    /// <summary>"2/4"</summary>
+    [ObservableProperty] private string _stepsText = "";
+
+    /// <summary>루틴에 연결한 메모가 매일 풀리지 않을 때 보이는 스위치.</summary>
+    [ObservableProperty] private bool _showDailySwitch;
+    [ObservableProperty] private bool _isMemoDaily;
+
+    /// <summary>단계가 있는 줄에서는 "2/4"가 그 자리를 쓰고, 메모는 펼친 뒤 "메모 열기"로 연다.</summary>
+    public bool ShowMemoIcon => HasMemo && !HasSteps;
+
+    public string? StepsTip => !HasSteps ? null : IsStepsOpen ? "접기" : "모든 단계 보기";
+
+    /// <summary>지금 보이는 단계. 펼쳤으면 모두, 접었으면 다음 할 것 하나.</summary>
+    public ObservableCollection<StepRow> Steps { get; } = [];
+
+    private IReadOnlyList<MemoStep> _allSteps = [];
+
+    /// <summary>메모 · 펼침 · 머무름이 바뀐 뒤 단계를 다시 맞춘다. 글이 같은 단계는 줄을 그대로 둔다. 새로 만들면 누르던 것과 초점이 사라진다.</summary>
+    public void RefreshSteps()
+    {
+        if (!IsReady) return;
+
+        // null 은 잠긴 메모라 모른다는 뜻이다. 없다고 치면 펼치려던 사람이 할 일을 끝내 버린다.
+        if (!HasMemo) _allSteps = [];
+        else if (Owner.StepsOf(MemoId) is { } read) _allSteps = read;
+
+        HasSteps = _allSteps.Count > 0 && !IsCompact && (!IsDone || Owner.IsLingering(Id));
+        IsStepsOpen = HasSteps && Owner.IsStepsOpen(Id);
+        StepsText = HasSteps ? MemoSteps.Count(_allSteps) : "";
+        IsMemoDaily = HasSteps && Owner.IsMemoDaily(MemoId);
+        ShowDailySwitch = IsStepsOpen && IsRoutineItem && (!IsMemoDaily || Owner.KeepsDailySwitch(Id));
+
+        var held = Owner.HeldStep(Id) is { } line ? _allSteps.FirstOrDefault(s => s.Line == line && s.Done) : null;
+        var next = held ?? MemoSteps.Next(_allSteps);
+        IReadOnlyList<MemoStep> shown = !HasSteps ? [] : IsStepsOpen ? _allSteps : next is null ? [] : [next with { Indent = 0 }];
+
+        for (var i = 0; i < shown.Count; i++)
+        {
+            if (i == Steps.Count) Steps.Add(new StepRow(shown[i], this));
+            else if (!Steps[i].TryFollow(shown[i])) Steps[i] = new StepRow(shown[i], this);
+        }
+        while (Steps.Count > shown.Count) Steps.RemoveAt(Steps.Count - 1);
+    }
+
+    /// <summary>만드는 도중에는 모델이 아직 없어 단계를 읽을 수 없다.</summary>
+    protected bool IsReady { get; set; }
+
+    public void PressStep(StepRow step) => Owner.CheckStep(this, step);
+
+    [RelayCommand]
+    private void ToggleMemoDaily() => Owner.SetMemoDaily(this, !IsMemoDaily);
 
     /// <summary>연결한 메모 id. 모델 값을 그대로 읽고 쓴다.</summary>
     public abstract Guid? MemoId { get; set; }
@@ -250,7 +333,11 @@ public abstract partial class RowBase : ObservableObject
     protected abstract MainViewModel Owner { get; }
 
     /// <summary>메모 목록이나 연결이 바뀐 뒤 메모 아이콘을 다시 맞춘다.</summary>
-    public void RefreshMemo(ISet<Guid> liveIds) => HasMemo = MemoLinks.IsAlive(MemoId, liveIds);
+    public void RefreshMemo(ISet<Guid> liveIds)
+    {
+        HasMemo = MemoLinks.IsAlive(MemoId, liveIds);
+        RefreshSteps();
+    }
 
     /// <summary>줄 안의 단추라 눌러도 줄 체크로 번지지 않는다.</summary>
     [RelayCommand]
@@ -266,6 +353,39 @@ public abstract partial class RowBase : ObservableObject
     private void UnlinkMemo() => Owner.UnlinkMemo(this);
 }
 
+/// <summary>오늘 화면에 보이는 단계 하나.</summary>
+public sealed partial class StepRow : ObservableObject
+{
+    private readonly RowBase _row;
+
+    [ObservableProperty] private bool _done;
+
+    public StepRow(MemoStep step, RowBase row)
+    {
+        _row = row;
+        Text = step.Text;
+        Indent = step.Indent;
+        TryFollow(step);
+    }
+
+    public int Line { get; private set; }
+    public string Text { get; }
+    public int Indent { get; }
+    public Thickness Inset => new(Indent * 16, 0, 0, 0);
+
+    /// <summary>글이 같은 단계면 줄 번호와 체크만 따라간다. 다른 단계면 false.</summary>
+    public bool TryFollow(MemoStep step)
+    {
+        if (step.Text != Text || step.Indent != Indent) return false;
+        Line = step.Line;
+        Done = step.Done;
+        return true;
+    }
+
+    [RelayCommand]
+    private void Press() => _row.PressStep(this);
+}
+
 public sealed partial class RoutineRow : RowBase
 {
     private static readonly string[] ShortDayNames = ["일", "월", "화", "수", "목", "금", "토"];
@@ -279,6 +399,8 @@ public sealed partial class RoutineRow : RowBase
         IsCompact = owner.IsCompact;
         HasMemo = owner.IsMemoAlive(model.MemoId);
         Sync();
+        IsReady = true;
+        RefreshSteps();
     }
 
     protected override MainViewModel Owner => _owner;
@@ -412,6 +534,8 @@ public sealed partial class TaskRow : RowBase
         HasMemo = owner.IsMemoAlive(model.MemoId);
         Today = today;
         Sync(today);
+        IsReady = true;
+        RefreshSteps();
     }
 
     protected override MainViewModel Owner => _owner;

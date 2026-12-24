@@ -15,7 +15,7 @@ namespace Flow;
 
 /// <summary>
 /// 화면을 그림으로 찍는다.
-/// 쓰는 법: dotnet run --project Tests/Flow.Shots -- 나올폴더 [light|dark|both|act|sizes|play]
+/// 쓰는 법: dotnet run --project Tests/Flow.Shots -- 나올폴더 [light|dark|both|act|steps|sizes|play]
 /// </summary>
 internal static class Program
 {
@@ -26,7 +26,7 @@ internal static class Program
     {
         if (args.Length == 0)
         {
-            Console.WriteLine("쓰는 법: Flow.Shots 나올폴더 [light|dark|both|act|sizes|play]");
+            Console.WriteLine("쓰는 법: Flow.Shots 나올폴더 [light|dark|both|act|steps|sizes|play]");
             return 1;
         }
 
@@ -41,9 +41,9 @@ internal static class Program
 
         BuildAvaloniaApp().SetupWithoutStarting();
 
-        if (which is "act" or "sizes" or "play")
+        if (which is "act" or "steps" or "sizes" or "play")
         {
-            var code = which switch { "act" => Act.Run(data, _out), "sizes" => Sizes.Run(data), _ => Play.Run(data) };
+            var code = which switch { "act" => Act.Run(data, _out), "steps" => Act.RunSteps(data), "sizes" => Sizes.Run(data), _ => Play.Run(data) };
             Directory.Delete(data, recursive: true);
             return code;
         }

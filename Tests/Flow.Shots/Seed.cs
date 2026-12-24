@@ -31,6 +31,7 @@ internal static class Seed
         var phones = memos.Create("거래처 연락처\n\n서린 02-123-4567\n백메가 02-987-6543\n#업무")!;
         memos.Create("여행 준비물\n\n- [ ] 여권\n- [ ] 충전기\n- [ ] 상비약\n#집");
         memos.Create("회의에서 나온 말\n\n다음 달부터 월요일 회의는 10시에 시작한다.\n#업무");
+        var stretch = memos.Create("저녁 운동 순서\n\n- [ ] 무릎 풀기\n- [ ] 걷기 30분\n- [ ] 물 마시기\n#집")!;
         memos.SetPinned(deploy.Doc.Id, true);
         memos.SetPinned(phones.Doc.Id, true);
 
@@ -47,6 +48,7 @@ internal static class Seed
         data.Routines.Add(R("물 2L 마시기", 4, 2, done: true));
         var run = R("저녁 운동", 1, 3);
         run.Days = [today.DayOfWeek];
+        run.MemoId = stretch.Doc.Id;
         data.Routines.Add(run);
         var weekly = R("주간 보고", 3, 4);
         weekly.Days = [today.AddDays(2).DayOfWeek];
@@ -67,7 +69,9 @@ internal static class Seed
         var ringing = T("약 먹기", 9, Priority.None, today, TimeOnly.FromDateTime(DateTime.Now.AddMinutes(-3)));
         ringing.Remind = true;
         data.Tasks.Add(ringing);
-        data.Tasks.Add(T("김대표님께 전화", 2, Priority.None, today, new TimeOnly(15, 0)));
+        var call = T("김대표님께 전화", 2, Priority.None, today, new TimeOnly(15, 0));
+        call.MemoId = phones.Doc.Id;
+        data.Tasks.Add(call);
         data.Tasks.Add(T("사무실 프린터 토너를 주문하고 영수증을 경리 담당자에게 보내기", 3, Priority.Low, today));
         data.Tasks.Add(T("책상 정리", 4));
 

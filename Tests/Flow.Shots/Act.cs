@@ -21,7 +21,7 @@ namespace Flow;
 /// 오늘 화면을 진짜 마우스 · 키보드 입력으로 눌러 본다. 그림만 봐서는 단추가 되는지 모른다.
 /// 쓰는 법: dotnet run --project Tests/Flow.Shots -- 나올폴더 act
 /// </summary>
-internal static class Act
+internal static partial class Act
 {
     private static int _bad;
     private static MainWindow _window = null!;
@@ -43,6 +43,7 @@ internal static class Act
             Finish(outDir);
             Undo();
             Hover(outDir);
+            LongTitle();
             Rename();
             Tabs();
             Strap();
@@ -53,6 +54,11 @@ internal static class Act
         }
 
         SavedWhileLingering(data);
+        return Result();
+    }
+
+    private static int Result()
+    {
         Console.WriteLine(_bad == 0 ? "눌러 보기: 모두 됨" : $"눌러 보기: {_bad}개 안 됨");
         return _bad == 0 ? 0 : 1;
     }
@@ -157,6 +163,24 @@ internal static class Act
         Check("중요도를 골라 바꿈", (Row("책상 정리").IsHigh, _vm.TodayTasks.Count(t => t.Title == "책상 정리")), (true, 1));
         Row("책상 정리").DeleteCommand.Execute(null);
         Settle();
+    }
+
+    /// <summary>긴 제목이 단추를 덮으면 글이 겹쳐 보이고 눌리지도 않는다.</summary>
+    private static void LongTitle()
+    {
+        const string title = "사무실 프린터 토너를 주문하고 영수증을 경리 담당자에게 보내기";
+        bool Reachable(string name)
+        {
+            MoveTo(Line(title), 0.5);
+            return Line(title).GetVisualDescendants().OfType<Border>().First(b => b.Classes.Contains(name)).GetVisualDescendants().OfType<Button>()
+                .Where(b => b.IsEffectivelyVisible).All(b => _window.InputHitTest(b.TranslatePoint(new Point(b.Bounds.Width / 2, b.Bounds.Height / 2), _window)!.Value)
+                    is Visual hit && (hit == b || b.IsVisualAncestorOf(hit)));
+        }
+        Check("긴 제목 위에서도 단추가 눌림", Reachable("actions"), true);
+        ClickRing(title);
+        Check("끝낸 긴 제목 위에서도", Reachable("undo"), true);
+        Program.Save(_window, "E-긴제목");
+        ClickRing(title);
     }
 
     private static void Rename()
@@ -294,9 +318,9 @@ internal static class Act
         Guid? opened = null;
         void Listen(Guid? id) => opened = id;
         _vm.MemoOpenRequested += Listen;
-        Click(Line("AK넷 정책서 배포").GetVisualDescendants().OfType<Button>().First(b => b.Classes.Contains("memolink")));
-        Check("메모 아이콘이 메모를 연다", opened, Row("AK넷 정책서 배포").MemoId);
-        Check("메모를 열어도 끝나지 않음", Row("AK넷 정책서 배포").IsDone, false);
+        Click(Line("김대표님께 전화").GetVisualDescendants().OfType<Button>().First(b => b.Classes.Contains("memolink")));
+        Check("메모 아이콘이 메모를 연다", opened, Row("김대표님께 전화").MemoId);
+        Check("메모를 열어도 끝나지 않음", Row("김대표님께 전화").IsDone, false);
         _vm.MemoOpenRequested -= Listen;
     }
 
@@ -428,6 +452,7 @@ internal static class Act
         for (var i = 0; i < 3; i++)
         {
             Dispatcher.UIThread.RunJobs();
+            _window.UpdateLayout();   // 바쁠 때는 그리기가 밀려 자리가 옛것이다
             AvaloniaHeadlessPlatform.ForceRenderTimerTick();
         }
     }
